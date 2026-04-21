@@ -3,6 +3,8 @@ import { Search, Plus, Edit, Trash2, Filter, Calendar, Eye, AlertCircle } from '
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddSessionForm from '../components/forms/AddSessionForm';
+import SessionDetailView from '../components/SessionDetailView';
+import EditSessionForm from '../components/forms/EditSessionForm';
 
 interface Seance {
   id: number;
@@ -34,8 +36,10 @@ interface Cours {
   intitule: string;
   niveau: string;
   enseignant?: {
+    id: number;
     nom: string;
     prenom: string;
+    grade: string;
   };
 }
 
@@ -58,6 +62,8 @@ export default function SessionsPage() {
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
+  const [editingSessionId, setEditingSessionId] = useState<number | null>(null);
 
   useEffect(() => {
     loadData();
@@ -120,11 +126,22 @@ export default function SessionsPage() {
   };
 
   const handleEditSession = (id: number) => {
-    alert(`Modification de la séance ${id} à implémenter`);
+    setEditingSessionId(id);
   };
 
   const handleViewSession = (id: number) => {
-    alert(`Visualisation de la séance ${id} à implémenter`);
+    setSelectedSessionId(id);
+  };
+
+  const handleEditSessionSubmit = async (data: any) => {
+    try {
+      await apiService.updateSeance(editingSessionId!, data);
+      setEditingSessionId(null);
+      await loadData(); // Recharger la liste
+      setError('');
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors de la mise à jour de la séance');
+    }
   };
 
   if (loading) {
@@ -357,6 +374,31 @@ export default function SessionsPage() {
           rooms={rooms}
         />
       </Modal>
+
+      {/* Session Detail View */}
+      {selectedSessionId && (
+        <SessionDetailView
+          sessionId={selectedSessionId}
+          onClose={() => setSelectedSessionId(null)}
+        />
+      )}
+
+      {/* Edit Session Modal */}
+      {editingSessionId && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingSessionId(null)}
+          title="Modifier une séance"
+        >
+          <EditSessionForm
+            sessionId={editingSessionId}
+            courses={courses}
+            rooms={rooms}
+            onSubmit={handleEditSessionSubmit}
+            onCancel={() => setEditingSessionId(null)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

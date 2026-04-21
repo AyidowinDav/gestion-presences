@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Search, Filter, Download, Eye } from 'lucide-react';
+import PresenceDetailView from '../components/PresenceDetailView';
 
 const filieres = [
   { id: 1, nom: 'Informatique', code: 'INFO' },
@@ -80,6 +81,7 @@ export default function AttendancePage() {
   const [showTable, setShowTable] = useState(false);
   const [attendance, setAttendance] = useState<typeof mockAttendance>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedPresenceId, setSelectedPresenceId] = useState<number | null>(null);
 
   const handleFilter = () => {
     if (selectedFiliere && selectedNiveau && selectedCours) {
@@ -111,6 +113,10 @@ export default function AttendancePage() {
       default:
         return 'bg-gray-100 text-gray-800';
     }
+  };
+
+  const handleViewPresence = (id: number) => {
+    setSelectedPresenceId(id);
   };
 
   return (
@@ -338,7 +344,10 @@ export default function AttendancePage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-blue-600 hover:text-blue-900 transition-colors">
+                      <button
+                        onClick={() => handleViewPresence(record.id)}
+                        className="text-blue-600 hover:text-blue-900 transition-colors"
+                      >
                         <Eye className="w-5 h-5" />
                       </button>
                     </td>
@@ -396,6 +405,14 @@ export default function AttendancePage() {
             Veuillez sélectionner une filière, un niveau et un cours pour voir les présences
           </p>
         </div>
+      )}
+
+      {/* Presence Detail View */}
+      {selectedPresenceId && (
+        <PresenceDetailView
+          presenceId={selectedPresenceId}
+          onClose={() => setSelectedPresenceId(null)}
+        />
       )}
     </div>
   );

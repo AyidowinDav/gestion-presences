@@ -3,6 +3,8 @@ import { Search, Plus, Edit, Trash2, Filter, Eye, AlertCircle, Users } from 'luc
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddStudentForm from '../components/forms/AddStudentForm';
+import StudentDetailView from '../components/StudentDetailView';
+import EditStudentForm from '../components/forms/EditStudentForm';
 
 interface Etudiant {
   id: number;
@@ -51,6 +53,8 @@ export default function StudentsPage() {
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
+  const [editingStudentId, setEditingStudentId] = useState<number | null>(null);
 
   useEffect(() => {
     loadData();
@@ -114,11 +118,22 @@ export default function StudentsPage() {
   };
 
   const handleEditStudent = (id: number) => {
-    alert(`Modification de l'étudiant ${id} à implémenter`);
+    setEditingStudentId(id);
   };
 
   const handleViewStudent = (id: number) => {
-    alert(`Visualisation de l'étudiant ${id} à implémenter`);
+    setSelectedStudentId(id);
+  };
+
+  const handleEditStudentSubmit = async (data: any) => {
+    try {
+      await apiService.updateEtudiant(editingStudentId!, data);
+      setEditingStudentId(null);
+      await loadData(); // Recharger la liste
+      setError('');
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors de la mise à jour de l\'étudiant');
+    }
   };
 
   if (loading) {
@@ -399,6 +414,31 @@ export default function StudentsPage() {
           options={options}
         />
       </Modal>
+
+      {/* Student Detail View */}
+      {selectedStudentId && (
+        <StudentDetailView
+          studentId={selectedStudentId}
+          onClose={() => setSelectedStudentId(null)}
+        />
+      )}
+
+      {/* Edit Student Modal */}
+      {editingStudentId && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingStudentId(null)}
+          title="Modifier un étudiant"
+        >
+          <EditStudentForm
+            studentId={editingStudentId}
+            filieres={filieres}
+            options={options}
+            onSubmit={handleEditStudentSubmit}
+            onCancel={() => setEditingStudentId(null)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

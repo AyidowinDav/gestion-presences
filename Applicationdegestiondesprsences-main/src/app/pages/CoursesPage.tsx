@@ -3,6 +3,8 @@ import { Search, Plus, Edit, Trash2, Filter, BookOpen, Eye, AlertCircle } from '
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddCourseForm from '../components/forms/AddCourseForm';
+import CourseDetailView from '../components/CourseDetailView';
+import EditCourseForm from '../components/forms/EditCourseForm';
 
 interface Cours {
   id: number;
@@ -64,6 +66,8 @@ export default function CoursesPage() {
   const [selectedSemestre, setSelectedSemestre] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
+  const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
 
   useEffect(() => {
     loadData();
@@ -130,11 +134,22 @@ export default function CoursesPage() {
   };
 
   const handleEditCourse = (id: number) => {
-    alert(`Modification du cours ${id} à implémenter`);
+    setEditingCourseId(id);
   };
 
   const handleViewCourse = (id: number) => {
-    alert(`Visualisation du cours ${id} à implémenter`);
+    setSelectedCourseId(id);
+  };
+
+  const handleEditCourseSubmit = async (data: any) => {
+    try {
+      await apiService.updateCours(editingCourseId!, data);
+      setEditingCourseId(null);
+      await loadData(); // Recharger la liste
+      setError('');
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors de la mise à jour du cours');
+    }
   };
 
   if (loading) {
@@ -440,6 +455,32 @@ export default function CoursesPage() {
           teachers={enseignants}
         />
       </Modal>
+
+      {/* Course Detail View */}
+      {selectedCourseId && (
+        <CourseDetailView
+          courseId={selectedCourseId}
+          onClose={() => setSelectedCourseId(null)}
+        />
+      )}
+
+      {/* Edit Course Modal */}
+      {editingCourseId && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingCourseId(null)}
+          title="Modifier un cours"
+        >
+          <EditCourseForm
+            courseId={editingCourseId}
+            filieres={filieres}
+            options={options}
+            teachers={enseignants}
+            onSubmit={handleEditCourseSubmit}
+            onCancel={() => setEditingCourseId(null)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

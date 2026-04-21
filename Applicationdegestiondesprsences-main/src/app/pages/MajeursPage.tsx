@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, FolderTree, ChevronRight, AlertCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, ChevronDown, ChevronRight, AlertCircle, Users, BookOpen, FolderTree } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddFiliereOptionForm from '../components/forms/AddFiliereOptionForm';
+import EditFiliereForm from '../components/forms/EditFiliereForm';
+import AddOptionForm from '../components/forms/AddOptionForm';
 
 interface Filiere {
   id: number;
@@ -22,6 +24,8 @@ export default function MajeursPage() {
   const [options, setOptions] = useState<Option[]>([]);
   const [expandedFiliere, setExpandedFiliere] = useState<number | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingFiliereId, setEditingFiliereId] = useState<number | null>(null);
+  const [addingOptionFiliereId, setAddingOptionFiliereId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -107,6 +111,36 @@ export default function MajeursPage() {
     }
   };
 
+  const handleEditFiliere = (id: number) => {
+    setEditingFiliereId(id);
+  };
+
+  const handleEditFiliereSubmit = async (data: any) => {
+    try {
+      await apiService.updateFiliere(editingFiliereId!, data);
+      setEditingFiliereId(null);
+      await loadData();
+      setError('');
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors de la mise à jour de la filière');
+    }
+  };
+
+  const handleAddOption = (filiereId: number) => {
+    setAddingOptionFiliereId(filiereId);
+  };
+
+  const handleAddOptionSubmit = async (data: any) => {
+    try {
+      await apiService.createOption(data);
+      setAddingOptionFiliereId(null);
+      await loadData();
+      setError('');
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors de la création de l\'option');
+    }
+  };
+
   // Grouper les options par filière
   const getOptionsByFiliere = (filiereId: number) => {
     return options.filter(option => option.filiere_id === filiereId);
@@ -172,7 +206,10 @@ export default function MajeursPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors">
+                  <button
+                    onClick={() => handleEditFiliere(filiere.id)}
+                    className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                  >
                     <Edit className="w-5 h-5" />
                   </button>
                   <button
@@ -203,7 +240,10 @@ export default function MajeursPage() {
                   <h4 className="text-sm font-semibold text-gray-700 uppercase">
                     Options disponibles ({getOptionsByFiliere(filiere.id).length})
                   </h4>
-                  <button className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                  <button
+                    onClick={() => handleAddOption(filiere.id)}
+                    className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                  >
                     <Plus className="w-4 h-4 mr-1" />
                     Ajouter une option
                   </button>
@@ -278,6 +318,36 @@ export default function MajeursPage() {
           onCancel={() => setShowAddModal(false)}
         />
       </Modal>
+
+      {/* Modal de modification de filière */}
+      {editingFiliereId && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingFiliereId(null)}
+          title="Modifier une filière"
+        >
+          <EditFiliereForm
+            filiereId={editingFiliereId}
+            onSubmit={handleEditFiliereSubmit}
+            onCancel={() => setEditingFiliereId(null)}
+          />
+        </Modal>
+      )}
+
+      {/* Modal d'ajout d'option */}
+      {addingOptionFiliereId && (
+        <Modal
+          isOpen={true}
+          onClose={() => setAddingOptionFiliereId(null)}
+          title="Ajouter une option"
+        >
+          <AddOptionForm
+            filiereId={addingOptionFiliereId}
+            onSubmit={handleAddOptionSubmit}
+            onCancel={() => setAddingOptionFiliereId(null)}
+          />
+        </Modal>
+      )}
 
       {/* Message d'erreur */}
       {error && (

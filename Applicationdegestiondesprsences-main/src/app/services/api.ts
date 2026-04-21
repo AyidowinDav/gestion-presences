@@ -213,6 +213,20 @@ class ApiService {
     return response.json();
   }
 
+  async updateFiliere(id: number, data: any) {
+    const response = await fetch(`${API_BASE_URL}/filieres/${id}`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      throw new Error('Erreur lors de la mise à jour de la filière');
+    }
+
+    return response.json();
+  }
+
   async deleteFiliere(id: number) {
     const response = await fetch(`${API_BASE_URL}/filieres/${id}`, {
       method: 'DELETE',
@@ -414,6 +428,20 @@ class ApiService {
     return response.json();
   }
 
+  async updateSeance(id: number, data: any) {
+    const response = await fetch(`${API_BASE_URL}/seances/${id}`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      throw new Error('Erreur lors de la mise à jour de la séance');
+    }
+
+    return response.json();
+  }
+
   async deleteSeance(id: number) {
     const response = await fetch(`${API_BASE_URL}/seances/${id}`, {
       method: 'DELETE',
@@ -443,6 +471,19 @@ class ApiService {
 
     if (!response.ok) {
       throw new Error('Erreur lors de la récupération des présences');
+    }
+
+    return response.json();
+  }
+
+  async deletePresence(id: number) {
+    const response = await fetch(`${API_BASE_URL}/presences/${id}`, {
+      method: 'DELETE',
+      headers: this.getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      throw new Error('Erreur lors de la suppression de la présence');
     }
 
     return response.json();

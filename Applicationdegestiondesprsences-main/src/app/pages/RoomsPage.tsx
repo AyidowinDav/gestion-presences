@@ -3,6 +3,8 @@ import { Search, Plus, Edit, Trash2, DoorOpen, Eye, AlertCircle } from 'lucide-r
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddRoomForm from '../components/forms/AddRoomForm';
+import RoomDetailView from '../components/RoomDetailView';
+import EditRoomForm from '../components/forms/EditRoomForm';
 
 interface Salle {
   id: number;
@@ -18,6 +20,8 @@ export default function RoomsPage() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
+  const [editingRoomId, setEditingRoomId] = useState<number | null>(null);
 
   useEffect(() => {
     loadData();
@@ -69,11 +73,22 @@ export default function RoomsPage() {
   };
 
   const handleEditRoom = (id: number) => {
-    alert(`Modification de la salle ${id} à implémenter`);
+    setEditingRoomId(id);
   };
 
   const handleViewRoom = (id: number) => {
-    alert(`Visualisation de la salle ${id} à implémenter`);
+    setSelectedRoomId(id);
+  };
+
+  const handleEditRoomSubmit = async (data: any) => {
+    try {
+      await apiService.updateSalle(editingRoomId!, data);
+      setEditingRoomId(null);
+      await loadData(); // Recharger la liste
+      setError('');
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors de la mise à jour de la salle');
+    }
   };
 
   if (loading) {
@@ -252,6 +267,29 @@ export default function RoomsPage() {
           onCancel={() => setShowAddModal(false)}
         />
       </Modal>
+
+      {/* Room Detail View */}
+      {selectedRoomId && (
+        <RoomDetailView
+          roomId={selectedRoomId}
+          onClose={() => setSelectedRoomId(null)}
+        />
+      )}
+
+      {/* Edit Room Modal */}
+      {editingRoomId && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingRoomId(null)}
+          title="Modifier une salle"
+        >
+          <EditRoomForm
+            roomId={editingRoomId}
+            onSubmit={handleEditRoomSubmit}
+            onCancel={() => setEditingRoomId(null)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

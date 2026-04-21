@@ -3,6 +3,8 @@ import { Search, Plus, Edit, Trash2, Filter, BookOpen, Eye, AlertCircle, Users }
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddTeacherForm from '../components/forms/AddTeacherForm';
+import TeacherDetailView from '../components/TeacherDetailView';
+import EditTeacherForm from '../components/forms/EditTeacherForm';
 
 interface Enseignant {
   id: number;
@@ -26,6 +28,8 @@ export default function TeachersPage() {
   const [selectedGrade, setSelectedGrade] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedTeacherId, setSelectedTeacherId] = useState<number | null>(null);
+  const [editingTeacherId, setEditingTeacherId] = useState<number | null>(null);
 
   useEffect(() => {
     loadData();
@@ -101,11 +105,22 @@ export default function TeachersPage() {
   };
 
   const handleEditTeacher = (id: number) => {
-    alert(`Modification de l'enseignant ${id} à implémenter`);
+    setEditingTeacherId(id);
   };
 
   const handleViewTeacher = (id: number) => {
-    alert(`Visualisation de l'enseignant ${id} à implémenter`);
+    setSelectedTeacherId(id);
+  };
+
+  const handleEditTeacherSubmit = async (data: any) => {
+    try {
+      await apiService.updateEnseignant(editingTeacherId!, data);
+      setEditingTeacherId(null);
+      await loadData(); // Recharger la liste
+      setError('');
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors de la mise à jour de l\'enseignant');
+    }
   };
 
   if (loading) {
@@ -352,6 +367,29 @@ export default function TeachersPage() {
           onCancel={() => setShowAddModal(false)}
         />
       </Modal>
+
+      {/* Teacher Detail View */}
+      {selectedTeacherId && (
+        <TeacherDetailView
+          teacherId={selectedTeacherId}
+          onClose={() => setSelectedTeacherId(null)}
+        />
+      )}
+
+      {/* Edit Teacher Modal */}
+      {editingTeacherId && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingTeacherId(null)}
+          title="Modifier un enseignant"
+        >
+          <EditTeacherForm
+            teacherId={editingTeacherId}
+            onSubmit={handleEditTeacherSubmit}
+            onCancel={() => setEditingTeacherId(null)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }
