@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { User, Mail, Phone, GraduationCap, CreditCard } from 'lucide-react';
+import { User, GraduationCap, CreditCard } from 'lucide-react';
 
 interface AddStudentFormProps {
   onSubmit: (data: StudentFormData) => void;
   onCancel: () => void;
   filieres: Array<{ id: number; nom: string; code: string }>;
-  options: Array<{ id: number; nom: string; code: string; filiere: { id: number; nom: string } }>;
+  options: Array<{ id: number; nom: string; code: string; filiere_id: number }>;
 }
 
 interface StudentFormData {
@@ -16,9 +16,8 @@ interface StudentFormData {
   statut: string;
   filiereId: number;
   optionId?: number;
-  email?: string;
-  telephone?: string;
-  uidRfid?: string;
+  uid_rfid?: string;
+  qr_code_data?: string;
 }
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
@@ -33,9 +32,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
     statut: 'actif',
     filiereId: 0,
     optionId: 0,
-    email: '',
-    telephone: '',
-    uidRfid: ''
+    uid_rfid: '',
+    qr_code_data: ''
   });
 
   const [errors, setErrors] = useState<Partial<StudentFormData>>({});
@@ -54,7 +52,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (validateForm()) {
       onSubmit(formData);
     }
@@ -67,7 +65,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
       ...prev,
       [field]: e.target.value
     }));
-    
+
     // Effacer l'erreur quand l'utilisateur commence à taper
     if (errors[field]) {
       setErrors(prev => ({
@@ -77,7 +75,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
     }
   };
 
-  const filteredOptions = options.filter(option => option.filiere.id === formData.filiereId);
+  const filteredOptions = options.filter(option => option.filiere_id === formData.filiereId);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -91,9 +89,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
             type="text"
             value={formData.nom}
             onChange={(e) => handleChange('nom')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.nom ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.nom ? 'border-red-500' : 'border-gray-300'
+              }`}
             placeholder="Nom de l'étudiant"
           />
           {errors.nom && (
@@ -110,9 +107,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
             type="text"
             value={formData.prenom}
             onChange={(e) => handleChange('prenom')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.prenom ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.prenom ? 'border-red-500' : 'border-gray-300'
+              }`}
             placeholder="Prénom de l'étudiant"
           />
           {errors.prenom && (
@@ -129,9 +125,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
             type="text"
             value={formData.matricule}
             onChange={(e) => handleChange('matricule')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.matricule ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.matricule ? 'border-red-500' : 'border-gray-300'
+              }`}
             placeholder="Ex: ETU2024001"
           />
           {errors.matricule && (
@@ -147,9 +142,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
           <select
             value={formData.niveau}
             onChange={(e) => handleChange('niveau')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.niveau ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.niveau ? 'border-red-500' : 'border-gray-300'
+              }`}
           >
             {niveaux.map(niveau => (
               <option key={niveau} value={niveau}>
@@ -170,9 +164,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
           <select
             value={formData.statut}
             onChange={(e) => handleChange('statut')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.statut ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.statut ? 'border-red-500' : 'border-gray-300'
+              }`}
           >
             {statuts.map(statut => (
               <option key={statut} value={statut}>
@@ -193,9 +186,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
           <select
             value={formData.filiereId}
             onChange={(e) => handleChange('filiereId')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.filiereId ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.filiereId ? 'border-red-500' : 'border-gray-300'
+              }`}
           >
             <option value="">Sélectionner une filière</option>
             {filieres.map(filiere => (
@@ -217,9 +209,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
           <select
             value={formData.optionId}
             onChange={(e) => handleChange('optionId')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.optionId ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.optionId ? 'border-red-500' : 'border-gray-300'
+              }`}
             disabled={!formData.filiereId}
           >
             <option value="">Sélectionner une option</option>
@@ -234,33 +225,6 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
           )}
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            <Mail className="w-4 h-4 inline mr-2" />
-            Email
-          </label>
-          <input
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleChange('email')(e)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            placeholder="email@universite.com"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            <Phone className="w-4 h-4 inline mr-2" />
-            Téléphone
-          </label>
-          <input
-            type="tel"
-            value={formData.telephone}
-            onChange={(e) => handleChange('telephone')(e)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            placeholder="+221 123 456 789"
-          />
-        </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -269,10 +233,24 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
           </label>
           <input
             type="text"
-            value={formData.uidRfid}
-            onChange={(e) => handleChange('uidRfid')(e)}
+            value={formData.uid_rfid}
+            onChange={(e) => handleChange('uid_rfid')(e)}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             placeholder="UID de la carte RFID"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            <CreditCard className="w-4 h-4 inline mr-2" />
+            QR Code
+          </label>
+          <input
+            type="text"
+            value={formData.qr_code_data}
+            onChange={(e) => handleChange('qr_code_data')(e)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            placeholder="Données du QR Code"
           />
         </div>
       </div>

@@ -13,8 +13,8 @@ interface Etudiant {
   prenom: string;
   niveau: string;
   statut: string;
-  uidRfid?: string;
-  qrCodeData?: string;
+  uid_rfid?: string;
+  qr_code_data?: string;
   filiere?: {
     id: number;
     nom: string;
@@ -24,6 +24,7 @@ interface Etudiant {
     id: number;
     nom: string;
     code: string;
+    filiere_id: number;
   };
 }
 
@@ -37,7 +38,8 @@ interface Option {
   id: number;
   nom: string;
   code: string;
-  filiere: Filiere;
+  filiere_id: number;
+  filiere?: Filiere;
 }
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
