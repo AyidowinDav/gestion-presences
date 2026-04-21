@@ -1,0 +1,315 @@
+import { useState } from 'react';
+import { FileText, Download, Filter, TrendingUp, Calendar, Users } from 'lucide-react';
+
+const reportTypes = [
+  {
+    id: 'attendance-rate',
+    name: 'Taux de Présence',
+    description: 'Rapport détaillé des taux de présence par filière, niveau et période',
+    icon: TrendingUp,
+    color: 'blue',
+  },
+  {
+    id: 'student-attendance',
+    name: 'Présences par Étudiant',
+    description: 'Historique complet des présences pour chaque étudiant',
+    icon: Users,
+    color: 'green',
+  },
+  {
+    id: 'course-attendance',
+    name: 'Présences par Cours',
+    description: 'Statistiques de présence pour chaque cours et séance',
+    icon: Calendar,
+    color: 'purple',
+  },
+  {
+    id: 'monthly-summary',
+    name: 'Résumé Mensuel',
+    description: 'Synthèse mensuelle des présences et statistiques globales',
+    icon: FileText,
+    color: 'orange',
+  },
+];
+
+const filieres = [
+  { id: 1, nom: 'Informatique' },
+  { id: 2, nom: 'Génie Logiciel' },
+  { id: 3, nom: 'Réseaux et Télécommunications' },
+];
+
+const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
+
+export default function ReportsPage() {
+  const [selectedReport, setSelectedReport] = useState('');
+  const [selectedFiliere, setSelectedFiliere] = useState('');
+  const [selectedNiveau, setSelectedNiveau] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+
+  const handleGenerateReport = () => {
+    // Logique de génération de rapport
+    alert('Génération du rapport en cours...');
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* En-tête */}
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900">Rapports et Statistiques</h1>
+        <p className="text-gray-600 mt-1">Générez des rapports détaillés sur les présences</p>
+      </div>
+
+      {/* Types de rapports */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {reportTypes.map((report) => {
+          const Icon = report.icon;
+          const bgColor = {
+            blue: 'bg-blue-50',
+            green: 'bg-green-50',
+            purple: 'bg-purple-50',
+            orange: 'bg-orange-50',
+          }[report.color];
+          const iconColor = {
+            blue: 'text-blue-600',
+            green: 'text-green-600',
+            purple: 'text-purple-600',
+            orange: 'text-orange-600',
+          }[report.color];
+          const borderColor = {
+            blue: 'border-blue-200',
+            green: 'border-green-200',
+            purple: 'border-purple-200',
+            orange: 'border-orange-200',
+          }[report.color];
+
+          return (
+            <div
+              key={report.id}
+              onClick={() => setSelectedReport(report.id)}
+              className={`bg-white rounded-xl shadow-sm border-2 p-6 cursor-pointer transition-all hover:shadow-lg ${
+                selectedReport === report.id
+                  ? `${borderColor} bg-gradient-to-br from-${report.color}-50 to-white`
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+            >
+              <div className="flex items-start gap-4">
+                <div className={`p-3 rounded-lg ${bgColor}`}>
+                  <Icon className={`w-8 h-8 ${iconColor}`} />
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-1">{report.name}</h3>
+                  <p className="text-sm text-gray-600">{report.description}</p>
+                </div>
+                {selectedReport === report.id && (
+                  <div className="w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center">
+                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Filtres de génération */}
+      {selectedReport && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <Filter className="w-5 h-5 text-blue-600" />
+            <h2 className="text-lg font-semibold text-gray-900">Paramètres du rapport</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Période */}
+            <div className="md:col-span-2">
+              <h3 className="text-sm font-medium text-gray-700 mb-3">Période</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Date de début
+                  </label>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Date de fin
+                  </label>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Filière */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Filière</label>
+              <select
+                value={selectedFiliere}
+                onChange={(e) => setSelectedFiliere(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              >
+                <option value="">Toutes les filières</option>
+                {filieres.map((filiere) => (
+                  <option key={filiere.id} value={filiere.id}>
+                    {filiere.nom}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Niveau */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Niveau</label>
+              <select
+                value={selectedNiveau}
+                onChange={(e) => setSelectedNiveau(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              >
+                <option value="">Tous les niveaux</option>
+                {niveaux.map((niveau) => (
+                  <option key={niveau} value={niveau}>
+                    {niveau}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Format d'export */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Format d'export
+              </label>
+              <div className="flex gap-4">
+                <label className="flex items-center">
+                  <input
+                    type="radio"
+                    name="format"
+                    value="pdf"
+                    defaultChecked
+                    className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                  />
+                  <span className="ml-2 text-sm text-gray-700">PDF</span>
+                </label>
+                <label className="flex items-center">
+                  <input
+                    type="radio"
+                    name="format"
+                    value="excel"
+                    className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                  />
+                  <span className="ml-2 text-sm text-gray-700">Excel</span>
+                </label>
+                <label className="flex items-center">
+                  <input
+                    type="radio"
+                    name="format"
+                    value="csv"
+                    className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                  />
+                  <span className="ml-2 text-sm text-gray-700">CSV</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex gap-3">
+            <button
+              onClick={handleGenerateReport}
+              className="flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
+            >
+              <Download className="w-5 h-5 mr-2" />
+              Générer le rapport
+            </button>
+            <button className="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors">
+              Réinitialiser
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Rapports récents */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Rapports récents</h2>
+        <div className="space-y-3">
+          {[
+            {
+              name: 'Taux de Présence - Mars 2026',
+              date: '2026-04-10',
+              type: 'PDF',
+              size: '2.4 MB',
+            },
+            {
+              name: 'Présences par Étudiant - L3 GL',
+              date: '2026-04-08',
+              type: 'Excel',
+              size: '1.8 MB',
+            },
+            {
+              name: 'Résumé Mensuel - Février 2026',
+              date: '2026-03-05',
+              type: 'PDF',
+              size: '3.1 MB',
+            },
+          ].map((report, index) => (
+            <div
+              key={index}
+              className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900">{report.name}</p>
+                  <p className="text-xs text-gray-500">
+                    {new Date(report.date).toLocaleDateString('fr-FR')} • {report.type} • {report.size}
+                  </p>
+                </div>
+              </div>
+              <button className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                <Download className="w-4 h-4 mr-1" />
+                Télécharger
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Statistiques globales */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
+          <p className="text-sm font-medium text-blue-600 mb-1">Rapports générés</p>
+          <p className="text-3xl font-bold text-blue-900">145</p>
+        </div>
+        <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
+          <p className="text-sm font-medium text-green-600 mb-1">Ce mois-ci</p>
+          <p className="text-3xl font-bold text-green-900">23</p>
+        </div>
+        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
+          <p className="text-sm font-medium text-purple-600 mb-1">Taux moyen</p>
+          <p className="text-3xl font-bold text-purple-900">87%</p>
+        </div>
+        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 border border-orange-200">
+          <p className="text-sm font-medium text-orange-600 mb-1">Format préféré</p>
+          <p className="text-3xl font-bold text-orange-900">PDF</p>
+        </div>
+      </div>
+    </div>
+  );
+}

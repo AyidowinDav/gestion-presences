@@ -1,0 +1,402 @@
+import { useState } from 'react';
+import { Search, Filter, Download, Eye } from 'lucide-react';
+
+const filieres = [
+  { id: 1, nom: 'Informatique', code: 'INFO' },
+  { id: 2, nom: 'Génie Logiciel', code: 'GL' },
+  { id: 3, nom: 'Réseaux et Télécommunications', code: 'RT' },
+];
+
+const options = {
+  1: [],
+  2: [
+    { id: 1, nom: 'Développement Web', code: 'DW' },
+    { id: 2, nom: 'Mobile', code: 'MOB' },
+  ],
+  3: [
+    { id: 3, nom: 'Sécurité Réseau', code: 'SR' },
+    { id: 4, nom: 'Administration Système', code: 'AS' },
+  ],
+};
+
+const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
+
+const cours = [
+  { id: 1, nom: 'Programmation Web Avancée', code: 'GL301' },
+  { id: 2, nom: 'Développement Mobile', code: 'GL302' },
+  { id: 3, nom: 'Base de Données Avancées', code: 'GL303' },
+];
+
+const statuts = ['Présent', 'Absent', 'Retard', 'Sortie anticipée'];
+
+const mockAttendance = [
+  {
+    id: 1,
+    etudiant: 'DIALLO Amadou',
+    matricule: 'ETU2023001',
+    cours: 'Programmation Web Avancée',
+    date: '2026-04-15',
+    heureEntree: '08:15',
+    heureSortie: '10:00',
+    modeEntree: 'RFID',
+    modeSortie: 'RFID',
+    statut: 'Présent',
+    sortieAnticipee: false,
+  },
+  {
+    id: 2,
+    etudiant: 'SALL Fatou',
+    matricule: 'ETU2023002',
+    cours: 'Programmation Web Avancée',
+    date: '2026-04-15',
+    heureEntree: '08:25',
+    heureSortie: '10:00',
+    modeEntree: 'QR Code',
+    modeSortie: 'QR Code',
+    statut: 'Retard',
+    sortieAnticipee: false,
+  },
+  {
+    id: 3,
+    etudiant: 'NDIAYE Moussa',
+    matricule: 'ETU2023003',
+    cours: 'Programmation Web Avancée',
+    date: '2026-04-15',
+    heureEntree: '08:10',
+    heureSortie: '09:30',
+    modeEntree: 'RFID',
+    modeSortie: 'RFID',
+    statut: 'Sortie anticipée',
+    sortieAnticipee: true,
+  },
+];
+
+export default function AttendancePage() {
+  const [selectedFiliere, setSelectedFiliere] = useState('');
+  const [selectedOption, setSelectedOption] = useState('');
+  const [selectedNiveau, setSelectedNiveau] = useState('');
+  const [selectedCours, setSelectedCours] = useState('');
+  const [selectedStatut, setSelectedStatut] = useState('');
+  const [showTable, setShowTable] = useState(false);
+  const [attendance, setAttendance] = useState<typeof mockAttendance>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const handleFilter = () => {
+    if (selectedFiliere && selectedNiveau && selectedCours) {
+      setAttendance(mockAttendance);
+      setShowTable(true);
+    }
+  };
+
+  const filteredAttendance = attendance.filter((record) => {
+    const matchesSearch =
+      record.etudiant.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      record.matricule.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatut = selectedStatut ? record.statut === selectedStatut : true;
+    return matchesSearch && matchesStatut;
+  });
+
+  const availableOptions = selectedFiliere ? options[parseInt(selectedFiliere)] || [] : [];
+
+  const getStatutColor = (statut: string) => {
+    switch (statut) {
+      case 'Présent':
+        return 'bg-green-100 text-green-800';
+      case 'Retard':
+        return 'bg-orange-100 text-orange-800';
+      case 'Sortie anticipée':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'Absent':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* En-tête */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Gestion des Présences</h1>
+          <p className="text-gray-600 mt-1">Consultez et gérez les présences des étudiants</p>
+        </div>
+      </div>
+
+      {/* Filtres */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Filter className="w-5 h-5 text-blue-600" />
+          <h2 className="text-lg font-semibold text-gray-900">Filtres de recherche</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Filière <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={selectedFiliere}
+              onChange={(e) => {
+                setSelectedFiliere(e.target.value);
+                setSelectedOption('');
+                setShowTable(false);
+              }}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            >
+              <option value="">Sélectionner une filière</option>
+              {filieres.map((filiere) => (
+                <option key={filiere.id} value={filiere.id}>
+                  {filiere.nom}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Option</label>
+            <select
+              value={selectedOption}
+              onChange={(e) => {
+                setSelectedOption(e.target.value);
+                setShowTable(false);
+              }}
+              disabled={!selectedFiliere || availableOptions.length === 0}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+            >
+              <option value="">
+                {availableOptions.length === 0 ? 'Aucune option' : 'Toutes les options'}
+              </option>
+              {availableOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.nom}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Niveau <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={selectedNiveau}
+              onChange={(e) => {
+                setSelectedNiveau(e.target.value);
+                setShowTable(false);
+              }}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            >
+              <option value="">Sélectionner un niveau</option>
+              {niveaux.map((niveau) => (
+                <option key={niveau} value={niveau}>
+                  {niveau}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Cours <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={selectedCours}
+              onChange={(e) => {
+                setSelectedCours(e.target.value);
+                setShowTable(false);
+              }}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            >
+              <option value="">Sélectionner un cours</option>
+              {cours.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.nom}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Statut</label>
+            <select
+              value={selectedStatut}
+              onChange={(e) => setSelectedStatut(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            >
+              <option value="">Tous les statuts</option>
+              {statuts.map((statut) => (
+                <option key={statut} value={statut}>
+                  {statut}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-4 flex gap-3">
+          <button
+            onClick={handleFilter}
+            disabled={!selectedFiliere || !selectedNiveau || !selectedCours}
+            className="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed shadow-lg shadow-blue-500/30 disabled:shadow-none"
+          >
+            <Filter className="w-4 h-4 inline mr-2" />
+            Afficher les présences
+          </button>
+        </div>
+      </div>
+
+      {/* Table des présences */}
+      {showTable && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200">
+          <div className="p-6 border-b border-gray-200">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="relative flex-1 max-w-md">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <input
+                  type="text"
+                  placeholder="Rechercher un étudiant..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                />
+              </div>
+              <button className="flex items-center px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors shadow-lg shadow-green-500/30">
+                <Download className="w-5 h-5 mr-2" />
+                Exporter (Excel)
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Étudiant
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Cours
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Heure Entrée
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Heure Sortie
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Mode
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Statut
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {filteredAttendance.map((record) => (
+                  <tr key={record.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-6 py-4">
+                      <div>
+                        <div className="text-sm font-medium text-gray-900">{record.etudiant}</div>
+                        <div className="text-xs text-gray-500">{record.matricule}</div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-900">{record.cours}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {new Date(record.date).toLocaleDateString('fr-FR')}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {record.heureEntree}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {record.heureSortie || '-'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-xs">
+                        <div className="text-gray-600">
+                          Entrée: <span className="font-medium">{record.modeEntree}</span>
+                        </div>
+                        {record.modeSortie && (
+                          <div className="text-gray-600">
+                            Sortie: <span className="font-medium">{record.modeSortie}</span>
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatutColor(
+                          record.statut
+                        )}`}
+                      >
+                        {record.statut}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <button className="text-blue-600 hover:text-blue-900 transition-colors">
+                        <Eye className="w-5 h-5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {filteredAttendance.length === 0 && (
+            <div className="text-center py-12">
+              <p className="text-gray-500">Aucune présence trouvée</p>
+            </div>
+          )}
+
+          {/* Statistiques */}
+          {filteredAttendance.length > 0 && (
+            <div className="p-6 border-t border-gray-200 bg-gray-50">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="text-center">
+                  <p className="text-sm text-gray-600">Total</p>
+                  <p className="text-2xl font-bold text-gray-900">{filteredAttendance.length}</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-sm text-gray-600">Présents</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {filteredAttendance.filter((r) => r.statut === 'Présent').length}
+                  </p>
+                </div>
+                <div className="text-center">
+                  <p className="text-sm text-gray-600">Retards</p>
+                  <p className="text-2xl font-bold text-orange-600">
+                    {filteredAttendance.filter((r) => r.statut === 'Retard').length}
+                  </p>
+                </div>
+                <div className="text-center">
+                  <p className="text-sm text-gray-600">Sorties anticipées</p>
+                  <p className="text-2xl font-bold text-yellow-600">
+                    {filteredAttendance.filter((r) => r.statut === 'Sortie anticipée').length}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!showTable && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-8 text-center">
+          <Filter className="w-12 h-12 text-blue-600 mx-auto mb-3" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            Sélectionnez les filtres pour afficher les présences
+          </h3>
+          <p className="text-gray-600">
+            Veuillez sélectionner une filière, un niveau et un cours pour voir les présences
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

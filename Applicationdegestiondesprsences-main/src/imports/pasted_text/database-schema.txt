@@ -1,0 +1,249 @@
+"🟦 B🟩 BASE DE DONNÉES COMPLÈTE (VERSION FINALE)
+🔷 1. USER (ADMIN UNIQUEMENT)
+
+```
+User (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nom VARCHAR(100) NOT NULL,
+    prenom VARCHAR(100) NOT NULL,
+    email VARCHAR(180) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL
+)
+```
+
+🔷 2. FILIERE
+
+```
+Filiere (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nom VARCHAR(100) NOT NULL,
+    code VARCHAR(50) NOT NULL
+)
+```
+
+🔷 3. OPTION
+
+```
+Option (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nom VARCHAR(100) NOT NULL,
+    code VARCHAR(50) NOT NULL,
+    filiere_id INT NOT NULL,
+    FOREIGN KEY (filiere_id) REFERENCES Filiere(id)
+)
+```
+
+🔷 4. ETUDIANT
+
+```
+Etudiant (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    matricule VARCHAR(50) NOT NULL,
+    nom VARCHAR(100) NOT NULL,
+    prenom VARCHAR(100) NOT NULL,
+    niveau VARCHAR(10) NOT NULL,
+    filiere_id INT NOT NULL,
+    option_id INT NULL,
+    uid_rfid VARCHAR(255) NULL,
+    qr_code_data VARCHAR(255) NULL,
+    statut VARCHAR(20) NOT NULL,
+    FOREIGN KEY (filiere_id) REFERENCES Filiere(id),
+    FOREIGN KEY (option_id) REFERENCES Option(id)
+)
+```
+
+🔷 5. ENSEIGNANT
+
+```
+Enseignant (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nom VARCHAR(100) NOT NULL,
+    prenom VARCHAR(100) NOT NULL,
+    grade VARCHAR(100) NOT NULL,
+    uid_rfid VARCHAR(255) NULL,
+    qr_code_data VARCHAR(255) NULL
+)
+```
+
+🔷 6. SALLE
+
+```
+Salle (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nom VARCHAR(100) NOT NULL,
+    capacite INT NOT NULL
+)
+```
+
+🔷 7. COURS
+
+```
+Cours (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    code VARCHAR(50) NOT NULL,
+    intitule VARCHAR(255) NOT NULL,
+    enseignant_id INT NOT NULL,
+    filiere_id INT NOT NULL,
+    option_id INT NULL,
+    niveau VARCHAR(10) NOT NULL,
+    semestre INT NOT NULL,
+    FOREIGN KEY (enseignant_id) REFERENCES Enseignant(id),
+    FOREIGN KEY (filiere_id) REFERENCES Filiere(id),
+    FOREIGN KEY (option_id) REFERENCES Option(id)
+)
+```
+
+🔷 8. SEANCE
+
+```
+Seance (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    cours_id INT NOT NULL,
+    salle_id INT NOT NULL,
+    date DATE NOT NULL,
+    heure_debut DATETIME NOT NULL,
+    heure_fin DATETIME NOT NULL,
+    statut VARCHAR(20) NOT NULL,
+    FOREIGN KEY (cours_id) REFERENCES Cours(id),
+    FOREIGN KEY (salle_id) REFERENCES Salle(id)
+)
+```
+
+🔷 9. PRESENCE
+
+```
+Presence (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    etudiant_id INT NOT NULL,
+    seance_id INT NOT NULL,
+    heure_entree DATETIME NOT NULL,
+    heure_sortie DATETIME NULL,
+    mode_entree VARCHAR(20) NOT NULL,
+    mode_sortie VARCHAR(20) NULL,
+    statut VARCHAR(20) NOT NULL,
+    sortie_anticipee BOOLEAN NOT NULL,
+    FOREIGN KEY (etudiant_id) REFERENCES Etudiant(id),
+    FOREIGN KEY (seance_id) REFERENCES Seance(id)
+)
+```
+
+🟨 RELATIONS (CLAIR)
+
+*  Filiere → Option (1-N) 
+*  Filiere → Etudiant (1-N) 
+*  Option → Etudiant (1-N, nullable) 
+*  Enseignant → Cours (1-N) 
+*  Filiere → Cours (1-N) 
+*  Option → Cours (1-N, nullable) 
+*  Cours → Seance (1-N) 
+*  Salle → Seance (1-N) 
+*  Seance → Presence (1-N) 
+*  Etudiant → Presence (1-N) 
+🟩 NULLABLE
+✅ OUI
+
+*  option_id (Etudiant) 
+*  option_id (Cours) 
+*  uid_rfid 
+*  qr_code_data 
+*  heure_sortie 
+*  mode_sortie 
+❌ NON
+👉 tout le reste
+
+Crée une maquette UI/UX moderne et professionnelle pour une application web de gestion des présences dans une université.
+L’application est destinée uniquement à un administrateur (aucun espace étudiant ou enseignant).
+STYLE GÉNÉRAL :
+
+* Design moderne et épuré
+* Inspiré de Bootstrap 5
+* Sidebar à gauche avec fond sombre
+* Contenu principal à droite
+* Utilisation de cartes, tableaux et formulaires
+* Coins arrondis, ombres légères
+* Couleurs principales : bleu, blanc, gris clair
+* Interface claire, intuitive et professionnelle
+* Recherche sur les pages sauf dashboard
+STRUCTURE GLOBALE : Sidebar : Dashboard, Étudiants, Enseignants, Filières, Options, Salles, Cours, Séances, Présences, Rapports, Simulateur RFID
+
+1. PAGE LOGIN
+
+* Email
+* Mot de passe
+* Bouton connexion
+* Carte centrée
+
+1. DASHBOARD
+
+* Statistiques : étudiants, enseignants, cours, séances du jour
+* Activité récente (badge RFID)
+
+1. ÉTUDIANTS Avant affichage : Filtres obligatoires :
+
+* Filière
+* Option (facultatif selon filière)
+* Niveau
+Bouton : “Afficher”
+Table : Matricule | Nom | Prénom | Actions
+Fonction :
+
+* Ajouter
+* Modifier
+* Supprimer
+* Recherche
+
+1. ENSEIGNANTS Filtre :
+
+* Cours
+Table : Nom | Prénom | Grade | Cours associés | Actions
+Fonction :
+
+* Ajouter
+* Recherche
+
+1. FILIÈRES & OPTIONS
+
+* CRUD filières
+* Options dépendantes de la filière
+
+1. SALLES Champs :
+
+* Nom
+* Capacité
+Table : Nom | Capacité | Actions
+
+1. COURS Filtres :
+
+* Filière
+* Option (facultatif)
+* Niveau
+Table : Code | Intitulé | Enseignant | Semestre | Actions
+
+1. SÉANCES Filtres :
+
+* Filière
+* Option (facultatif)
+* Niveau
+Table : Cours | Salle | Date | Heure début | Heure fin | Statut | Actions
+
+1. PRÉSENCES Filtres :
+
+* Filière
+* Option
+* Niveau
+* Cours
+* Statut
+Table : Étudiant | Cours | Heure entrée | Heure sortie | Statut
+
+1. SIMULATEUR RFID Formulaire :
+
+* UID
+* Salle
+* Type (entrée/sortie)
+Résultat :
+
+* Accès autorisé/refusé
+* Nom
+* Statut présence
+OBJECTIF : Créer une interface professionnelle avec filtrage obligatoire avant affichage des données pour optimiser les performances et améliorer l’expérience utilisateur.
