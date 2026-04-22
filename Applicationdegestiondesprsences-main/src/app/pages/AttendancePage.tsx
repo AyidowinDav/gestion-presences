@@ -30,48 +30,6 @@ const cours = [
 
 const statuts = ['Présent', 'Absent', 'Retard', 'Sortie anticipée'];
 
-const mockAttendance = [
-  {
-    id: 1,
-    etudiant: 'DIALLO Amadou',
-    matricule: 'ETU2023001',
-    cours: 'Programmation Web Avancée',
-    date: '2026-04-15',
-    heureEntree: '08:15',
-    heureSortie: '10:00',
-    modeEntree: 'RFID',
-    modeSortie: 'RFID',
-    statut: 'Présent',
-    sortieAnticipee: false,
-  },
-  {
-    id: 2,
-    etudiant: 'SALL Fatou',
-    matricule: 'ETU2023002',
-    cours: 'Programmation Web Avancée',
-    date: '2026-04-15',
-    heureEntree: '08:25',
-    heureSortie: '10:00',
-    modeEntree: 'QR Code',
-    modeSortie: 'QR Code',
-    statut: 'Retard',
-    sortieAnticipee: false,
-  },
-  {
-    id: 3,
-    etudiant: 'NDIAYE Moussa',
-    matricule: 'ETU2023003',
-    cours: 'Programmation Web Avancée',
-    date: '2026-04-15',
-    heureEntree: '08:10',
-    heureSortie: '09:30',
-    modeEntree: 'RFID',
-    modeSortie: 'RFID',
-    statut: 'Sortie anticipée',
-    sortieAnticipee: true,
-  },
-];
-
 export default function AttendancePage() {
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedOption, setSelectedOption] = useState('');
@@ -79,14 +37,23 @@ export default function AttendancePage() {
   const [selectedCours, setSelectedCours] = useState('');
   const [selectedStatut, setSelectedStatut] = useState('');
   const [showTable, setShowTable] = useState(false);
-  const [attendance, setAttendance] = useState<typeof mockAttendance>([]);
+  const [attendance, setAttendance] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPresenceId, setSelectedPresenceId] = useState<number | null>(null);
 
-  const handleFilter = () => {
+  const handleFilter = async () => {
     if (selectedFiliere && selectedNiveau && selectedCours) {
-      setAttendance(mockAttendance);
-      setShowTable(true);
+      try {
+        // Appel API pour récupérer les données de présence
+        const response = await fetch(`http://127.0.0.1:8000/api/presences?cours=${selectedCours}&filiere=${selectedFiliere}&niveau=${selectedNiveau}`);
+        if (response.ok) {
+          const attendanceData = await response.json();
+          setAttendance(attendanceData);
+          setShowTable(true);
+        }
+      } catch (error) {
+        console.error('Erreur lors du chargement des données de présence:', error);
+      }
     }
   };
 

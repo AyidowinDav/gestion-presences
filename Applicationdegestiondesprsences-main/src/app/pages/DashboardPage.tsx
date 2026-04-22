@@ -19,9 +19,40 @@ interface Activity {
   status: string;
 }
 
+interface Seance {
+  id: number;
+  course: {
+    id: number;
+    intitule: string;
+    code: string;
+    niveau: string;
+    option?: {
+      id: number;
+      nom: string;
+      code: string;
+    };
+  };
+  room: {
+    id: number;
+    nom: string;
+    code: string;
+  };
+  date: string;
+  time: string;
+  teacher: {
+    id: number;
+    nom: string;
+    prenom: string;
+  };
+  status?: string;
+  students?: number;
+  presents?: number;
+}
+
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentActivities, setRecentActivities] = useState<Activity[]>([]);
+  const [todaySessions, setTodaySessions] = useState<Seance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -31,6 +62,11 @@ export default function DashboardPage() {
         const data = await apiService.getDashboardStats();
         setStats(data.stats);
         setRecentActivities(data.recentActivities);
+
+        // Charger les séances du jour
+        const today = new Date().toISOString().split('T')[0];
+        const sessionsData = await apiService.getSeancesByDate(today);
+        setTodaySessions(sessionsData);
       } catch (err: any) {
         setError(err.message || 'Erreur lors du chargement des données');
       } finally {
@@ -98,28 +134,6 @@ export default function DashboardPage() {
     );
   }
 
-  const todaySessions = [
-    {
-      id: 1,
-      course: 'Programmation Web',
-      teacher: 'Dr. FALL',
-      room: 'Salle A101',
-      time: '08:00 - 10:00',
-      students: 45,
-      presents: 42,
-      status: 'in-progress',
-    },
-    {
-      id: 2,
-      course: 'Base de Données',
-      teacher: 'Pr. DIOP',
-      room: 'Salle B205',
-      time: '10:15 - 12:15',
-      students: 38,
-      presents: 35,
-      status: 'upcoming',
-    },
-  ];
 
   return (
     <div className="space-y-6">
@@ -197,11 +211,10 @@ export default function DashboardPage() {
                 className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
               >
                 <div className="flex items-center">
-                  <div className={`w-2 h-2 rounded-full mr-3 ${
-                    activity.status === 'present' ? 'bg-green-500' :
+                  <div className={`w-2 h-2 rounded-full mr-3 ${activity.status === 'present' ? 'bg-green-500' :
                     activity.status === 'late' ? 'bg-yellow-500' :
-                    activity.status === 'early' ? 'bg-blue-500' : 'bg-gray-500'
-                  }`} />
+                      activity.status === 'early' ? 'bg-blue-500' : 'bg-gray-500'
+                    }`} />
                   <div>
                     <p className="text-sm font-medium text-gray-900">{activity.student}</p>
                     <p className="text-xs text-gray-600">{activity.course}</p>
@@ -230,38 +243,50 @@ export default function DashboardPage() {
               >
                 <div className="flex items-center justify-between mb-3">
                   <div>
-                    <h3 className="font-medium text-gray-900">{session.course}</h3>
-                    <p className="text-sm text-gray-600">{session.teacher}</p>
+                    <h3 className="font-medium text-gray-900">{session.course?.intitule || 'Cours sans nom'}</h3>
+                    <p className="text-sm text-gray-600">
+                      {session.teacher?.nom} {session.teacher?.prenom}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                        {session.course?.niveau || 'Niveau non défini'}
+                      </span>
+                      {session.course?.option && (
+                        <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                          {session.course.option.code}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className={`px-2 py-1 rounded text-xs font-medium ${
-                    session.status === 'in-progress' ? 'bg-green-100 text-green-800' :
-                    session.status === 'upcoming' ? 'bg-blue-100 text-blue-800' :
-                    'bg-gray-100 text-gray-800'
-                  }`}>
+                  <div className={`px-2 py-1 rounded text-xs font-medium ${session.status === 'in-progress' ? 'bg-green-100 text-green-800' :
+                      session.status === 'upcoming' ? 'bg-blue-100 text-blue-800' :
+                        'bg-gray-100 text-gray-800'
+                    }`}>
                     {session.status === 'in-progress' ? 'En cours' :
-                     session.status === 'upcoming' ? 'À venir' : 'Terminé'}
+                      session.status === 'upcoming' ? 'À venir' : 'Terminé'}
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center text-gray-600">
                     <Calendar className="w-4 h-4 mr-1" />
-                    {session.time}
+                    {session.time || `${session.heure_debut} - ${session.heure_fin}`}
                   </div>
-                  <div className="text-gray-600">{session.room}</div>
+                  <div className="flex items-center text-gray-600">
+                    <BookOpen className="w-4 h-4 mr-1" />
+                    {session.room?.nom || 'Salle non définie'}
+                  </div>
                 </div>
-                {session.status === 'in-progress' && (
-                  <div className="mt-3 pt-3 border-t border-gray-200">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600">Présents</span>
-                      <span className="font-semibold text-gray-900">
-                        {session.presents} / {session.students}
-                      </span>
+                {session.students !== undefined && session.presents !== undefined && (
+                  <div className="flex items-center justify-between text-sm mt-2">
+                    <div className="text-gray-600">
+                      Présences: {session.presents}/{session.students}
                     </div>
-                    <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
-                      <div
-                        className="bg-blue-600 h-2 rounded-full"
-                        style={{ width: `${(session.presents / session.students) * 100}%` }}
-                      />
+                    <div className={`px-2 py-1 rounded text-xs font-medium ${session.status === 'in-progress' ? 'bg-green-100 text-green-800' :
+                        session.status === 'upcoming' ? 'bg-blue-100 text-blue-800' :
+                          'bg-gray-100 text-gray-800'
+                      }`}>
+                      {session.status === 'in-progress' ? 'En cours' :
+                        session.status === 'upcoming' ? 'À venir' : 'Terminé'}
                     </div>
                   </div>
                 )}

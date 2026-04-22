@@ -8,13 +8,8 @@ interface Etudiant {
   prenom: string;
   niveau: string;
   statut: string;
-  uidRfid?: string;
-  qrCodeData?: string;
-  email?: string;
-  telephone?: string;
-  dateNaissance?: string;
-  lieuNaissance?: string;
-  adresse?: string;
+  uid_rfid?: string;
+  qr_code_data?: string;
   filiere?: {
     id: number;
     nom: string;
@@ -24,6 +19,7 @@ interface Etudiant {
     id: number;
     nom: string;
     code: string;
+    filiere_id: number;
   };
   cours?: Array<{
     id: number;
@@ -72,104 +68,13 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
   const loadStudentDetails = async () => {
     try {
       setLoading(true);
-      // Simuler le chargement des données détaillées
-      // En production, appeler l'API appropriée
-      const mockStudent: Etudiant = {
-        id: studentId,
-        matricule: '2024001',
-        nom: 'Martin',
-        prenom: 'Sophie',
-        niveau: 'M2',
-        statut: 'Actif',
-        uidRfid: 'RFID987654321',
-        qrCodeData: 'QR987654321',
-        email: 'sophie.martin@university.edu',
-        telephone: '+33 6 98 76 54 32',
-        dateNaissance: '2002-05-15',
-        lieuNaissance: 'Lyon',
-        adresse: '45 Avenue des Étudiants, 69000 Lyon',
-        filiere: {
-          id: 1,
-          nom: 'Informatique',
-          code: 'INFO'
-        },
-        option: {
-          id: 2,
-          nom: 'Intelligence Artificielle',
-          code: 'IA'
-        },
-        cours: [
-          {
-            id: 1,
-            intitule: 'Intelligence Artificielle',
-            code: 'IA101',
-            niveau: 'M2',
-            semestre: 'S1',
-            volumeHoraire: 45,
-            enseignant: 'Prof. Dupont'
-          },
-          {
-            id: 2,
-            intitule: 'Machine Learning',
-            code: 'ML201',
-            niveau: 'M2',
-            semestre: 'S1',
-            volumeHoraire: 60,
-            enseignant: 'Prof. Martin'
-          },
-          {
-            id: 3,
-            intitule: 'Réseaux de Neurones',
-            code: 'RN301',
-            niveau: 'M2',
-            semestre: 'S2',
-            volumeHoraire: 30,
-            enseignant: 'Prof. Bernard'
-          }
-        ],
-        seances: [
-          {
-            id: 1,
-            date: '2024-01-15',
-            heureDebut: '09:00',
-            heureFin: '11:00',
-            salle: 'A101',
-            cours: 'IA101',
-            type: 'cours',
-            presence: true
-          },
-          {
-            id: 2,
-            date: '2024-01-17',
-            heureDebut: '14:00',
-            heureFin: '16:00',
-            salle: 'B205',
-            cours: 'ML201',
-            type: 'tp',
-            presence: true
-          },
-          {
-            id: 3,
-            date: '2024-01-19',
-            heureDebut: '10:00',
-            heureFin: '12:00',
-            salle: 'C301',
-            cours: 'RN301',
-            type: 'td',
-            presence: false
-          }
-        ],
-        statistiques: {
-          totalCours: 3,
-          totalSeances: 24,
-          totalHeures: 135,
-          presenceMoyenne: 83.3,
-          retardMoyenne: 8.7,
-          absences: 4
-        }
-      };
-
-      setStudent(mockStudent);
+      // Appel API pour récupérer les détails de l'étudiant
+      const response = await fetch(`http://127.0.0.1:8000/api/etudiants/${studentId}`);
+      if (!response.ok) {
+        throw new Error('Erreur lors du chargement des détails de l\'étudiant');
+      }
+      const studentData = await response.json();
+      setStudent(studentData);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des détails');
     } finally {
@@ -248,11 +153,10 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${
-                    activeTab === tab.id
-                      ? 'border-green-600 text-green-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700'
-                  }`}
+                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
+                    ? 'border-green-600 text-green-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   <span>{tab.label}</span>
@@ -289,11 +193,10 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                     <Users className="w-4 h-4 mr-2 text-gray-500" />
                     <span className="text-gray-600">Statut:</span>
                     <span className="ml-2">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        student.statut === 'Actif' 
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${student.statut === 'Actif'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-red-100 text-red-800'
+                        }`}>
                         {student.statut}
                       </span>
                     </span>
@@ -304,34 +207,8 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
               {/* Informations personnelles */}
               <div className="bg-gray-50 p-4 rounded-lg">
                 <h3 className="font-semibold text-gray-900 mb-3">Informations personnelles</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-center text-sm">
-                    <Mail className="w-4 h-4 mr-2 text-gray-500" />
-                    <span className="text-gray-600">Email:</span>
-                    <span className="ml-2 text-gray-900">{student.email || 'Non renseigné'}</span>
-                  </div>
-                  <div className="flex items-center text-sm">
-                    <Phone className="w-4 h-4 mr-2 text-gray-500" />
-                    <span className="text-gray-600">Téléphone:</span>
-                    <span className="ml-2 text-gray-900">{student.telephone || 'Non renseigné'}</span>
-                  </div>
-                  <div className="flex items-center text-sm">
-                    <Calendar className="w-4 h-4 mr-2 text-gray-500" />
-                    <span className="text-gray-600">Date de naissance:</span>
-                    <span className="ml-2 text-gray-900">{student.dateNaissance || 'Non renseigné'}</span>
-                  </div>
-                  <div className="flex items-center text-sm">
-                    <MapPin className="w-4 h-4 mr-2 text-gray-500" />
-                    <span className="text-gray-600">Lieu de naissance:</span>
-                    <span className="ml-2 text-gray-900">{student.lieuNaissance || 'Non renseigné'}</span>
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <div className="flex items-start text-sm">
-                    <MapPin className="w-4 h-4 mr-2 text-gray-500 mt-1" />
-                    <span className="text-gray-600">Adresse:</span>
-                    <span className="ml-2 text-gray-900">{student.adresse || 'Non renseignée'}</span>
-                  </div>
+                <div className="text-sm text-gray-600">
+                  Les informations personnelles supplémentaires ne sont pas disponibles dans la base de données actuelle.
                 </div>
               </div>
 
@@ -342,12 +219,12 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                   <div className="flex items-center text-sm">
                     <CreditCard className="w-4 h-4 mr-2 text-gray-500" />
                     <span className="text-gray-600">Carte RFID:</span>
-                    <span className="ml-2 text-gray-900 font-mono">{student.uidRfid || 'Non assigné'}</span>
+                    <span className="ml-2 text-gray-900 font-mono">{student.uid_rfid || 'Non assigné'}</span>
                   </div>
                   <div className="flex items-center text-sm">
                     <QrCode className="w-4 h-4 mr-2 text-gray-500" />
                     <span className="text-gray-600">QR Code:</span>
-                    <span className="ml-2 text-gray-900 font-mono">{student.qrCodeData || 'Non assigné'}</span>
+                    <span className="ml-2 text-gray-900 font-mono">{student.qr_code_data || 'Non assigné'}</span>
                   </div>
                 </div>
               </div>
@@ -404,11 +281,10 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                         <div>
                           <div className="font-medium text-gray-900">{seance.cours}</div>
                           <div className="text-sm text-gray-600 mt-1">
-                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
-                              seance.type === 'cours' ? 'bg-blue-100 text-blue-800' :
+                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-blue-100 text-blue-800' :
                               seance.type === 'tp' ? 'bg-green-100 text-green-800' :
-                              'bg-purple-100 text-purple-800'
-                            }`}>
+                                'bg-purple-100 text-purple-800'
+                              }`}>
                               {seance.type}
                             </span>
                             <span className="ml-2">{seance.salle}</span>
@@ -419,11 +295,10 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                           <div className="text-sm text-gray-600">{seance.heureDebut} - {seance.heureFin}</div>
                           {seance.presence !== undefined && (
                             <div className="mt-1">
-                              <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
-                                seance.presence 
-                                  ? 'bg-green-100 text-green-800' 
-                                  : 'bg-red-100 text-red-800'
-                              }`}>
+                              <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.presence
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-red-100 text-red-800'
+                                }`}>
                                 {seance.presence ? 'Présent' : 'Absent'}
                               </span>
                             </div>

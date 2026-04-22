@@ -14,8 +14,16 @@ interface Filiere {
   duree?: number;
 }
 
+interface Option {
+  id: number;
+  nom: string;
+  code: string;
+  filiere_id: number;
+}
+
 export default function ProgramsPage() {
   const [programs, setPrograms] = useState<Filiere[]>([]);
+  const [options, setOptions] = useState<Option[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -28,10 +36,17 @@ export default function ProgramsPage() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const programsData = await apiService.getFilieres();
+      const [programsData, optionsData] = await Promise.all([
+        apiService.getFilieres(),
+        apiService.getOptions()
+      ]);
+      console.log('Filieres chargées:', programsData);
+      console.log('Options chargées:', optionsData);
       setPrograms(programsData);
+      setOptions(optionsData);
       setError('');
     } catch (err: any) {
+      console.error('Erreur lors du chargement:', err);
       setError(err.message || 'Erreur lors du chargement des données');
     } finally {
       setLoading(false);
@@ -70,6 +85,10 @@ export default function ProgramsPage() {
 
   const handleEditProgram = (id: number) => {
     alert(`Modification de la filière ${id} à implémenter`);
+  };
+
+  const handleAddOption = (filiereId: number) => {
+    alert(`Ajout d'une option pour la filière ${filiereId} à implémenter`);
   };
 
   if (loading) {
@@ -173,6 +192,9 @@ export default function ProgramsPage() {
                   Durée
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Options
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -203,6 +225,31 @@ export default function ProgramsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {program.duree ? `${program.duree} an(s)` : '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <div className="flex flex-wrap gap-1">
+                      {(() => {
+                        const filteredOptions = options.filter((option: Option) => option.filiere_id === program.id);
+                        if (filteredOptions.length === 0) {
+                          return (
+                            <button
+                              onClick={() => handleAddOption(program.id)}
+                              className="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700"
+                            >
+                              Ajouter la première option
+                            </button>
+                          );
+                        }
+                        return filteredOptions.map((option: Option) => (
+                          <span
+                            key={option.id}
+                            className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded"
+                          >
+                            {option.code}
+                          </span>
+                        ));
+                      })()}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex items-center space-x-2">
@@ -235,6 +282,14 @@ export default function ProgramsPage() {
                 ? 'Essayez de modifier votre recherche'
                 : 'Commencez par ajouter des filières'}
             </p>
+            {!searchTerm && (
+              <button
+                onClick={handleAddProgram}
+                className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
+              >
+                Ajouter la première filière
+              </button>
+            )}
           </div>
         )}
       </div>

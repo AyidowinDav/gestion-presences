@@ -36,10 +36,12 @@ export default function MajeursPage() {
   const loadData = async () => {
     try {
       setLoading(true);
+
       const [filieresData, optionsData] = await Promise.all([
         apiService.getFilieres(),
         apiService.getOptions()
       ]);
+
       setFilieres(filieresData);
       setOptions(optionsData);
     } catch (err: any) {
@@ -88,8 +90,21 @@ export default function MajeursPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette filière ?')) {
+    const optionsToDelete = getOptionsByFiliere(id);
+    const confirmMessage = optionsToDelete.length > 0
+      ? `Êtes-vous sûr de vouloir supprimer cette filière et ses ${optionsToDelete.length} option${optionsToDelete.length > 1 ? 's' : ''} associée${optionsToDelete.length > 1 ? 's' : ''} ?`
+      : 'Êtes-vous sûr de vouloir supprimer cette filière ?';
+
+    if (window.confirm(confirmMessage)) {
       try {
+        // Supprimer d'abord toutes les options associées
+        if (optionsToDelete.length > 0) {
+          await Promise.all(
+            optionsToDelete.map(option => apiService.deleteOption(option.id))
+          );
+        }
+
+        // Ensuite supprimer la filière
         await apiService.deleteFiliere(id);
         await loadData();
         setError('');
@@ -172,7 +187,7 @@ export default function MajeursPage() {
         <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
           <p className="text-sm font-medium text-purple-600 mb-1">Total Options</p>
           <p className="text-3xl font-bold text-purple-900">
-            {filieres.reduce((acc, f) => acc + f.options.length, 0)}
+            {options.length}
           </p>
         </div>
       </div>
@@ -200,7 +215,7 @@ export default function MajeursPage() {
                         {filiere.code}
                       </span>
                       <span className="text-sm text-gray-500">
-                        {filiere.options.length} option{filiere.options.length !== 1 ? 's' : ''}
+                        {getOptionsByFiliere(filiere.id).length} option{getOptionsByFiliere(filiere.id).length !== 1 ? 's' : ''}
                       </span>
                     </div>
                   </div>
@@ -218,7 +233,7 @@ export default function MajeursPage() {
                   >
                     <Trash2 className="w-5 h-5" />
                   </button>
-                  {filiere.options.length > 0 && (
+                  {getOptionsByFiliere(filiere.id).length > 0 ? (
                     <button
                       onClick={() => toggleFiliere(filiere.id)}
                       className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
@@ -227,6 +242,14 @@ export default function MajeursPage() {
                         className={`w-5 h-5 transition-transform ${expandedFiliere === filiere.id ? 'rotate-90' : ''
                           }`}
                       />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleAddOption(filiere.id)}
+                      className="flex items-center px-3 py-1.5 text-sm bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
+                    >
+                      <Plus className="w-4 h-4 mr-1" />
+                      Ajouter la première option
                     </button>
                   )}
                 </div>
@@ -300,7 +323,7 @@ export default function MajeursPage() {
           <p className="text-gray-500 mb-6">
             Commencez par ajouter une filière pour organiser votre système
           </p>
-          <button className="flex items-center mx-auto px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30">
+          <button onClick={handleAddFiliere} className="flex items-center mx-auto px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30">
             <Plus className="w-5 h-5 mr-2" />
             Ajouter la première filière
           </button>

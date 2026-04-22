@@ -62,6 +62,7 @@ export default function CoursesPage() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFiliere, setSelectedFiliere] = useState('');
+  const [selectedOption, setSelectedOption] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [selectedSemestre, setSelectedSemestre] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -84,14 +85,15 @@ export default function CoursesPage() {
         apiService.getEnseignants()
       ]);
 
-      setCourses(coursesData);
-      setFilieres(filieresData);
-      setOptions(optionsData);
-      setEnseignants(enseignantsData);
+      setCourses(coursesData || []);
+      setFilieres(filieresData || []);
+      setOptions(optionsData || []);
+      setEnseignants(enseignantsData || []);
 
       setError('');
     } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des données');
+      console.error('Erreur API:', err);
+      setError(err.message || 'Erreur lors du chargement des données. Vérifiez que le serveur backend est démarré sur http://127.0.0.1:8000');
     } finally {
       setLoading(false);
     }
@@ -102,10 +104,11 @@ export default function CoursesPage() {
       course.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
       course.enseignant?.nom.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFiliere = !selectedFiliere || course.filiere?.nom === selectedFiliere;
+    const matchesOption = !selectedOption || course.option?.nom === selectedOption;
     const matchesNiveau = !selectedNiveau || course.niveau === selectedNiveau;
     const matchesSemestre = !selectedSemestre || course.semestre === parseInt(selectedSemestre);
 
-    return matchesSearch && matchesFiliere && matchesNiveau && matchesSemestre;
+    return matchesSearch && matchesFiliere && matchesOption && matchesNiveau && matchesSemestre;
   });
 
   const handleDelete = async (id: number) => {
@@ -180,6 +183,24 @@ export default function CoursesPage() {
     );
   }
 
+  // Afficher un message si aucune donnée n'est disponible mais qu'il n'y a pas d'erreur
+  if (!loading && !error && courses.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center bg-yellow-50 p-6 rounded-lg border border-yellow-200">
+          <BookOpen className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
+          <p className="text-yellow-700">Aucun cours disponible. Vérifiez que le serveur backend est démarré sur http://127.0.0.1:8000.</p>
+          <button
+            onClick={loadData}
+            className="mt-4 px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
+          >
+            Actualiser
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* En-tête */}
@@ -211,33 +232,7 @@ export default function CoursesPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center">
-            <div className="p-3 bg-green-50 rounded-lg">
-              <BookOpen className="w-6 h-6 text-green-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Niveau L3</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {courses.filter(c => c.niveau === 'L3').length}
-              </p>
-            </div>
-          </div>
-        </div>
 
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center">
-            <div className="p-3 bg-yellow-50 rounded-lg">
-              <BookOpen className="w-6 h-6 text-yellow-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Semestre 1</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {courses.filter(c => c.semestre === 1).length}
-              </p>
-            </div>
-          </div>
-        </div>
 
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
@@ -266,7 +261,7 @@ export default function CoursesPage() {
         </div>
 
         {showFilters && (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Filière
@@ -282,6 +277,27 @@ export default function CoursesPage() {
                     {filiere.nom}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Option
+              </label>
+              <select
+                value={selectedOption}
+                onChange={(e) => setSelectedOption(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                disabled={!selectedFiliere}
+              >
+                <option value="">Toutes les options</option>
+                {options
+                  .filter((option: Option) => !selectedFiliere || option.filiere?.nom === selectedFiliere)
+                  .map((option: Option) => (
+                    <option key={option.id} value={option.nom}>
+                      {option.nom}
+                    </option>
+                  ))}
               </select>
             </div>
 

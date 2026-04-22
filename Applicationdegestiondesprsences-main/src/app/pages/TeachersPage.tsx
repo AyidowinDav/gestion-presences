@@ -182,19 +182,6 @@ export default function TeachersPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center">
-            <div className="p-3 bg-green-50 rounded-lg">
-              <BookOpen className="w-6 h-6 text-green-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Professeurs</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {teachers.filter((t: Enseignant) => t.grade === 'Professeur').length}
-              </p>
-            </div>
-          </div>
-        </div>
 
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">

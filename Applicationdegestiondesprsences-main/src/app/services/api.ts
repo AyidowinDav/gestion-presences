@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://127.0.0.1:8001/api';
+const API_BASE_URL = 'http://127.0.0.1:8000/api';
 import { cacheService } from './cache';
 
 class ApiService {
@@ -51,40 +51,69 @@ class ApiService {
 
   // Étudiants
   async getEtudiants(filters?: any) {
-    const cacheKey = `etudiants_${JSON.stringify(filters || {})}`;
+    try {
+      const cacheKey = `etudiants_${JSON.stringify(filters || {})}`;
 
-    // Vérifier le cache d'abord
-    const cachedData = cacheService.get(cacheKey);
-    if (cachedData) {
-      return cachedData;
-    }
+      // Vérifier le cache d'abord
+      const cachedData = cacheService.get(cacheKey);
+      if (cachedData) {
+        return cachedData;
+      }
 
-    let queryString = '';
-    if (filters) {
-      const params = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== '') {
-          params.append(key, String(value));
-        }
+      let queryString = '';
+      if (filters) {
+        const params = new URLSearchParams();
+        Object.entries(filters).forEach(([key, value]) => {
+          if (value !== undefined && value !== '') {
+            params.append(key, String(value));
+          }
+        });
+        queryString = params.toString();
+      }
+
+      const response = await fetch(`${API_BASE_URL}/etudiants?${queryString}`, {
+        headers: this.getAuthHeaders(),
       });
-      queryString = params.toString();
+
+      if (!response.ok) {
+        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      // Mettre en cache pour 2 minutes
+      cacheService.set(cacheKey, data, 2 * 60 * 1000);
+      return data;
+    } catch (error: any) {
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
+      }
+      throw error;
     }
+  }
 
-    const response = await fetch(`${API_BASE_URL}/etudiants?${queryString}`, {
-      headers: this.getAuthHeaders(),
-    });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des étudiants');
+  async checkEtudiantUniqueness(nom: string, prenom: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/etudiants/check-unique?nom=${encodeURIComponent(nom)}&prenom=${encodeURIComponent(prenom)}`, {
+        headers: this.getAuthHeaders(),
+      });
+      if (!response.ok) {
+        throw new Error('Erreur lors de la vérification d\'unicité');
+      }
+      const result = await response.json();
+      return result.isUnique;
+    } catch (error: any) {
+      console.error('Erreur lors de la vérification d\'unicité:', error);
+      return false;
     }
-
-    const data = await response.json();
-    // Mettre en cache pour 2 minutes
-    cacheService.set(cacheKey, data, 2 * 60 * 1000);
-    return data;
   }
 
   async createEtudiant(data: any) {
+    // Vérifier l'unicité avant la création
+    const isUnique = await this.checkEtudiantUniqueness(data.nom, data.prenom);
+    if (!isUnique) {
+      throw new Error('Un étudiant avec le même nom et prénom existe déjà');
+    }
+
     const response = await fetch(`${API_BASE_URL}/etudiants`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
@@ -92,6 +121,10 @@ class ApiService {
     });
 
     if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      if (errorData.message && errorData.message.includes('existe déjà')) {
+        throw new Error('Un étudiant avec le même nom et prénom existe déjà');
+      }
       throw new Error('Erreur lors de la création de l\'étudiant');
     }
 
@@ -133,19 +166,48 @@ class ApiService {
 
   // Enseignants
   async getEnseignants(search?: string) {
-    const queryString = search ? `?search=${encodeURIComponent(search)}` : '';
-    const response = await fetch(`${API_BASE_URL}/enseignants${queryString}`, {
-      headers: this.getAuthHeaders(),
-    });
+    try {
+      const queryString = search ? `?search=${encodeURIComponent(search)}` : '';
+      const response = await fetch(`${API_BASE_URL}/enseignants${queryString}`, {
+        headers: this.getAuthHeaders(),
+      });
 
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des enseignants');
+      if (!response.ok) {
+        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
+      }
+
+      return response.json();
+    } catch (error: any) {
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
+      }
+      throw error;
     }
+  }
 
-    return response.json();
+  async checkEnseignantUniqueness(nom: string, prenom: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/enseignants/check-unique?nom=${encodeURIComponent(nom)}&prenom=${encodeURIComponent(prenom)}`, {
+        headers: this.getAuthHeaders(),
+      });
+      if (!response.ok) {
+        throw new Error('Erreur lors de la vérification d\'unicité');
+      }
+      const result = await response.json();
+      return result.isUnique;
+    } catch (error: any) {
+      console.error('Erreur lors de la vérification d\'unicité:', error);
+      return false;
+    }
   }
 
   async createEnseignant(data: any) {
+    // Vérifier l'unicité avant la création
+    const isUnique = await this.checkEnseignantUniqueness(data.nom, data.prenom);
+    if (!isUnique) {
+      throw new Error('Un enseignant avec le même nom et prénom existe déjà');
+    }
+
     const response = await fetch(`${API_BASE_URL}/enseignants`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
@@ -153,6 +215,10 @@ class ApiService {
     });
 
     if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      if (errorData.message && errorData.message.includes('existe déjà')) {
+        throw new Error('Un enseignant avec le même nom et prénom existe déjà');
+      }
       throw new Error('Erreur lors de la création de l\'enseignant');
     }
 
@@ -188,15 +254,22 @@ class ApiService {
 
   // Filières
   async getFilieres() {
-    const response = await fetch(`${API_BASE_URL}/filieres`, {
-      headers: this.getAuthHeaders(),
-    });
+    try {
+      const response = await fetch(`${API_BASE_URL}/filieres`, {
+        headers: this.getAuthHeaders(),
+      });
 
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des filières');
+      if (!response.ok) {
+        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
+      }
+
+      return response.json();
+    } catch (error: any) {
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
+      }
+      throw error;
     }
-
-    return response.json();
   }
 
   async createFiliere(data: any) {
@@ -242,16 +315,23 @@ class ApiService {
 
   // Options
   async getOptions(filiereId?: number) {
-    const queryString = filiereId ? `?filiere_id=${filiereId}` : '';
-    const response = await fetch(`${API_BASE_URL}/options${queryString}`, {
-      headers: this.getAuthHeaders(),
-    });
+    try {
+      const queryString = filiereId ? `?filiere_id=${filiereId}` : '';
+      const response = await fetch(`${API_BASE_URL}/options${queryString}`, {
+        headers: this.getAuthHeaders(),
+      });
 
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des options');
+      if (!response.ok) {
+        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
+      }
+
+      return response.json();
+    } catch (error: any) {
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
+      }
+      throw error;
     }
-
-    return response.json();
   }
 
   async createOption(data: any) {
@@ -282,6 +362,22 @@ class ApiService {
   }
 
   // Salles
+  async checkSalleUniqueness(nom: string, code: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/salles/check-unique?nom=${encodeURIComponent(nom)}&code=${encodeURIComponent(code)}`, {
+        headers: this.getAuthHeaders(),
+      });
+      if (!response.ok) {
+        throw new Error('Erreur lors de la vérification d\'unicité');
+      }
+      const result = await response.json();
+      return result.isUnique;
+    } catch (error: any) {
+      console.error('Erreur lors de la vérification d\'unicité:', error);
+      return false;
+    }
+  }
+
   async getSalles() {
     const response = await fetch(`${API_BASE_URL}/salles`, {
       headers: this.getAuthHeaders(),
@@ -295,6 +391,12 @@ class ApiService {
   }
 
   async createSalle(data: any) {
+    // Vérifier l'unicité avant la création
+    const isUnique = await this.checkSalleUniqueness(data.nom, data.code);
+    if (!isUnique) {
+      throw new Error('Une salle avec le même nom ou code existe déjà');
+    }
+
     const response = await fetch(`${API_BASE_URL}/salles`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
@@ -302,6 +404,10 @@ class ApiService {
     });
 
     if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      if (errorData.message && errorData.message.includes('existe déjà')) {
+        throw new Error('Une salle avec le même nom ou code existe déjà');
+      }
       throw new Error('Erreur lors de la création de la salle');
     }
 
@@ -335,23 +441,63 @@ class ApiService {
     return response.json();
   }
 
+  // Filieres
+  async checkFiliereUniqueness(nom: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/filieres/check-unique?nom=${encodeURIComponent(nom)}`, {
+        headers: this.getAuthHeaders(),
+      });
+      if (!response.ok) {
+        throw new Error('Erreur lors de la vérification d\'unicité');
+      }
+      const result = await response.json();
+      return result.isUnique;
+    } catch (error: any) {
+      console.error('Erreur lors de la vérification d\'unicité:', error);
+      return false;
+    }
+  }
+
   // Cours
+  async checkCoursUniqueness(intitule: string, code: string): Promise<boolean> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/cours/check-unique?intitule=${encodeURIComponent(intitule)}&code=${encodeURIComponent(code)}`, {
+        headers: this.getAuthHeaders(),
+      });
+      if (!response.ok) {
+        throw new Error('Erreur lors de la vérification d\'unicité');
+      }
+      const result = await response.json();
+      return result.isUnique;
+    } catch (error: any) {
+      console.error('Erreur lors de la vérification d\'unicité:', error);
+      return false;
+    }
+  }
+
   async getCours(params?: {
     filiere_id?: number;
     option_id?: number;
     niveau?: string;
     search?: string;
   }) {
-    const queryString = new URLSearchParams(params as any).toString();
-    const response = await fetch(`${API_BASE_URL}/cours?${queryString}`, {
-      headers: this.getAuthHeaders(),
-    });
+    try {
+      const queryString = new URLSearchParams(params as any).toString();
+      const response = await fetch(`${API_BASE_URL}/cours?${queryString}`, {
+        headers: this.getAuthHeaders(),
+      });
 
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des cours');
+      if (!response.ok) {
+        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
+      }
+
+      return response.json();
+    } catch (error: any) {
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
+      }
+      throw error;
     }
-
-    return response.json();
   }
 
   async createCours(data: any) {
@@ -409,6 +555,18 @@ class ApiService {
 
     if (!response.ok) {
       throw new Error('Erreur lors de la récupération des séances');
+    }
+
+    return response.json();
+  }
+
+  async getSeancesByDate(date: string) {
+    const response = await fetch(`${API_BASE_URL}/seances?date=${encodeURIComponent(date)}`, {
+      headers: this.getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      throw new Error('Erreur lors de la récupération des séances du jour');
     }
 
     return response.json();

@@ -44,36 +44,13 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
 
   const loadFiliereData = async () => {
     try {
-      // En production, charger les données depuis l'API
-      // Pour l'instant, utiliser des données mockées pour la filière 1
-      if (filiereId === 1) {
-        const mockFiliere: Partial<Filiere> = {
-          nom: 'Informatique',
-          code: 'INFO',
-          description: 'Formation complète en informatique avec spécialisation en développement logiciel et systèmes d\'information',
-          responsable: 'Prof. Jean Dupont',
-          emailResponsable: 'jean.dupont@university.fr'
-        };
-        setFormData(mockFiliere);
-      } else if (filiereId === 2) {
-        const mockFiliere: Partial<Filiere> = {
-          nom: 'Génie Logiciel',
-          code: 'GL',
-          description: 'Formation spécialisée en génie logiciel avec focus sur la qualité et les méthodes agiles',
-          responsable: 'Prof. Marie Martin',
-          emailResponsable: 'marie.martin@university.fr'
-        };
-        setFormData(mockFiliere);
-      } else if (filiereId === 3) {
-        const mockFiliere: Partial<Filiere> = {
-          nom: 'Réseaux et Télécommunications',
-          code: 'RT',
-          description: 'Formation en réseaux et télécommunications avec focus sur la sécurité et l\'administration système',
-          responsable: 'Prof. Pierre Bernard',
-          emailResponsable: 'pierre.bernard@university.fr'
-        };
-        setFormData(mockFiliere);
+      // Appel API pour charger les données de la filière
+      const response = await fetch(`http://127.0.0.1:8000/api/filieres/${filiereId}`);
+      if (!response.ok) {
+        throw new Error('Erreur lors du chargement des données de la filière');
       }
+      const filiereData = await response.json();
+      setFormData(filiereData);
     } catch (err: any) {
       setErrors({ general: 'Erreur lors du chargement des données de la filière' });
     }
@@ -84,7 +61,7 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
       ...prev,
       [field]: value
     }));
-    
+
     // Effacer l'erreur pour ce champ
     if (errors[field]) {
       setErrors(prev => ({
@@ -127,7 +104,7 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       return;
     }
@@ -167,9 +144,8 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
               type="text"
               value={formData.nom || ''}
               onChange={(e) => handleChange('nom', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${
-                errors.nom ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.nom ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
               placeholder="Ex: Informatique"
             />
             {errors.nom && (
@@ -188,9 +164,8 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
               type="text"
               value={formData.code || ''}
               onChange={(e) => handleChange('code', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${
-                errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
               placeholder="Ex: INFO"
               maxLength={4}
             />
@@ -211,9 +186,8 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
             value={formData.description || ''}
             onChange={(e) => handleChange('description', e.target.value)}
             rows={4}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none resize-none ${
-              errors.description ? 'border-red-500 bg-red-50' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none resize-none ${errors.description ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              }`}
             placeholder="Décrivez la filière, ses objectifs et débouchés..."
             maxLength={500}
           />
@@ -241,9 +215,8 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
               type="text"
               value={formData.responsable || ''}
               onChange={(e) => handleChange('responsable', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${
-                errors.responsable ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.responsable ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
               placeholder="Ex: Prof. Jean Dupont"
             />
             {errors.responsable && (
@@ -262,9 +235,8 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
               type="email"
               value={formData.emailResponsable || ''}
               onChange={(e) => handleChange('emailResponsable', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${
-                errors.emailResponsable ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.emailResponsable ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
               placeholder="responsable@university.fr"
             />
             {errors.emailResponsable && (

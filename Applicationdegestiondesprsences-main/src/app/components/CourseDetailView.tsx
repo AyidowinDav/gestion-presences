@@ -74,102 +74,13 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
   const loadCourseDetails = async () => {
     try {
       setLoading(true);
-      // Simuler le chargement des données détaillées
-      // En production, appeler l'API appropriée
-      const mockCourse: Cours = {
-        id: courseId,
-        code: 'INF301',
-        intitule: 'Algorithmique et Structures de Données',
-        niveau: 'L3',
-        semestre: 1,
-        description: 'Ce cours couvre les concepts fondamentaux de l\'algorithmique, les structures de données linéaires et non linéaires, ainsi que les techniques d\'analyse de complexité. Les étudiants apprendront à concevoir et analyser des algorithmes efficaces pour résoudre des problèmes complexes.',
-        credits: 6,
-        volumeHoraire: {
-          cm: 24,
-          td: 24,
-          tp: 36,
-          total: 84
-        },
-        enseignant: {
-          id: 1,
-          nom: 'Martin',
-          prenom: 'Sophie',
-          grade: 'Professeur',
-          email: 'sophie.martin@university.fr',
-          telephone: '06 12 34 56 78',
-          specialite: 'Algorithmique et Intelligence Artificielle'
-        },
-        filiere: {
-          id: 1,
-          nom: 'Informatique',
-          code: 'INFO'
-        },
-        option: {
-          id: 1,
-          nom: 'Intelligence Artificielle',
-          code: 'IA'
-        },
-        seances: [
-          {
-            id: 1,
-            date: '2024-01-15',
-            heureDebut: '08:00',
-            heureFin: '10:00',
-            type: 'cours',
-            salle: 'A104',
-            nombreEtudiants: 45
-          },
-          {
-            id: 2,
-            date: '2024-01-15',
-            heureDebut: '10:15',
-            heureFin: '12:15',
-            type: 'td',
-            salle: 'B205',
-            nombreEtudiants: 22
-          },
-          {
-            id: 3,
-            date: '2024-01-17',
-            heureDebut: '14:00',
-            heureFin: '18:00',
-            type: 'tp',
-            salle: 'Labo 3',
-            nombreEtudiants: 22
-          },
-          {
-            id: 4,
-            date: '2024-01-19',
-            heureDebut: '08:00',
-            heureFin: '10:00',
-            type: 'cours',
-            salle: 'A104',
-            nombreEtudiants: 43
-          },
-          {
-            id: 5,
-            date: '2024-01-22',
-            heureDebut: '10:15',
-            heureFin: '12:15',
-            type: 'td',
-            salle: 'B205',
-            nombreEtudiants: 20
-          }
-        ],
-        statistiques: {
-          totalSeances: 48,
-          heuresEnseignees: 144,
-          nombreEtudiantsInscrits: 45,
-          tauxMoyenPresence: 87.5,
-          noteMoyenne: 14.2,
-          tauxReussite: 92.5,
-          evolutionPresence: 5.2,
-          moisPlusActif: 'Octobre 2023',
-          sallePlusUtilisee: 'A104'
-        }
-      };
-
-      setCourse(mockCourse);
+      // Appel API pour récupérer les détails du cours
+      const response = await fetch(`http://127.0.0.1:8000/api/cours/${courseId}`);
+      if (!response.ok) {
+        throw new Error('Erreur lors du chargement des détails du cours');
+      }
+      const courseData = await response.json();
+      setCourse(courseData);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des détails');
     } finally {
@@ -249,8 +160,8 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
-                      ? 'border-purple-600 text-purple-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-purple-600 text-purple-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
                     }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -392,8 +303,8 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
                           </div>
                           <div className="text-sm text-gray-600 mt-1">
                             <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-purple-100 text-purple-800' :
-                                seance.type === 'td' ? 'bg-blue-100 text-blue-800' :
-                                  'bg-green-100 text-green-800'
+                              seance.type === 'td' ? 'bg-blue-100 text-blue-800' :
+                                'bg-green-100 text-green-800'
                               }`}>
                               {seance.type.toUpperCase()}
                             </span>
