@@ -40,13 +40,10 @@ export default function ProgramsPage() {
         apiService.getFilieres(),
         apiService.getOptions()
       ]);
-      console.log('Filieres chargées:', programsData);
-      console.log('Options chargées:', optionsData);
       setPrograms(programsData);
       setOptions(optionsData);
       setError('');
     } catch (err: any) {
-      console.error('Erreur lors du chargement:', err);
       setError(err.message || 'Erreur lors du chargement des données');
     } finally {
       setLoading(false);
@@ -76,7 +73,7 @@ export default function ProgramsPage() {
   const handleAddProgramSubmit = async (data: any) => {
     try {
       await apiService.createFiliere(data);
-      await loadData(); // Recharger les données
+      await loadData();
       setShowAddModal(false);
     } catch (err: any) {
       setError(err.message || 'Erreur lors de l\'ajout de la filière');
@@ -93,10 +90,16 @@ export default function ProgramsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Chargement des filières...</p>
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <div className="text-center bg-white rounded-xl shadow-lg p-8 max-w-sm mx-4">
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto mb-6"></div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Chargement en cours</h3>
+          <p className="text-gray-600 text-sm mb-4">Récupération des données des programmes...</p>
+          <div className="flex items-center justify-center space-x-2">
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce"></div>
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+          </div>
         </div>
       </div>
     );
@@ -134,26 +137,6 @@ export default function ProgramsPage() {
           <Plus className="w-5 h-5 mr-2" />
           Ajouter une filière
         </button>
-      </div>
-
-      {/* Statistiques */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
-          <p className="text-sm font-medium text-blue-600 mb-1">Total Filières</p>
-          <p className="text-2xl font-bold text-blue-900">{programs.length}</p>
-        </div>
-        <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
-          <p className="text-sm font-medium text-green-600 mb-1">Licences</p>
-          <p className="text-2xl font-bold text-green-900">
-            {programs.filter(p => p.niveau?.startsWith('L')).length}
-          </p>
-        </div>
-        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
-          <p className="text-sm font-medium text-purple-600 mb-1">Masters</p>
-          <p className="text-2xl font-bold text-purple-900">
-            {programs.filter(p => p.niveau?.startsWith('M')).length}
-          </p>
-        </div>
       </div>
 
       {/* Barre de recherche */}
@@ -228,27 +211,19 @@ export default function ProgramsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div className="flex flex-wrap gap-1">
-                      {(() => {
-                        const filteredOptions = options.filter((option: Option) => option.filiere_id === program.id);
-                        if (filteredOptions.length === 0) {
-                          return (
-                            <button
-                              onClick={() => handleAddOption(program.id)}
-                              className="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700"
-                            >
-                              Ajouter la première option
-                            </button>
-                          );
-                        }
-                        return filteredOptions.map((option: Option) => (
+                      {options
+                        .filter((option: Option) => option.filiere_id === program.id)
+                        .map((option: Option) => (
                           <span
                             key={option.id}
                             className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded"
                           >
                             {option.code}
                           </span>
-                        ));
-                      })()}
+                        ))}
+                      {options.filter((option: Option) => option.filiere_id === program.id).length === 0 && (
+                        <span className="text-gray-400 text-xs">Aucune option</span>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">

@@ -26,7 +26,7 @@ export default function MajeursPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingFiliereId, setEditingFiliereId] = useState<number | null>(null);
   const [addingOptionFiliereId, setAddingOptionFiliereId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -160,6 +160,23 @@ export default function MajeursPage() {
   const getOptionsByFiliere = (filiereId: number) => {
     return options.filter(option => option.filiere_id === filiereId);
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <div className="text-center bg-white rounded-xl shadow-lg p-8 max-w-sm mx-4">
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto mb-6"></div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Chargement en cours</h3>
+          <p className="text-gray-600 text-sm mb-4">Récupération des données des filières...</p>
+          <div className="flex items-center justify-center space-x-2">
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce"></div>
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

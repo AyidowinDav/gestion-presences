@@ -1,5 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FileText, Download, Filter, TrendingUp, Calendar, Users } from 'lucide-react';
+import apiService from '../services/api';
+
+interface Filiere {
+  id: number;
+  nom: string;
+  code: string;
+}
 
 const reportTypes = [
   {
@@ -32,24 +39,98 @@ const reportTypes = [
   },
 ];
 
-const filieres = [
-  { id: 1, nom: 'Informatique' },
-  { id: 2, nom: 'Génie Logiciel' },
-  { id: 3, nom: 'Réseaux et Télécommunications' },
-];
-
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 
+interface RecentReport {
+  id: string;
+  name: string;
+  date: string;
+  type: string;
+  size: string;
+  downloadUrl: string;
+}
+
+interface ReportStats {
+  totalReports: number;
+  thisMonth: number;
+  averageRate: number;
+  preferredFormat: string;
+}
+
 export default function ReportsPage() {
+  const [filieres, setFilieres] = useState<Filiere[]>([]);
+  const [recentReports, setRecentReports] = useState<RecentReport[]>([]);
+  const [reportStats, setReportStats] = useState<ReportStats | null>(null);
   const [selectedReport, setSelectedReport] = useState('');
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleGenerateReport = () => {
-    // Logique de génération de rapport
-    alert('Génération du rapport en cours...');
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [filieresData, recentReportsData, reportStatsData] = await Promise.all([
+        apiService.getFilieres(),
+        apiService.getRecentReports(),
+        apiService.getReportStats()
+      ]);
+      setFilieres(filieresData);
+      setRecentReports(recentReportsData);
+      setReportStats(reportStatsData);
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors du chargement des données');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGenerateReport = async () => {
+    if (!selectedReport || !startDate || !endDate) {
+      setError('Veuillez sélectionner un type de rapport et une période');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError('');
+
+      const reportParams = {
+        type: selectedReport,
+        startDate,
+        endDate,
+        filiere: selectedFiliere || undefined,
+        niveau: selectedNiveau || undefined,
+        format: 'pdf' // Par défaut, peut être étendu pour récupérer le format sélectionné
+      };
+
+      const response = await apiService.generateReport(reportParams);
+
+      // Si le backend retourne un URL de téléchargement
+      if (response.downloadUrl) {
+        // Créer un lien de téléchargement
+        const link = document.createElement('a');
+        link.href = response.downloadUrl;
+        link.download = response.filename || `rapport-${selectedReport}-${new Date().toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else if (response.data) {
+        // Si les données sont retournées directement
+        console.log('Rapport généré:', response.data);
+        alert('Rapport généré avec succès!');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors de la génération du rapport');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -87,11 +168,10 @@ export default function ReportsPage() {
             <div
               key={report.id}
               onClick={() => setSelectedReport(report.id)}
-              className={`bg-white rounded-xl shadow-sm border-2 p-6 cursor-pointer transition-all hover:shadow-lg ${
-                selectedReport === report.id
-                  ? `${borderColor} bg-gradient-to-br from-${report.color}-50 to-white`
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
+              className={`bg-white rounded-xl shadow-sm border-2 p-6 cursor-pointer transition-all hover:shadow-lg ${selectedReport === report.id
+                ? `${borderColor} bg-gradient-to-br from-${report.color}-50 to-white`
+                : 'border-gray-200 hover:border-gray-300'
+                }`}
             >
               <div className="flex items-start gap-4">
                 <div className={`p-3 rounded-lg ${bgColor}`}>
@@ -247,47 +327,48 @@ export default function ReportsPage() {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Rapports récents</h2>
         <div className="space-y-3">
-          {[
-            {
-              name: 'Taux de Présence - Mars 2026',
-              date: '2026-04-10',
-              type: 'PDF',
-              size: '2.4 MB',
-            },
-            {
-              name: 'Présences par Étudiant - L3 GL',
-              date: '2026-04-08',
-              type: 'Excel',
-              size: '1.8 MB',
-            },
-            {
-              name: 'Résumé Mensuel - Février 2026',
-              date: '2026-03-05',
-              type: 'PDF',
-              size: '3.1 MB',
-            },
-          ].map((report, index) => (
-            <div
-              key={index}
-              className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <FileText className="w-5 h-5 text-blue-600" />
+          {recentReports.length > 0 ? (
+            recentReports.map((report) => (
+              <div
+                key={report.id}
+                className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{report.name}</p>
+                    <p className="text-xs text-gray-500">
+                      {new Date(report.date).toLocaleDateString('fr-FR')} • {report.type} • {report.size}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{report.name}</p>
-                  <p className="text-xs text-gray-500">
-                    {new Date(report.date).toLocaleDateString('fr-FR')} • {report.type} • {report.size}
-                  </p>
-                </div>
+                <button
+                  onClick={() => {
+                    const link = document.createElement('a');
+                    link.href = report.downloadUrl;
+                    link.download = report.name;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                  }}
+                  className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <Download className="w-4 h-4 mr-1" />
+                  Télécharger
+                </button>
               </div>
-              <button className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
-                <Download className="w-4 h-4 mr-1" />
-                Télécharger
-              </button>
+            ))
+          ) : (
+            <div className="text-center py-8">
+              <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600">Aucun rapport récent</p>
+              <p className="text-sm text-gray-500 mt-1">
+                Générez votre premier rapport en utilisant les filtres ci-dessus
+              </p>
             </div>
-          ))}
+          )}
         </div>
       </div>
 
@@ -295,19 +376,27 @@ export default function ReportsPage() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
           <p className="text-sm font-medium text-blue-600 mb-1">Rapports générés</p>
-          <p className="text-3xl font-bold text-blue-900">145</p>
+          <p className="text-3xl font-bold text-blue-900">
+            {reportStats?.totalReports || 0}
+          </p>
         </div>
         <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
           <p className="text-sm font-medium text-green-600 mb-1">Ce mois-ci</p>
-          <p className="text-3xl font-bold text-green-900">23</p>
+          <p className="text-3xl font-bold text-green-900">
+            {reportStats?.thisMonth || 0}
+          </p>
         </div>
         <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
           <p className="text-sm font-medium text-purple-600 mb-1">Taux moyen</p>
-          <p className="text-3xl font-bold text-purple-900">87%</p>
+          <p className="text-3xl font-bold text-purple-900">
+            {reportStats ? `${reportStats.averageRate}%` : '0%'}
+          </p>
         </div>
         <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 border border-orange-200">
           <p className="text-sm font-medium text-orange-600 mb-1">Format préféré</p>
-          <p className="text-3xl font-bold text-orange-900">PDF</p>
+          <p className="text-3xl font-bold text-orange-900">
+            {reportStats?.preferredFormat || 'PDF'}
+          </p>
         </div>
       </div>
     </div>

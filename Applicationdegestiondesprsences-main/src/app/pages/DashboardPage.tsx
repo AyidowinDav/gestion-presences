@@ -59,14 +59,32 @@ export default function DashboardPage() {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const data = await apiService.getDashboardStats();
-        setStats(data.stats);
-        setRecentActivities(data.recentActivities);
-
-        // Charger les séances du jour
+        // Charger toutes les données en parallèle pour un chargement instantané
         const today = new Date().toISOString().split('T')[0];
-        const sessionsData = await apiService.getSeancesByDate(today);
+
+        // Charger les données principales
+        const [data, sessionsData] = await Promise.all([
+          apiService.getDashboardStats(),
+          apiService.getSeancesByDate(today)
+        ]);
+
+        setStats(data.stats);
         setTodaySessions(sessionsData);
+
+        // Essayer de charger les activités récentes séparément
+        try {
+          const activitiesData = await apiService.getRecentActivities();
+          setRecentActivities(activitiesData);
+        } catch (activitiesErr) {
+          console.warn('Impossible de charger les activités récentes:', activitiesErr);
+          // Utiliser les activités depuis les stats du dashboard si disponible
+          if (data.stats.recentActivities) {
+            setRecentActivities(data.stats.recentActivities);
+          } else {
+            // Tableau vide si aucune activité n'est disponible
+            setRecentActivities([]);
+          }
+        }
       } catch (err: any) {
         setError(err.message || 'Erreur lors du chargement des données');
       } finally {
@@ -114,10 +132,16 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Chargement des données...</p>
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <div className="text-center bg-white rounded-xl shadow-lg p-8 max-w-sm mx-4">
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto mb-6"></div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Chargement en cours</h3>
+          <p className="text-gray-600 text-sm mb-4">Récupération des données du dashboard...</p>
+          <div className="flex items-center justify-center space-x-2">
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce"></div>
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+          </div>
         </div>
       </div>
     );
@@ -259,8 +283,8 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <div className={`px-2 py-1 rounded text-xs font-medium ${session.status === 'in-progress' ? 'bg-green-100 text-green-800' :
-                      session.status === 'upcoming' ? 'bg-blue-100 text-blue-800' :
-                        'bg-gray-100 text-gray-800'
+                    session.status === 'upcoming' ? 'bg-blue-100 text-blue-800' :
+                      'bg-gray-100 text-gray-800'
                     }`}>
                     {session.status === 'in-progress' ? 'En cours' :
                       session.status === 'upcoming' ? 'À venir' : 'Terminé'}
@@ -282,8 +306,8 @@ export default function DashboardPage() {
                       Présences: {session.presents}/{session.students}
                     </div>
                     <div className={`px-2 py-1 rounded text-xs font-medium ${session.status === 'in-progress' ? 'bg-green-100 text-green-800' :
-                        session.status === 'upcoming' ? 'bg-blue-100 text-blue-800' :
-                          'bg-gray-100 text-gray-800'
+                      session.status === 'upcoming' ? 'bg-blue-100 text-blue-800' :
+                        'bg-gray-100 text-gray-800'
                       }`}>
                       {session.status === 'in-progress' ? 'En cours' :
                         session.status === 'upcoming' ? 'À venir' : 'Terminé'}

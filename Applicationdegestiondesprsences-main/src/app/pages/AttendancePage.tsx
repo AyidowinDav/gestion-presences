@@ -1,71 +1,117 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Filter, Download, Eye } from 'lucide-react';
 import PresenceDetailView from '../components/PresenceDetailView';
+import apiService from '../services/api';
 
-const filieres = [
-  { id: 1, nom: 'Informatique', code: 'INFO' },
-  { id: 2, nom: 'Génie Logiciel', code: 'GL' },
-  { id: 3, nom: 'Réseaux et Télécommunications', code: 'RT' },
-];
+interface Filiere {
+  id: number;
+  nom: string;
+  code: string;
+}
 
-const options = {
-  1: [],
-  2: [
-    { id: 1, nom: 'Développement Web', code: 'DW' },
-    { id: 2, nom: 'Mobile', code: 'MOB' },
-  ],
-  3: [
-    { id: 3, nom: 'Sécurité Réseau', code: 'SR' },
-    { id: 4, nom: 'Administration Système', code: 'AS' },
-  ],
-};
+interface Option {
+  id: number;
+  nom: string;
+  code: string;
+  filiere_id: number;
+}
+
+interface Cours {
+  id: number;
+  intitule: string;
+  code: string;
+}
+
+interface Presence {
+  id: number;
+  etudiant: {
+    id: number;
+    nom: string;
+    prenom: string;
+    matricule: string;
+  };
+  cours: {
+    id: number;
+    intitule: string;
+    code: string;
+  };
+  date: string;
+  heure: string;
+  statut: string;
+  heureEntree?: string;
+  heureSortie?: string;
+  modeEntree?: string;
+  modeSortie?: string;
+}
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
-
-const cours = [
-  { id: 1, nom: 'Programmation Web Avancée', code: 'GL301' },
-  { id: 2, nom: 'Développement Mobile', code: 'GL302' },
-  { id: 3, nom: 'Base de Données Avancées', code: 'GL303' },
-];
-
 const statuts = ['Présent', 'Absent', 'Retard', 'Sortie anticipée'];
 
 export default function AttendancePage() {
+  const [filieres, setFilieres] = useState<Filiere[]>([]);
+  const [optionsList, setOptionsList] = useState<Option[]>([]);
+  const [courses, setCourses] = useState<Cours[]>([]);
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedOption, setSelectedOption] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [selectedCours, setSelectedCours] = useState('');
   const [selectedStatut, setSelectedStatut] = useState('');
   const [showTable, setShowTable] = useState(false);
-  const [attendance, setAttendance] = useState<any[]>([]);
+  const [attendance, setAttendance] = useState<Presence[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPresenceId, setSelectedPresenceId] = useState<number | null>(null);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [filieresData, optionsData, coursesData] = await Promise.all([
+        apiService.getFilieres(),
+        apiService.getOptions(),
+        apiService.getCours()
+      ]);
+      setFilieres(filieresData);
+      setOptionsList(optionsData);
+      setCourses(coursesData);
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors du chargement des données');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleFilter = async () => {
     if (selectedFiliere && selectedNiveau && selectedCours) {
       try {
-        // Appel API pour récupérer les données de présence
-        const response = await fetch(`http://127.0.0.1:8000/api/presences?cours=${selectedCours}&filiere=${selectedFiliere}&niveau=${selectedNiveau}`);
-        if (response.ok) {
-          const attendanceData = await response.json();
-          setAttendance(attendanceData);
-          setShowTable(true);
-        }
-      } catch (error) {
-        console.error('Erreur lors du chargement des données de présence:', error);
+        const attendanceData = await apiService.getPresences({
+          cours_id: parseInt(selectedCours),
+          filiere_id: parseInt(selectedFiliere),
+          niveau: selectedNiveau
+        });
+        setAttendance(attendanceData);
+        setShowTable(true);
+        setError('');
+      } catch (err: any) {
+        setError(err.message || 'Erreur lors du chargement des données de présence');
       }
     }
   };
 
   const filteredAttendance = attendance.filter((record) => {
     const matchesSearch =
-      record.etudiant.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.matricule.toLowerCase().includes(searchTerm.toLowerCase());
+      record.etudiant.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      record.etudiant.prenom.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      record.etudiant.matricule.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatut = selectedStatut ? record.statut === selectedStatut : true;
     return matchesSearch && matchesStatut;
   });
 
-  const availableOptions = selectedFiliere ? options[parseInt(selectedFiliere)] || [] : [];
+  const availableOptions = selectedFiliere ? optionsList.filter((opt: Option) => opt.filiere_id === parseInt(selectedFiliere)) : [];
 
   const getStatutColor = (statut: string) => {
     switch (statut) {
@@ -181,9 +227,9 @@ export default function AttendancePage() {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
             >
               <option value="">Sélectionner un cours</option>
-              {cours.map((course) => (
+              {courses.map((course) => (
                 <option key={course.id} value={course.id}>
-                  {course.nom}
+                  {course.intitule}
                 </option>
               ))}
             </select>
@@ -275,11 +321,13 @@ export default function AttendancePage() {
                   <tr key={record.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4">
                       <div>
-                        <div className="text-sm font-medium text-gray-900">{record.etudiant}</div>
-                        <div className="text-xs text-gray-500">{record.matricule}</div>
+                        <div className="text-sm font-medium text-gray-900">
+                          {record.etudiant?.nom} {record.etudiant?.prenom}
+                        </div>
+                        <div className="text-xs text-gray-500">{record.etudiant?.matricule}</div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{record.cours}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">{record.cours?.intitule}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {new Date(record.date).toLocaleDateString('fr-FR')}
                     </td>

@@ -80,8 +80,8 @@ class ApiService {
       }
 
       const data = await response.json();
-      // Mettre en cache pour 2 minutes
-      cacheService.set(cacheKey, data, 2 * 60 * 1000);
+      // Cache désactivé pour chargement instantané
+      // cacheService.set(cacheKey, data, 2 * 60 * 1000);
       return data;
     } catch (error: any) {
       if (error.name === 'TypeError' && error.message.includes('fetch')) {
@@ -669,6 +669,62 @@ class ApiService {
     // Mettre en cache pour 30 secondes (stats changent fréquemment)
     cacheService.set(cacheKey, data, 30 * 1000);
     return data;
+  }
+
+  async getRecentActivities() {
+    const response = await fetch(`${API_BASE_URL}/recent-activities`, {
+      headers: this.getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      throw new Error('Erreur lors de la récupération des activités récentes');
+    }
+
+    return response.json();
+  }
+
+  async generateReport(params: {
+    type: string;
+    startDate: string;
+    endDate: string;
+    filiere?: string;
+    niveau?: string;
+    format?: string;
+  }) {
+    const queryString = new URLSearchParams(params as any).toString();
+    const response = await fetch(`${API_BASE_URL}/reports/generate?${queryString}`, {
+      headers: this.getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      throw new Error('Erreur lors de la génération du rapport');
+    }
+
+    return response.json();
+  }
+
+  async getRecentReports() {
+    const response = await fetch(`${API_BASE_URL}/reports/recent`, {
+      headers: this.getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      throw new Error('Erreur lors de la récupération des rapports récents');
+    }
+
+    return response.json();
+  }
+
+  async getReportStats() {
+    const response = await fetch(`${API_BASE_URL}/reports/stats`, {
+      headers: this.getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      throw new Error('Erreur lors de la récupération des statistiques des rapports');
+    }
+
+    return response.json();
   }
 
   // Méthodes d'invalidation du cache

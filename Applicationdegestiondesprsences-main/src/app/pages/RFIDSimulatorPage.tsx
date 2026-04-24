@@ -1,46 +1,53 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Radio, CheckCircle, XCircle, Clock, User } from 'lucide-react';
+import apiService from '../services/api';
 
-const salles = [
-  { id: 1, nom: 'Salle A101' },
-  { id: 2, nom: 'Salle A102' },
-  { id: 3, nom: 'Salle B201' },
-  { id: 4, nom: 'Amphithéâtre 1' },
-];
+interface Salle {
+  id: number;
+  nom: string;
+  code: string;
+}
 
-const mockUsers = {
-  'A1B2C3D4': {
-    nom: 'DIALLO',
-    prenom: 'Amadou',
-    type: 'Étudiant',
-    matricule: 'ETU2023001',
-    filiere: 'Génie Logiciel',
-    niveau: 'L3',
-    status: 'actif',
-  },
-  'E5F6G7H8': {
-    nom: 'SALL',
-    prenom: 'Fatou',
-    type: 'Étudiant',
-    matricule: 'ETU2023002',
-    filiere: 'Génie Logiciel',
-    niveau: 'L3',
-    status: 'actif',
-  },
-  'T1A2B3C4': {
-    nom: 'FALL',
-    prenom: 'Mamadou',
-    type: 'Enseignant',
-    grade: 'Docteur',
-    status: 'actif',
-  },
-};
+interface Etudiant {
+  id: number;
+  nom: string;
+  prenom: string;
+  matricule: string;
+  uid_rfid: string;
+  filiere?: string;
+  niveau?: string;
+  status: string;
+}
 
 export default function RFIDSimulatorPage() {
+  const [salles, setSalles] = useState<Salle[]>([]);
+  const [etudiants, setEtudiants] = useState<Etudiant[]>([]);
   const [uid, setUid] = useState('');
   const [selectedSalle, setSelectedSalle] = useState('');
   const [actionType, setActionType] = useState<'entree' | 'sortie'>('entree');
   const [result, setResult] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [sallesData, etudiantsData] = await Promise.all([
+        apiService.getSalles(),
+        apiService.getEtudiants()
+      ]);
+      setSalles(sallesData);
+      setEtudiants(etudiantsData);
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors du chargement des données');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSimulate = () => {
     if (!uid || !selectedSalle) {
@@ -51,34 +58,45 @@ export default function RFIDSimulatorPage() {
       return;
     }
 
-    const user = mockUsers[uid];
+    // Recherche de l'étudiant par UID ou matricule
+    const user = etudiants.find(e =>
+      e.matricule === uid || e.uid_rfid === uid
+    );
 
     if (!user) {
       setResult({
         success: false,
-        message: 'UID RFID non reconnu',
-        details: 'Ce badge n\'est pas enregistré dans le système',
+        message: 'Utilisateur non trouvé',
       });
       return;
     }
 
-    if (user.status !== 'actif') {
+    const salle = salles.find(s => s.id === parseInt(selectedSalle));
+    if (!salle) {
       setResult({
         success: false,
-        message: 'Accès refusé',
-        details: 'Ce badge est inactif',
+        message: 'Salle non trouvée',
       });
       return;
     }
 
-    // Simulation réussie
+    // Logique de simulation
+    const isEntree = actionType === 'entree';
+    const currentTime = new Date();
+    const heure = currentTime.getHours();
+    const minute = currentTime.getMinutes();
+
     setResult({
       success: true,
-      message: `${actionType === 'entree' ? 'Entrée' : 'Sortie'} enregistrée avec succès`,
-      user: user,
-      time: new Date().toLocaleTimeString('fr-FR'),
-      salle: salles.find((s) => s.id === parseInt(selectedSalle))?.nom,
-      actionType: actionType,
+      message: `Simulation ${isEntree ? 'd\'entrée' : 'de sortie'} réussie`,
+      data: {
+        uid,
+        user,
+        salle: salle.nom,
+        action: actionType,
+        time: `${heure.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`,
+        status: user.status || 'actif'
+      }
     });
   };
 
@@ -301,9 +319,8 @@ export default function RFIDSimulatorPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Action</span>
                   <span
-                    className={`text-sm font-semibold ${
-                      result.actionType === 'entree' ? 'text-green-600' : 'text-orange-600'
-                    }`}
+                    className={`text-sm font-semibold ${result.actionType === 'entree' ? 'text-green-600' : 'text-orange-600'
+                      }`}
                   >
                     {result.actionType === 'entree' ? 'Entrée' : 'Sortie'}
                   </span>
