@@ -647,6 +647,70 @@ class ApiService {
     return response.json();
   }
 
+  // Étudiants
+  async getEtudiants(filters?: any) {
+    try {
+      const cacheKey = `etudiants_${JSON.stringify(filters || {})}`;
+
+      // Vérifier le cache d'abord
+      const cachedData = cacheService.get(cacheKey);
+      if (cachedData) {
+        return cachedData;
+      }
+
+      const queryString = new URLSearchParams(filters as any).toString();
+      const response = await fetch(`${API_BASE_URL}/etudiants?${queryString}`, {
+        headers: this.getAuthHeaders(),
+      });
+
+      if (!response.ok) {
+        throw new Error('Erreur lors de la récupération des étudiants');
+      }
+
+      const data = await response.json();
+      // Mettre en cache pour 5 minutes
+      cacheService.set(cacheKey, data, 5 * 60 * 1000);
+      return data;
+    } catch (error) {
+      console.error('Erreur getEtudiants:', error);
+      throw error;
+    }
+  }
+
+  async getEtudiant(id: number) {
+    try {
+      // Essayer d'abord avec l'endpoint spécifique
+      const response = await fetch(`${API_BASE_URL}/etudiants/${id}`, {
+        headers: this.getAuthHeaders(),
+      });
+
+      if (!response.ok) {
+        console.warn(`Échec endpoint spécifique (${response.status}), utilisation de la liste des étudiants`);
+
+        // Solution temporaire : utiliser la liste des étudiants et trouver par ID
+        try {
+          const studentsList = await this.getEtudiants();
+          const student = studentsList.find((s: any) => s.id === id);
+
+          if (!student) {
+            throw new Error(`Étudiant avec ID ${id} non trouvé dans la liste`);
+          }
+
+          console.log(`Étudiant trouvé via la liste: ${student.prenom} ${student.nom}`);
+          return student;
+        } catch (listError) {
+          console.error('Erreur lors de la récupération de la liste:', listError);
+          throw new Error('Impossible de récupérer les détails de l\'étudiant');
+        }
+      }
+
+      return response.json();
+    } catch (error) {
+      console.error('Erreur getEtudiant:', error);
+      throw new Error('Impossible de récupérer les détails de l\'étudiant');
+    }
+  }
+
   // Dashboard
   async getDashboardStats() {
     const cacheKey = 'dashboard_stats';

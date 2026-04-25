@@ -90,10 +90,10 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-4 border-purple-200 border-t-purple-600"></div>
             <span className="ml-3 text-gray-600">Chargement...</span>
           </div>
         </div>
@@ -103,13 +103,13 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
 
   if (error || !course) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
             <p className="text-red-600">{error || 'Cours non trouvé'}</p>
             <button
               onClick={onClose}
-              className="mt-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+              className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               Fermer
             </button>
@@ -126,8 +126,8 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
   ];
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-5xl w-full max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden">
         {/* En-tête */}
         <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-6">
           <div className="flex items-center justify-between">

@@ -153,10 +153,10 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-200 border-t-blue-600"></div>
             <span className="ml-3 text-gray-600">Chargement...</span>
           </div>
         </div>
@@ -166,13 +166,13 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
 
   if (error || !room) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
             <p className="text-red-600">{error || 'Salle non trouvée'}</p>
             <button
               onClick={onClose}
-              className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               Fermer
             </button>
@@ -192,8 +192,8 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
   const jours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-5xl w-full max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden">
         {/* En-tête */}
         <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6">
           <div className="flex items-center justify-between">
@@ -225,8 +225,8 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
-                      ? 'border-blue-600 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-blue-600 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
                     }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -332,8 +332,8 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
                                 <td key={heureIndex} className="px-2 py-1 text-center">
                                   <div
                                     className={`w-4 h-4 rounded ${disponible
-                                        ? 'bg-green-500'
-                                        : 'bg-red-300'
+                                      ? 'bg-green-500'
+                                      : 'bg-red-300'
                                       }`}
                                   />
                                 </td>
@@ -371,8 +371,8 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
                           <div className="font-medium text-gray-900">{seance.cours}</div>
                           <div className="text-sm text-gray-600 mt-1">
                             <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-blue-100 text-blue-800' :
-                                seance.type === 'tp' ? 'bg-green-100 text-green-800' :
-                                  'bg-purple-100 text-purple-800'
+                              seance.type === 'tp' ? 'bg-green-100 text-green-800' :
+                                'bg-purple-100 text-purple-800'
                               }`}>
                               {seance.type}
                             </span>
