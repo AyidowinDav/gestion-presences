@@ -32,7 +32,8 @@ class FiliereController extends AbstractController
                 $optionsList[] = [
                     'id' => $option->getId(),
                     'nom' => $option->getNom(),
-                    'code' => $option->getCode()
+                    'code' => $option->getCode(),
+                    'filiere_id' => $option->getFiliere() ? $option->getFiliere()->getId() : null
                 ];
             }
 
@@ -120,7 +121,8 @@ class FiliereController extends AbstractController
             $optionsList[] = [
                 'id' => $option->getId(),
                 'nom' => $option->getNom(),
-                'code' => $option->getCode()
+                'code' => $option->getCode(),
+                'filiere_id' => $option->getFiliere() ? $option->getFiliere()->getId() : null
             ];
         }
 

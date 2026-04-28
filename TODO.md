@@ -1,31 +1,14 @@
-# Plan pour corriger les pages blanches dans l'application de gestion des présences
+# TODO - Fix Options/Filière Linking
 
-## Étape 1: Diagnostics et serveurs [EN COURS]
-- [x] Analyser structure fichiers (main.tsx, App.tsx, routes.tsx, api.ts, StudentsPage.tsx, DashboardLayout.tsx)
-- [ ] Vérifier erreurs console/network (attendre infos utilisateur)
-- [ ] Confirmer serveurs démarrés (Symfony + Vite)
+## Problème
+Dans `MajeursPage.tsx`, les statistiques montrent le bon nombre total d'options, mais lors de l'affichage détaillé d'une filière, aucune option liée n'apparaît.
 
-## Étape 2: Démarrer les serveurs
-```
-# Terminal 1 - Backend Symfony
-symfony serve -d
+## Cause
+Le backend renvoie les options avec `filiere: { id, nom, code }` mais pas de `filiere_id` directement. Le frontend (`MajeursPage.tsx`, `ProgramsPage.tsx`, `AttendancePage.tsx`, etc.) attend la propriété `filiere_id` pour filtrer les options par filière.
 
-# Terminal 2 - Frontend Vite dev
-cd "Applicationdegestiondesprsences-main"
-npm install
-npm run dev
-```
-
-## Étape 3: Corrections code (après diagnostics)
-- [ ] Ajouter ErrorBoundary dans App.tsx
-- [ ] Corriger API_BASE_URL dans api.ts (vers /api)
-- [ ] Ajouter guards auth dans routes.tsx
-- [ ] Configurer Symfony pour servir API correctement
-
-## Étape 4: Tests
-- [ ] Tester login et pages protégées
-- [ ] Vérifier console/network sans erreurs
-- [ ] Build prod si nécessaire
-
-**Prochaine action: Lancer les commandes de démarrage des serveurs.**
+## Plan de Correction
+- [x] Analyser le code backend et frontend
+- [ ] Modifier `src/Controller/OptionsController.php` pour ajouter `filiere_id` à la réponse
+- [ ] Modifier `src/Controller/FiliereController.php` pour ajouter `filiere_id` dans les options imbriquées
+- [ ] Vérifier `MajeursPage.tsx` que le filtrage fonctionne correctement
 

@@ -189,23 +189,6 @@ export default function CoursesPage() {
     );
   }
 
-  // Afficher un message si aucune donnée n'est disponible mais qu'il n'y a pas d'erreur
-  if (!loading && !error && courses.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center bg-yellow-50 p-6 rounded-lg border border-yellow-200">
-          <BookOpen className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
-          <p className="text-yellow-700">Aucun cours disponible. Vérifiez que le serveur backend est démarré sur http://127.0.0.1:8000.</p>
-          <button
-            onClick={loadData}
-            className="mt-4 px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
-          >
-            Actualiser
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

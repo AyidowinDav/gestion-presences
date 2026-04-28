@@ -39,6 +39,7 @@ class OptionsController extends AbstractController
                 'id' => $option->getId(),
                 'nom' => $option->getNom(),
                 'code' => $option->getCode(),
+                'filiere_id' => $option->getFiliere() ? $option->getFiliere()->getId() : null,
                 'filiere' => $option->getFiliere() ? [
                     'id' => $option->getFiliere()->getId(),
                     'nom' => $option->getFiliere()->getNom(),

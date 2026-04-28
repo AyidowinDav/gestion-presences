@@ -55,6 +55,13 @@ export default function ProgramsPage() {
     program.code.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Fonction pour récupérer les options d'une filière
+  const getOptionsByFiliere = (filiereId: number) => {
+    const filiereOptions = options.filter((option: Option) => option.filiere_id === filiereId);
+    console.log(`Options pour la filière ${filiereId}:`, filiereOptions);
+    return filiereOptions;
+  };
+
   const handleDelete = async (id: number) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette filière ?')) {
       try {
@@ -97,8 +104,8 @@ export default function ProgramsPage() {
           <p className="text-gray-600 text-sm mb-4">Récupération des données des programmes...</p>
           <div className="flex items-center justify-center space-x-2">
             <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce"></div>
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
           </div>
         </div>
       </div>
@@ -211,17 +218,16 @@ export default function ProgramsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div className="flex flex-wrap gap-1">
-                      {options
-                        .filter((option: Option) => option.filiere_id === program.id)
-                        .map((option: Option) => (
-                          <span
-                            key={option.id}
-                            className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded"
-                          >
-                            {option.code}
-                          </span>
-                        ))}
-                      {options.filter((option: Option) => option.filiere_id === program.id).length === 0 && (
+                      {getOptionsByFiliere(program.id).map((option: Option) => (
+                        <span
+                          key={option.id}
+                          className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded"
+                          title={option.nom}
+                        >
+                          {option.code}
+                        </span>
+                      ))}
+                      {getOptionsByFiliere(program.id).length === 0 && (
                         <span className="text-gray-400 text-xs">Aucune option</span>
                       )}
                     </div>
