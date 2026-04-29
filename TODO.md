@@ -1,14 +1,11 @@
-# TODO - Fix Options/Filière Linking
+# TODO - Corrections Erreurs Majeurs, Students, Teachers
 
-## Problème
-Dans `MajeursPage.tsx`, les statistiques montrent le bon nombre total d'options, mais lors de l'affichage détaillé d'une filière, aucune option liée n'apparaît.
+## Plan de correction
 
-## Cause
-Le backend renvoie les options avec `filiere: { id, nom, code }` mais pas de `filiere_id` directement. Le frontend (`MajeursPage.tsx`, `ProgramsPage.tsx`, `AttendancePage.tsx`, etc.) attend la propriété `filiere_id` pour filtrer les options par filière.
+- [x] 1. Corriger StudentsPage.tsx (option/options, grid cols, reset filtre)
+- [x] 2. Corriger TeachersPage.tsx (cours/courses, grid cols, grades vides)
+- [x] 3. Corriger MajeursPage.tsx (commentaires, console.log, filiere_id)
+- [x] 4. Corriger api.ts (getEtudiants dupliquée)
+- [x] 5. Supprimer champ description de AddOptionForm.tsx (non supporté backend)
 
-## Plan de Correction
-- [x] Analyser le code backend et frontend
-- [ ] Modifier `src/Controller/OptionsController.php` pour ajouter `filiere_id` à la réponse
-- [ ] Modifier `src/Controller/FiliereController.php` pour ajouter `filiere_id` dans les options imbriquées
-- [ ] Vérifier `MajeursPage.tsx` que le filtrage fonctionne correctement
 

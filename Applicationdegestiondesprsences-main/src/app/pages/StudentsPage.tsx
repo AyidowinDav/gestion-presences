@@ -20,7 +20,7 @@ interface Etudiant {
     nom: string;
     code: string;
   };
-  option?: {
+  options?: {
     id: number;
     nom: string;
     code: string;
@@ -53,6 +53,11 @@ export default function StudentsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedOption, setSelectedOption] = useState('');
+
+  // Réinitialiser l'option sélectionnée quand la filière change
+  useEffect(() => {
+    setSelectedOption('');
+  }, [selectedFiliere]);
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -90,7 +95,7 @@ export default function StudentsPage() {
       student.prenom.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.matricule.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFiliere = !selectedFiliere || student.filiere?.nom === selectedFiliere;
-    const matchesOption = !selectedOption || student.option?.nom === selectedOption;
+    const matchesOption = !selectedOption || student.options?.nom === selectedOption;
     const matchesNiveau = !selectedNiveau || student.niveau === selectedNiveau;
 
     return matchesSearch && matchesFiliere && matchesOption && matchesNiveau;
@@ -191,7 +196,7 @@ export default function StudentsPage() {
       </div>
 
       {/* Statistiques */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
             <div className="p-3 bg-blue-50 rounded-lg">
@@ -214,19 +219,6 @@ export default function StudentsPage() {
               <p className="text-2xl font-bold text-gray-900">
                 {students.filter((s: Etudiant) => s.statut === 'actif').length}
               </p>
-            </div>
-          </div>
-        </div>
-
-
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center">
-            <div className="p-3 bg-purple-50 rounded-lg">
-              <Users className="w-6 h-6 text-purple-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Filières</p>
-              <p className="text-2xl font-bold text-gray-900">{filieres.length}</p>
             </div>
           </div>
         </div>
@@ -368,7 +360,7 @@ export default function StudentsPage() {
                     {student.filiere?.nom || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {student.option?.nom || '-'}
+                    {student.options?.nom || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${student.statut === 'actif'

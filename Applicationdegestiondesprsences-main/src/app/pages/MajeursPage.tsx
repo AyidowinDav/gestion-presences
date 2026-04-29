@@ -42,9 +42,6 @@ export default function MajeursPage() {
         apiService.getOptions()
       ]);
 
-      console.log('Filières chargées:', filieresData);
-      console.log('Options chargées:', optionsData);
-
       setFilieres(filieresData);
       setOptions(optionsData);
     } catch (err: any) {
@@ -55,7 +52,6 @@ export default function MajeursPage() {
   };
 
   const toggleFiliere = (id: number) => {
-    console.log(`Toggle filière ${id}, actuellement étendue: ${expandedFiliere === id}`);
     setExpandedFiliere(expandedFiliere === id ? null : id);
   };
 
@@ -151,18 +147,7 @@ export default function MajeursPage() {
 
   // Grouper les options par filière
   const getOptionsByFiliere = (filiereId: number) => {
-    console.log(`=== Recherche options pour filière ${filiereId} ===`);
-    console.log('Toutes les options disponibles:', options);
-
-    const filiereOptions = options.filter(option =>
-      option.filiere_id === filiereId ||
-      option.filiere_id === filiereId.toString()
-    );
-
-    console.log(`Options trouvées pour filière ${filiereId}:`, filiereOptions);
-    console.log(`=== Fin recherche pour filière ${filiereId} ===`);
-
-    return filiereOptions;
+    return options.filter(option => option.filiere_id === filiereId);
   };
 
   if (loading) {
@@ -290,75 +275,65 @@ export default function MajeursPage() {
                 </div>
 
                 {/* Options (si la filière est étendue) */}
-                {(() => {
-                  const shouldShow = expandedFiliere === filiere.id;
-                  const options = getOptionsByFiliere(filiere.id);
-                  console.log(`=== Affichage section options pour filière ${filiere.id} ===`);
-                  console.log(`Devrait afficher: ${shouldShow}`);
-                  console.log(`Options à afficher:`, options);
-                  console.log(`Nombre d'options: ${options.length}`);
-                  console.log(`=== Fin affichage section options ===`);
-
-                  return shouldShow;
-                })() && (
-                    <div className="p-6 bg-gray-50">
-                      <div className="flex items-center justify-between mb-4">
-                        <h4 className="text-sm font-semibold text-gray-700 uppercase">
-                          Options disponibles ({getOptionsByFiliere(filiere.id).length})
-                        </h4>
-                        <button
-                          onClick={() => handleAddOption(filiere.id)}
-                          className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                {expandedFiliere === filiere.id && (
+                  <div className="p-6 bg-gray-50">
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="text-sm font-semibold text-gray-700 uppercase">
+                        Options disponibles ({getOptionsByFiliere(filiere.id).length})
+                      </h4>
+                      <button
+                        onClick={() => handleAddOption(filiere.id)}
+                        className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                      >
+                        <Plus className="w-4 h-4 mr-1" />
+                        Ajouter une option
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {getOptionsByFiliere(filiere.id).map((option) => (
+                        <div
+                          key={option.id}
+                          className="bg-white rounded-lg border border-gray-200 p-4 hover:border-blue-300 hover:shadow-md transition-all"
                         >
-                          <Plus className="w-4 h-4 mr-1" />
-                          Ajouter une option
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {getOptionsByFiliere(filiere.id).map((option) => (
-                          <div
-                            key={option.id}
-                            className="bg-white rounded-lg border border-gray-200 p-4 hover:border-blue-300 hover:shadow-md transition-all"
-                          >
-                            <div className="flex items-start justify-between mb-2">
-                              <div className="flex-1">
-                                <h5 className="font-semibold text-gray-900">{option.nom}</h5>
-                                <p className="text-sm text-gray-500 mt-1">Code: {option.code}</p>
-                              </div>
-                              <div className="flex gap-1">
-                                <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors">
-                                  <Edit className="w-4 h-4" />
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteOption(option.id)}
-                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex-1">
+                              <h5 className="font-semibold text-gray-900">{option.nom}</h5>
+                              <p className="text-sm text-gray-500 mt-1">Code: {option.code}</p>
+                            </div>
+                            <div className="flex gap-1">
+                              <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors">
+                                <Edit className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteOption(option.id)}
+                                className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
                             </div>
                           </div>
-                        ))}
-                      </div>
-                      {getOptionsByFiliere(filiere.id).length === 0 && (
-                        <div className="text-center py-8">
-                          <p className="text-gray-500 text-sm">
-                            Cette filière n'a pas d'options spécifiques
-                          </p>
-                          <button className="mt-3 flex items-center mx-auto px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
-                            <Plus className="w-4 h-4 mr-1" />
-                            Ajouter la première option
-                          </button>
                         </div>
-                      )}
+                      ))}
                     </div>
-                  )}
+                    {getOptionsByFiliere(filiere.id).length === 0 && (
+                      <div className="text-center py-8">
+                        <p className="text-gray-500 text-sm">
+                          Cette filière n'a pas d'options spécifiques
+                        </p>
+                        <button className="mt-3 flex items-center mx-auto px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                          <Plus className="w-4 h-4 mr-1" />
+                          Ajouter la première option
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))
           )}
         </div>
 
-        {/* Add Student Modal - moved inside space-y-6 container */}
+        {/* Add Filiere Modal */}
         <Modal
           isOpen={showAddModal}
           onClose={() => setShowAddModal(false)}
@@ -370,7 +345,7 @@ export default function MajeursPage() {
           />
         </Modal>
 
-        {/* Student Detail View */}
+        {/* Edit Filiere Modal */}
         <Modal
           isOpen={editingFiliereId !== null}
           onClose={() => setEditingFiliereId(null)}

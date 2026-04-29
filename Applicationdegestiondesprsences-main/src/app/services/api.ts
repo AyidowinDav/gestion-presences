@@ -647,36 +647,6 @@ class ApiService {
     return response.json();
   }
 
-  // Étudiants
-  async getEtudiants(filters?: any) {
-    try {
-      const cacheKey = `etudiants_${JSON.stringify(filters || {})}`;
-
-      // Vérifier le cache d'abord
-      const cachedData = cacheService.get(cacheKey);
-      if (cachedData) {
-        return cachedData;
-      }
-
-      const queryString = new URLSearchParams(filters as any).toString();
-      const response = await fetch(`${API_BASE_URL}/etudiants?${queryString}`, {
-        headers: this.getAuthHeaders(),
-      });
-
-      if (!response.ok) {
-        throw new Error('Erreur lors de la récupération des étudiants');
-      }
-
-      const data = await response.json();
-      // Mettre en cache pour 5 minutes
-      cacheService.set(cacheKey, data, 5 * 60 * 1000);
-      return data;
-    } catch (error) {
-      console.error('Erreur getEtudiants:', error);
-      throw error;
-    }
-  }
-
   async getEtudiant(id: number) {
     try {
       // Essayer d'abord avec l'endpoint spécifique

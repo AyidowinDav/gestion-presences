@@ -13,7 +13,7 @@ interface Enseignant {
   grade: string;
   uidRfid?: string;
   qrCodeData?: string;
-  courses?: Array<{
+  cours?: Array<{
     id: number;
     intitule: string;
     code: string;
@@ -69,7 +69,7 @@ export default function TeachersPage() {
     }
   };
 
-  const allGrades = Array.from(new Set(teachers.map(teacher => teacher.grade))).sort();
+  const allGrades = Array.from(new Set(teachers.map(teacher => teacher.grade).filter(Boolean))).sort();
 
   const filteredTeachers = teachers.filter(teacher => {
     const matchesSearch = teacher.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -175,7 +175,7 @@ export default function TeachersPage() {
       </div>
 
       {/* Statistiques */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
             <div className="p-3 bg-blue-50 rounded-lg">
