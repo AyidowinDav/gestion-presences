@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, Edit, Trash2, Filter, BookOpen, Eye, AlertCircle, Users } from 'lucide-react';
+import { Plus, Edit, Trash2, Users, BookOpen, AlertCircle, Search, Filter } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddTeacherForm from '../components/forms/AddTeacherForm';
-import TeacherDetailView from '../components/TeacherDetailView';
 import EditTeacherForm from '../components/forms/EditTeacherForm';
 
 interface Enseignant {
   id: number;
   nom: string;
   prenom: string;
+  email: string;
+  telephone: string;
   grade: string;
+  statut: string;
   uidRfid?: string;
   qrCodeData?: string;
   cours?: Array<{
@@ -18,6 +20,16 @@ interface Enseignant {
     intitule: string;
     code: string;
   }>;
+}
+
+interface TeacherFormData {
+  nom: string;
+  prenom: string;
+  email: string;
+  telephone: string;
+  grade: string;
+  specialite?: string;
+  statut: string;
 }
 
 export default function TeachersPage() {
@@ -28,7 +40,6 @@ export default function TeachersPage() {
   const [selectedGrade, setSelectedGrade] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedTeacherId, setSelectedTeacherId] = useState<number | null>(null);
   const [editingTeacherId, setEditingTeacherId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -43,7 +54,7 @@ export default function TeachersPage() {
         apiService.getCours()
       ]);
 
-      // Associer les cours aux enseignants de manière optimisée
+      // Associer les cours aux enseignants
       const courseMap = new Map<number, Array<{ id: number; intitule: string; code: string; enseignant?: { id: number } }>>();
       coursesData.forEach((course: { id: number; intitule: string; code: string; enseignant?: { id: number } }) => {
         if (course.enseignant?.id) {
@@ -55,9 +66,9 @@ export default function TeachersPage() {
         }
       });
 
-      const teachersWithCourses = teachersData.map(teacher => ({
+      const teachersWithCourses = teachersData.map((teacher: Enseignant) => ({
         ...teacher,
-        courses: courseMap.get(teacher.id) || []
+        cours: courseMap.get(teacher.id) || []
       }));
 
       setTeachers(teachersWithCourses);
@@ -69,9 +80,9 @@ export default function TeachersPage() {
     }
   };
 
-  const allGrades = Array.from(new Set(teachers.map(teacher => teacher.grade).filter(Boolean))).sort();
+  const allGrades = Array.from(new Set(teachers.map((teacher: Enseignant) => teacher.grade).filter(Boolean))).sort();
 
-  const filteredTeachers = teachers.filter(teacher => {
+  const filteredTeachers = teachers.filter((teacher: Enseignant) => {
     const matchesSearch = teacher.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
       teacher.prenom.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesGrade = !selectedGrade || teacher.grade === selectedGrade;
@@ -83,7 +94,7 @@ export default function TeachersPage() {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cet enseignant ?')) {
       try {
         await apiService.deleteEnseignant(id);
-        setTeachers(teachers.filter(teacher => teacher.id !== id));
+        setTeachers(teachers.filter((teacher: Enseignant) => teacher.id !== id));
       } catch (err: any) {
         setError(err.message || 'Erreur lors de la suppression');
       }
@@ -94,11 +105,11 @@ export default function TeachersPage() {
     setShowAddModal(true);
   };
 
-  const handleAddTeacherSubmit = async (data: any) => {
+  const handleAddTeacherSubmit = async (data: TeacherFormData) => {
     try {
       await apiService.createEnseignant(data);
       setShowAddModal(false);
-      loadData(); // Recharger la liste
+      loadData();
     } catch (err: any) {
       setError(err.message || 'Erreur lors de l\'ajout de l\'enseignant');
     }
@@ -108,15 +119,11 @@ export default function TeachersPage() {
     setEditingTeacherId(id);
   };
 
-  const handleViewTeacher = (id: number) => {
-    setSelectedTeacherId(id);
-  };
-
-  const handleEditTeacherSubmit = async (data: any) => {
+  const handleEditTeacherSubmit = async (data: Partial<TeacherFormData>) => {
     try {
       await apiService.updateEnseignant(editingTeacherId!, data);
       setEditingTeacherId(null);
-      await loadData(); // Recharger la liste
+      await loadData();
       setError('');
     } catch (err: any) {
       setError(err.message || 'Erreur lors de la mise à jour de l\'enseignant');
@@ -188,7 +195,6 @@ export default function TeachersPage() {
           </div>
         </div>
 
-
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
             <div className="p-3 bg-purple-50 rounded-lg">
@@ -197,7 +203,7 @@ export default function TeachersPage() {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Cours assignés</p>
               <p className="text-2xl font-bold text-gray-900">
-                {teachers.reduce((acc: number, teacher: Enseignant) => acc + (teacher.courses?.length || 0), 0)}
+                {teachers.reduce((acc: number, teacher: Enseignant) => acc + (teacher.cours?.length || 0), 0)}
               </p>
             </div>
           </div>
@@ -229,35 +235,31 @@ export default function TeachersPage() {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">Tous les grades</option>
-                {allGrades.map(grade => (
-                  <option key={grade} value={grade}>
-                    {grade}
-                  </option>
+                {allGrades.map((grade: string) => (
+                  <option key={grade} value={grade}>{grade}</option>
                 ))}
               </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Recherche
-              </label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Rechercher par nom ou prénom..."
-                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Tableau des enseignants */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+      {/* Barre de recherche */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <input
+            type="text"
+            placeholder="Rechercher un enseignant..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          />
+        </div>
+      </div>
+
+      {/* Liste des enseignants */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
@@ -266,7 +268,10 @@ export default function TeachersPage() {
                   Nom
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Prénom
+                  Email
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Téléphone
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Grade
@@ -280,45 +285,30 @@ export default function TeachersPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredTeachers.map((teacher) => (
+              {filteredTeachers.map((teacher: Enseignant) => (
                 <tr key={teacher.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {teacher.nom}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {teacher.prenom}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                      {teacher.grade}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-900">
-                    <div className="max-w-xs">
-                      {teacher.courses && teacher.courses.length > 0 ? (
-                        <div className="space-y-1">
-                          {teacher.courses.map(course => (
-                            <div key={course.id} className="text-xs bg-gray-100 rounded px-2 py-1">
-                              {course.code} - {course.intitule}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-gray-400">Aucun cours</span>
-                      )}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">
+                      {teacher.prenom} {teacher.nom}
                     </div>
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {teacher.email}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {teacher.telephone}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {teacher.grade}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {teacher.cours?.length || 0}
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => handleViewTeacher(teacher.id)}
-                        className="text-blue-600 hover:text-blue-900"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
+                    <div className="flex space-x-2">
                       <button
                         onClick={() => handleEditTeacher(teacher.id)}
-                        className="text-yellow-600 hover:text-yellow-900"
+                        className="text-green-600 hover:text-green-900"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
@@ -341,15 +331,13 @@ export default function TeachersPage() {
             <Users className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-sm font-medium text-gray-900">Aucun enseignant trouvé</h3>
             <p className="mt-1 text-sm text-gray-500">
-              {searchTerm || selectedGrade
-                ? 'Essayez de modifier vos filtres'
-                : 'Commencez par ajouter des enseignants'}
+              {searchTerm || selectedGrade ? 'Essayez de modifier vos filtres' : 'Commencez par ajouter un enseignant'}
             </p>
           </div>
         )}
       </div>
 
-      {/* Add Teacher Modal - moved inside space-y-6 container */}
+      {/* Modal d'ajout */}
       <Modal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
@@ -361,15 +349,7 @@ export default function TeachersPage() {
         />
       </Modal>
 
-      {/* Teacher Detail View */}
-      {selectedTeacherId && (
-        <TeacherDetailView
-          teacherId={selectedTeacherId}
-          onClose={() => setSelectedTeacherId(null)}
-        />
-      )}
-
-      {/* Edit Teacher Modal */}
+      {/* Modal de modification */}
       {editingTeacherId && (
         <Modal
           isOpen={true}
@@ -382,6 +362,16 @@ export default function TeachersPage() {
             onCancel={() => setEditingTeacherId(null)}
           />
         </Modal>
+      )}
+
+      {/* Message d'erreur */}
+      {error && (
+        <div className="fixed bottom-4 right-4 bg-red-50 border border-red-200 rounded-lg p-4 max-w-sm">
+          <div className="flex items-center">
+            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
+            <p className="text-red-700">{error}</p>
+          </div>
+        </div>
       )}
     </div>
   );

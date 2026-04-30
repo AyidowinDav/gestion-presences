@@ -6,29 +6,20 @@ interface AddRoomFormProps {
 }
 
 interface RoomFormData {
-  code: string;
   nom: string;
   capacite: string;
-  type: string;
-  equipements: string;
 }
 
 const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel }) => {
   const [formData, setFormData] = useState<RoomFormData>({
-    code: '',
     nom: '',
-    capacite: '',
-    type: 'salle_cours',
-    equipements: ''
+    capacite: ''
   });
-  const [errors, setErrors] = useState<Partial<RoomFormData>>({});
+  const [errors, setErrors] = useState<{ nom?: string; capacite?: string }>({});
+
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<RoomFormData> = {};
-
-    if (!formData.code.trim()) {
-      newErrors.code = 'Le code est obligatoire';
-    }
+    const newErrors: { nom?: string; capacite?: string } = {};
 
     if (!formData.nom.trim()) {
       newErrors.nom = 'Le nom est obligatoire';
@@ -40,149 +31,71 @@ const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel }) => {
       newErrors.capacite = 'La capacité doit être un nombre positif';
     }
 
-    if (!formData.type) {
-      newErrors.type = 'Le type est obligatoire';
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (validateForm()) {
       onSubmit({
-        code: formData.code.trim(),
         nom: formData.nom.trim(),
-        capacite: Number(formData.capacite),
-        type: formData.type,
-        equipements: formData.equipements.trim()
+        capacite: Number(formData.capacite)
       });
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    
+    setFormData(prev => ({ ...prev, [name as keyof RoomFormData]: value }));
+
     // Clear error when user starts typing
-    if (errors[name as keyof RoomFormData]) {
+    if (errors[name as keyof typeof errors]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="code" className="block text-sm font-medium text-gray-700 mb-1">
-            Code *
-          </label>
-          <input
-            type="text"
-            id="code"
-            name="code"
-            value={formData.code}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.code ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="Ex: S101"
-          />
-          {errors.code && (
-            <p className="mt-1 text-sm text-red-600">{errors.code}</p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="nom" className="block text-sm font-medium text-gray-700 mb-1">
-            Nom *
-          </label>
-          <input
-            type="text"
-            id="nom"
-            name="nom"
-            value={formData.nom}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.nom ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="Ex: Salle 101"
-          />
-          {errors.nom && (
-            <p className="mt-1 text-sm text-red-600">{errors.nom}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="capacite" className="block text-sm font-medium text-gray-700 mb-1">
-            Capacité *
-          </label>
-          <input
-            type="number"
-            id="capacite"
-            name="capacite"
-            value={formData.capacite}
-            onChange={handleChange}
-            min="1"
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.capacite ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="Ex: 30"
-          />
-          {errors.capacite && (
-            <p className="mt-1 text-sm text-red-600">{errors.capacite}</p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="type" className="block text-sm font-medium text-gray-700 mb-1">
-            Type *
-          </label>
-          <select
-            id="type"
-            name="type"
-            value={formData.type}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.type ? 'border-red-500' : 'border-gray-300'
-            }`}
-          >
-            <option value="">Sélectionner un type</option>
-            <option value="salle_cours">Salle de cours</option>
-            <option value="amphi">Amphithéâtre</option>
-            <option value="labo">Laboratoire</option>
-            <option value="bureau">Bureau</option>
-            <option value="salle_reunion">Salle de réunion</option>
-            <option value="bibliotheque">Bibliothèque</option>
-            <option value="autre">Autre</option>
-          </select>
-          {errors.type && (
-            <p className="mt-1 text-sm text-red-600">{errors.type}</p>
-          )}
-        </div>
+      <div>
+        <label htmlFor="nom" className="block text-sm font-medium text-gray-700 mb-1">
+          Nom *
+        </label>
+        <input
+          type="text"
+          id="nom"
+          name="nom"
+          value={formData.nom}
+          onChange={handleChange}
+          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          placeholder="Ex: Salle 101"
+        />
+        {errors.nom && (
+          <p className="mt-1 text-sm text-red-600">{errors.nom}</p>
+        )}
       </div>
 
       <div>
-        <label htmlFor="equipements" className="block text-sm font-medium text-gray-700 mb-1">
-          Équipements
+        <label htmlFor="capacite" className="block text-sm font-medium text-gray-700 mb-1">
+          Capacité *
         </label>
-        <textarea
-          id="equipements"
-          name="equipements"
-          value={formData.equipements}
+        <input
+          type="number"
+          id="capacite"
+          name="capacite"
+          value={formData.capacite}
           onChange={handleChange}
-          rows={3}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          placeholder="Ex: Projecteur, Tableau blanc, Climatisation..."
+          min="1"
+          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          placeholder="Ex: 30"
         />
-        <p className="mt-1 text-sm text-gray-500">
-          Séparez les équipements par des virgules
-        </p>
+        {errors.capacite && (
+          <p className="mt-1 text-sm text-red-600">{errors.capacite}</p>
+        )}
       </div>
+
+
 
       <div className="flex justify-end space-x-3 pt-4 border-t">
         <button

@@ -1,5 +1,92 @@
 const API_BASE_URL = 'http://127.0.0.1:8000/api';
 import { cacheService } from './cache';
+import { logger } from './logger';
+
+// Interfaces pour les types
+interface EtudiantFilters {
+  filiere?: string;
+  option?: string;
+  niveau?: string;
+  statut?: string;
+  search?: string;
+}
+
+interface CreateEtudiantData {
+  nom: string;
+  prenom: string;
+  email: string;
+  telephone: string;
+  matricule: string;
+  filiere_id?: number;
+  option_id?: number;
+  niveau: string;
+  statut: string;
+}
+
+interface UpdateEtudiantData {
+  nom?: string;
+  prenom?: string;
+  email?: string;
+  telephone?: string;
+  matricule?: string;
+  filiere_id?: number;
+  option_id?: number;
+  niveau?: string;
+  statut?: string;
+}
+
+interface EnseignantData {
+  nom: string;
+  prenom: string;
+  email: string;
+  telephone: string;
+  grade: string;
+  specialite?: string;
+  statut: string;
+}
+
+interface FiliereData {
+  nom: string;
+  code: string;
+  description?: string;
+}
+
+interface OptionData {
+  nom: string;
+  code: string;
+  filiere_id: number;
+  description?: string;
+}
+
+interface SalleData {
+  nom: string;
+  code: string;
+  capacite: number;
+  type: string;
+  equipements?: string[];
+}
+
+interface CoursData {
+  intitule: string;
+  code: string;
+  description?: string;
+  credits: number;
+  volume_horaire: number;
+  enseignant_id?: number;
+  filiere_id?: number;
+  option_id?: number;
+  niveau?: string;
+}
+
+interface SeanceData {
+  cours_id: number;
+  salle_id: number;
+  date: string;
+  heure_debut: string;
+  heure_fin: string;
+  type: string;
+  description?: string;
+}
 
 class ApiService {
   private getAuthHeaders() {
@@ -50,7 +137,7 @@ class ApiService {
   }
 
   // Étudiants
-  async getEtudiants(filters?: any) {
+  async getEtudiants(filters?: EtudiantFilters) {
     try {
       const cacheKey = `etudiants_${JSON.stringify(filters || {})}`;
 
@@ -107,7 +194,7 @@ class ApiService {
     }
   }
 
-  async createEtudiant(data: any) {
+  async createEtudiant(data: CreateEtudiantData) {
     // Vérifier l'unicité avant la création
     const isUnique = await this.checkEtudiantUniqueness(data.nom, data.prenom);
     if (!isUnique) {
@@ -134,7 +221,7 @@ class ApiService {
     return response.json();
   }
 
-  async updateEtudiant(id: number, data: any) {
+  async updateEtudiant(id: number, data: UpdateEtudiantData) {
     const response = await fetch(`${API_BASE_URL}/etudiants/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
@@ -201,7 +288,7 @@ class ApiService {
     }
   }
 
-  async createEnseignant(data: any) {
+  async createEnseignant(data: EnseignantData) {
     // Vérifier l'unicité avant la création
     const isUnique = await this.checkEnseignantUniqueness(data.nom, data.prenom);
     if (!isUnique) {
@@ -225,7 +312,7 @@ class ApiService {
     return response.json();
   }
 
-  async updateEnseignant(id: number, data: any) {
+  async updateEnseignant(id: number, data: Partial<EnseignantData>) {
     const response = await fetch(`${API_BASE_URL}/enseignants/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
@@ -272,7 +359,7 @@ class ApiService {
     }
   }
 
-  async createFiliere(data: any) {
+  async createFiliere(data: FiliereData) {
     const response = await fetch(`${API_BASE_URL}/filieres`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
@@ -286,7 +373,7 @@ class ApiService {
     return response.json();
   }
 
-  async updateFiliere(id: number, data: any) {
+  async updateFiliere(id: number, data: Partial<FiliereData>) {
     const response = await fetch(`${API_BASE_URL}/filieres/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
@@ -334,7 +421,7 @@ class ApiService {
     }
   }
 
-  async createOption(data: any) {
+  async createOption(data: OptionData) {
     const response = await fetch(`${API_BASE_URL}/options`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
@@ -390,7 +477,7 @@ class ApiService {
     return response.json();
   }
 
-  async createSalle(data: any) {
+  async createSalle(data: SalleData) {
     // Vérifier l'unicité avant la création
     const isUnique = await this.checkSalleUniqueness(data.nom, data.code);
     if (!isUnique) {
@@ -414,7 +501,7 @@ class ApiService {
     return response.json();
   }
 
-  async updateSalle(id: number, data: any) {
+  async updateSalle(id: number, data: Partial<SalleData>) {
     const response = await fetch(`${API_BASE_URL}/salles/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
@@ -500,7 +587,7 @@ class ApiService {
     }
   }
 
-  async createCours(data: any) {
+  async createCours(data: CoursData) {
     const response = await fetch(`${API_BASE_URL}/cours`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
@@ -514,7 +601,7 @@ class ApiService {
     return response.json();
   }
 
-  async updateCours(id: number, data: any) {
+  async updateCours(id: number, data: Partial<CoursData>) {
     const response = await fetch(`${API_BASE_URL}/cours/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
@@ -572,7 +659,7 @@ class ApiService {
     return response.json();
   }
 
-  async createSeance(data: any) {
+  async createSeance(data: SeanceData) {
     const response = await fetch(`${API_BASE_URL}/seances`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
@@ -586,7 +673,7 @@ class ApiService {
     return response.json();
   }
 
-  async updateSeance(id: number, data: any) {
+  async updateSeance(id: number, data: Partial<SeanceData>) {
     const response = await fetch(`${API_BASE_URL}/seances/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),

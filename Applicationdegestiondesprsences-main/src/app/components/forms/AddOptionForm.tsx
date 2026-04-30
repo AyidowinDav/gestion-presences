@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import apiService from '../../services/api';
 import { AlertCircle, BookOpen, Target, Tag } from 'lucide-react';
 
 interface Filiere {
@@ -28,17 +29,17 @@ export default function AddOptionForm({ filiereId, onSubmit, onCancel }: AddOpti
 
     const loadFiliereInfo = async () => {
         try {
-            const mockFilieres: Filiere[] = [
-                { id: 1, nom: 'Informatique', code: 'INFO' },
-                { id: 2, nom: 'Génie Logiciel', code: 'GL' },
-                { id: 3, nom: 'Réseaux et Télécommunications', code: 'RT' }
-            ];
-            const foundFiliere = mockFilieres.find(f => f.id === filiereId);
-            if (foundFiliere) {
-                setFiliere(foundFiliere);
+            // Fetch first option for this filiere to get filiere info
+            const optionsData = await apiService.getOptions(filiereId);
+            if (optionsData.length > 0 && optionsData[0].filiere) {
+                setFiliere(optionsData[0].filiere as Filiere);
+            } else {
+                // Fallback: assume filiere exists
+                setFiliere({ id: filiereId, nom: 'Filière inconnue', code: '???' });
             }
         } catch (err: any) {
             console.error('Erreur lors du chargement de la filière:', err);
+            setFiliere({ id: filiereId, nom: 'Filière non chargée', code: '???' });
         }
     };
 
