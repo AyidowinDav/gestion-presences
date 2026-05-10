@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, DoorOpen, Users, Calendar, Clock, MapPin, CreditCard, QrCode, Monitor, Activity, TrendingUp } from 'lucide-react';
+import apiService from '../services/api';
 
 interface Salle {
   id: number;
@@ -60,90 +61,8 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
   const loadRoomDetails = async () => {
     try {
       setLoading(true);
-      // Simuler le chargement des données détaillées
-      // En production, appeler l'API appropriée
-      const mockRoom: Salle = {
-        id: roomId,
-        nom: 'Salle A104',
-        capacite: 30,
-        uidRfid: 'RFID_SALLE_A104',
-        qrCodeData: 'QR_SALLE_A104',
-        description: 'Salle de cours moderne équipée de tout le matériel nécessaire pour les cours théoriques et pratiques',
-        etage: '1er étage',
-        batiment: 'Bâtiment A',
-        type: 'Salle de cours',
-        equipements: [
-          'Projecteur',
-          'Tableau blanc interactif',
-          'WiFi',
-          'Climatisation',
-          'Prises électriques',
-          'Système audio',
-          'Ordinateur'
-        ],
-        disponibilite: {
-          lundi: [true, true, true, true, false, false, false, false, true, true, true, true],
-          mardi: [true, true, true, true, false, false, false, false, true, true, true, true],
-          mercredi: [true, true, true, true, false, false, false, false, true, true, true, true],
-          jeudi: [true, true, true, true, false, false, false, false, true, true, true, true],
-          vendredi: [true, true, true, true, false, false, false, false, true, true, true, true],
-          samedi: [false, false, false, false, false, false, false, false, false, false, false, false],
-          dimanche: [false, false, false, false, false, false, false, false, false, false, false, false]
-        },
-        seances: [
-          {
-            id: 1,
-            date: '2024-01-15',
-            heureDebut: '08:00',
-            heureFin: '10:00',
-            cours: 'Mathématiques',
-            enseignant: 'Prof. Durand',
-            type: 'cours',
-            nombreEtudiants: 25
-          },
-          {
-            id: 2,
-            date: '2024-01-15',
-            heureDebut: '10:15',
-            heureFin: '12:15',
-            cours: 'Algorithmique',
-            enseignant: 'Prof. Martin',
-            type: 'tp',
-            nombreEtudiants: 28
-          },
-          {
-            id: 3,
-            date: '2024-01-17',
-            heureDebut: '14:00',
-            heureFin: '16:00',
-            cours: 'Base de données',
-            enseignant: 'Prof. Bernard',
-            type: 'td',
-            nombreEtudiants: 22
-          },
-          {
-            id: 4,
-            date: '2024-01-17',
-            heureDebut: '16:15',
-            heureFin: '18:15',
-            cours: 'Réseaux',
-            enseignant: 'Prof. Dubois',
-            type: 'cours',
-            nombreEtudiants: 30
-          }
-        ],
-        statistiques: {
-          totalSeances: 156,
-          tauxUtilisation: 78.5,
-          heuresUtilisees: 468,
-          capaciteMoyenneUtilisee: 26.7,
-          coursParJour: '3.2',
-          jourPlusUtilise: 'Mardi',
-          moisPlusUtilise: 'Octobre 2023'
-        }
-      };
-
-      setRoom(mockRoom);
+      const roomData = await apiService.getSalle(roomId);
+      setRoom(roomData as any);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des détails');
     } finally {

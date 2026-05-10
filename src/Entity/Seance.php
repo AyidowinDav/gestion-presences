@@ -26,6 +26,9 @@ class Seance
     private ?\DateTime $heureFin = null;
 
     #[ORM\Column(length: 15)]
+    private ?string $type = null;
+
+    #[ORM\Column(length: 15)]
     private ?string $statut = null;
 
     #[ORM\ManyToOne(inversedBy: 'seances')]
@@ -88,6 +91,18 @@ class Seance
         return $this;
     }
 
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
+
+    public function setType(string $type): static
+    {
+        $this->type = $type;
+
+        return $this;
+    }
+
     public function getStatut(): ?string
     {
         return $this->statut;
@@ -145,7 +160,6 @@ class Seance
     public function removePresence(Presence $presence): static
     {
         if ($this->presences->removeElement($presence)) {
-            // set the owning side to null (unless already changed)
             if ($presence->getSeance() === $this) {
                 $presence->setSeance(null);
             }

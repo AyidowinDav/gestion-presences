@@ -24,8 +24,8 @@ interface Seance {
     capacite: number;
   };
   date: string;
-  heure_debut: string;
-  heure_fin: string;
+  heureDebut: string;
+  heureFin: string;
   type: string;
   description?: string;
 }
@@ -144,42 +144,19 @@ export default function SessionsPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="text-center bg-white rounded-xl shadow-lg p-8 max-w-sm mx-4">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto mb-6"></div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Chargement en cours</h3>
-          <p className="text-gray-600 text-sm mb-4">Récupération des données des séances...</p>
-          <div className="flex items-center justify-center space-x-2">
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce"></div>
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+  return (
+    <div className="space-y-6">
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+          <div className="flex items-center">
+            <AlertCircle className="w-5 h-5 text-red-500 mr-2 flex-shrink-0" />
+            <p className="text-red-700 text-sm">{error}</p>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center bg-red-50 p-6 rounded-lg border border-red-200">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-700">{error}</p>
-          <button
-            onClick={loadData}
-            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-          >
+          <button onClick={loadData} className="ml-4 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700">
             Réessayer
           </button>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
+      )}
       {/* En-tête */}
       <div className="flex justify-between items-center">
         <div>
@@ -319,7 +296,7 @@ export default function SessionsPage() {
                     {new Date(session.date).toLocaleDateString('fr-FR')}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {session.heure_debut} - {session.heure_fin}
+                    {session.heureDebut} - {session.heureFin}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">
@@ -354,7 +331,7 @@ export default function SessionsPage() {
           </table>
         </div>
 
-        {filteredSessions.length === 0 && (
+        {!loading && filteredSessions.length === 0 && (
           <div className="text-center py-12">
             <Calendar className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-sm font-medium text-gray-900">Aucune séance trouvée</h3>

@@ -8,7 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/enseignants')]
 class EnseignantController extends AbstractController
@@ -17,46 +17,73 @@ class EnseignantController extends AbstractController
         private EntityManagerInterface $entityManager
     ) {}
 
+    #[Route('/check-unique', name: 'api_enseignants_check_unique', methods: ['GET'])]
+    public function checkUnique(Request $request): JsonResponse
+    {
+        $nom = $request->query->get('nom', '');
+        $prenom = $request->query->get('prenom', '');
+        $excludeId = $request->query->get('exclude_id');
+
+        $qb = $this->entityManager->getRepository(Enseignant::class)->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->where('e.nom = :nom AND e.prenom = :prenom')
+            ->setParameter('nom', $nom)
+            ->setParameter('prenom', $prenom);
+
+        if ($excludeId) {
+            $qb->andWhere('e.id != :excludeId')->setParameter('excludeId', $excludeId);
+        }
+
+        $count = $qb->getQuery()->getSingleScalarResult();
+
+        return new JsonResponse(['isUnique' => (int)$count === 0]);
+    }
+
     #[Route('', name: 'api_enseignants_list', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
-        $search = $request->query->get('search');
+        try {
+            $search = $request->query->get('search');
 
-        $qb = $this->entityManager->getRepository(Enseignant::class)->createQueryBuilder('e');
+            $qb = $this->entityManager->getRepository(Enseignant::class)->createQueryBuilder('e');
 
-        if ($search) {
-            $qb->andWhere('e.nom LIKE :search OR e.prenom LIKE :search OR e.grade LIKE :search')
-               ->setParameter('search', '%' . $search . '%');
-        }
+            if ($search) {
+                $qb->andWhere('e.nom LIKE :search OR e.prenom LIKE :search OR e.grade LIKE :search')
+                   ->setParameter('search', '%' . $search . '%');
+            }
 
-        $enseignants = $qb->getQuery()->getResult();
+            $enseignants = $qb->getQuery()->getResult();
 
-        $data = [];
-        foreach ($enseignants as $enseignant) {
-            // Récupérer les cours associés
-            $cours = $this->entityManager->getRepository(Cours::class)->findBy(['enseignant' => $enseignant]);
-            
-            $coursList = [];
-            foreach ($cours as $cour) {
-                $coursList[] = [
-                    'id' => $cour->getId(),
-                    'code' => $cour->getCode(),
-                    'intitule' => $cour->getIntitule()
+            $data = [];
+            foreach ($enseignants as $enseignant) {
+                $cours = $this->entityManager->getRepository(Cours::class)->findBy(['enseignant' => $enseignant]);
+                $coursList = [];
+                foreach ($cours as $cour) {
+                    $coursList[] = [
+                        'id' => $cour->getId(),
+                        'code' => $cour->getCode(),
+                        'intitule' => $cour->getIntitule()
+                    ];
+                }
+
+                $data[] = [
+                    'id' => $enseignant->getId(),
+                    'nom' => $enseignant->getNom(),
+                    'prenom' => $enseignant->getPrenom(),
+                    'grade' => $enseignant->getGrade(),
+                    'uidRfid' => $enseignant->getUidRfid(),
+                    'qrCodeData' => $enseignant->getQrCodeData(),
+                    'cours' => $coursList
                 ];
             }
 
-            $data[] = [
-                'id' => $enseignant->getId(),
-                'nom' => $enseignant->getNom(),
-                'prenom' => $enseignant->getPrenom(),
-                'grade' => $enseignant->getGrade(),
-                'uidRfid' => $enseignant->getUidRfid(),
-                'qrCodeData' => $enseignant->getQrCodeData(),
-                'cours' => $coursList
-            ];
+            return new JsonResponse($data);
+        } catch (\Exception $e) {
+            return new JsonResponse([
+                'error' => 'Erreur lors de la récupération des enseignants',
+                'message' => $e->getMessage()
+            ], 500);
         }
-
-        return new JsonResponse($data);
     }
 
     #[Route('', name: 'api_enseignants_create', methods: ['POST'])]
@@ -64,16 +91,20 @@ class EnseignantController extends AbstractController
     {
         $data = json_decode($request->getContent(), true);
 
+        if (!isset($data['nom']) || !isset($data['prenom']) || !isset($data['grade'])) {
+            return new JsonResponse(['error' => 'Nom, prénom et grade sont requis'], 400);
+        }
+
         $enseignant = new Enseignant();
         $enseignant->setNom($data['nom']);
         $enseignant->setPrenom($data['prenom']);
         $enseignant->setGrade($data['grade']);
 
-        if (isset($data['uid_rfid'])) {
+        if (!empty($data['uid_rfid'])) {
             $enseignant->setUidRfid($data['uid_rfid']);
         }
 
-        if (isset($data['qr_code_data'])) {
+        if (!empty($data['qr_code_data'])) {
             $enseignant->setQrCodeData($data['qr_code_data']);
         }
 
@@ -86,7 +117,37 @@ class EnseignantController extends AbstractController
         ], 201);
     }
 
-    #[Route('/{id}', name: 'api_enseignants_update', methods: ['PUT'])]
+    #[Route('/{id}', name: 'api_enseignants_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function show(int $id): JsonResponse
+    {
+        $enseignant = $this->entityManager->getRepository(Enseignant::class)->find($id);
+
+        if (!$enseignant) {
+            return new JsonResponse(['error' => 'Enseignant non trouvé'], 404);
+        }
+
+        $cours = $this->entityManager->getRepository(Cours::class)->findBy(['enseignant' => $enseignant]);
+        $coursList = [];
+        foreach ($cours as $cour) {
+            $coursList[] = [
+                'id' => $cour->getId(),
+                'code' => $cour->getCode(),
+                'intitule' => $cour->getIntitule()
+            ];
+        }
+
+        return new JsonResponse([
+            'id' => $enseignant->getId(),
+            'nom' => $enseignant->getNom(),
+            'prenom' => $enseignant->getPrenom(),
+            'grade' => $enseignant->getGrade(),
+            'uidRfid' => $enseignant->getUidRfid(),
+            'qrCodeData' => $enseignant->getQrCodeData(),
+            'cours' => $coursList
+        ]);
+    }
+
+    #[Route('/{id}', name: 'api_enseignants_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(int $id, Request $request): JsonResponse
     {
         $enseignant = $this->entityManager->getRepository(Enseignant::class)->find($id);
@@ -106,11 +167,11 @@ class EnseignantController extends AbstractController
         if (isset($data['grade'])) {
             $enseignant->setGrade($data['grade']);
         }
-        if (isset($data['uid_rfid'])) {
-            $enseignant->setUidRfid($data['uid_rfid']);
+        if (array_key_exists('uid_rfid', $data)) {
+            $enseignant->setUidRfid($data['uid_rfid'] ?: null);
         }
-        if (isset($data['qr_code_data'])) {
-            $enseignant->setQrCodeData($data['qr_code_data']);
+        if (array_key_exists('qr_code_data', $data)) {
+            $enseignant->setQrCodeData($data['qr_code_data'] ?: null);
         }
 
         $this->entityManager->flush();
@@ -118,7 +179,7 @@ class EnseignantController extends AbstractController
         return new JsonResponse(['message' => 'Enseignant mis à jour avec succès']);
     }
 
-    #[Route('/{id}', name: 'api_enseignants_delete', methods: ['DELETE'])]
+    #[Route('/{id}', name: 'api_enseignants_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(int $id): JsonResponse
     {
         $enseignant = $this->entityManager->getRepository(Enseignant::class)->find($id);
@@ -131,37 +192,5 @@ class EnseignantController extends AbstractController
         $this->entityManager->flush();
 
         return new JsonResponse(['message' => 'Enseignant supprimé avec succès']);
-    }
-
-    #[Route('/{id}', name: 'api_enseignants_show', methods: ['GET'])]
-    public function show(int $id): JsonResponse
-    {
-        $enseignant = $this->entityManager->getRepository(Enseignant::class)->find($id);
-
-        if (!$enseignant) {
-            return new JsonResponse(['error' => 'Enseignant non trouvé'], 404);
-        }
-
-        // Récupérer les cours associés
-        $cours = $this->entityManager->getRepository(Cours::class)->findBy(['enseignant' => $enseignant]);
-        
-        $coursList = [];
-        foreach ($cours as $cour) {
-            $coursList[] = [
-                'id' => $cour->getId(),
-                'code' => $cour->getCode(),
-                'intitule' => $cour->getIntitule()
-            ];
-        }
-
-        return new JsonResponse([
-            'id' => $enseignant->getId(),
-            'nom' => $enseignant->getNom(),
-            'prenom' => $enseignant->getPrenom(),
-            'grade' => $enseignant->getGrade(),
-            'uidRfid' => $enseignant->getUidRfid(),
-            'qrCodeData' => $enseignant->getQrCodeData(),
-            'cours' => $coursList
-        ]);
     }
 }

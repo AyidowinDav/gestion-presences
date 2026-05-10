@@ -130,40 +130,6 @@ export default function TeachersPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="text-center bg-white rounded-xl shadow-lg p-8 max-w-sm mx-4">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto mb-6"></div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Chargement en cours</h3>
-          <p className="text-gray-600 text-sm mb-4">Récupération des données des enseignants...</p>
-          <div className="flex items-center justify-center space-x-2">
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce"></div>
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center bg-red-50 p-6 rounded-lg border border-red-200">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-700">{error}</p>
-          <button
-            onClick={loadData}
-            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-          >
-            Réessayer
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* En-tête */}
@@ -285,7 +251,9 @@ export default function TeachersPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredTeachers.map((teacher: Enseignant) => (
+              {loading ? (
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-sm text-gray-400">Chargement en cours...</td></tr>
+              ) : filteredTeachers.map((teacher: Enseignant) => (
                 <tr key={teacher.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
@@ -326,7 +294,7 @@ export default function TeachersPage() {
           </table>
         </div>
 
-        {filteredTeachers.length === 0 && (
+        {!loading && filteredTeachers.length === 0 && (
           <div className="text-center py-12">
             <Users className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-sm font-medium text-gray-900">Aucun enseignant trouvé</h3>

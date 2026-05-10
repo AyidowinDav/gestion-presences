@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { AlertCircle, BookOpen, User, Award, Target, Clock, Users } from 'lucide-react';
+import { AlertCircle, BookOpen, User, Award } from 'lucide-react';
+import apiService from '../../services/api';
 
 interface Cours {
   id: number;
@@ -7,13 +8,8 @@ interface Cours {
   intitule: string;
   niveau: string;
   semestre: number;
-  description?: string;
   credits?: number;
-  volumeHoraire?: {
-    cm: number;
-    td: number;
-    tp: number;
-  };
+  nbHeures?: number;
   enseignant?: {
     id: number;
     nom: string;
@@ -62,7 +58,7 @@ interface EditCourseFormProps {
 }
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
-const semestres = [1, 2];
+const semestres = [1, 2, 3, 4, 5, 6];
 
 export default function EditCourseForm({ courseId, filieres, options, teachers, onSubmit, onCancel }: EditCourseFormProps) {
   const [formData, setFormData] = useState<Partial<Cours>>({
@@ -70,13 +66,8 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
     intitule: '',
     niveau: '',
     semestre: 1,
-    description: '',
     credits: 0,
-    volumeHoraire: {
-      cm: 0,
-      td: 0,
-      tp: 0
-    },
+    nbHeures: 0,
     enseignant: undefined,
     filiere: undefined,
     option: undefined
@@ -90,27 +81,18 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
 
   const loadCourseData = async () => {
     try {
-      // En production, charger les données depuis l'API
-      // Pour l'instant, utiliser des données mockées pour le cours 1
-      if (courseId === 1) {
-        const mockCourse: Partial<Cours> = {
-          code: 'INF301',
-          intitule: 'Algorithmique et Structures de Données',
-          niveau: 'L3',
-          semestre: 1,
-          description: 'Ce cours couvre les concepts fondamentaux de l\'algorithmique, les structures de données linéaires et non linéaires, ainsi que les techniques d\'analyse de complexité.',
-          credits: 6,
-          volumeHoraire: {
-            cm: 24,
-            td: 24,
-            tp: 36
-          },
-          enseignant: teachers.find(t => t.id === 1),
-          filiere: filieres.find(f => f.id === 1),
-          option: options.find(o => o.id === 1)
-        };
-        setFormData(mockCourse);
-      }
+      const cours = await apiService.getCour(courseId);
+      setFormData({
+        code: cours.code,
+        intitule: cours.intitule,
+        niveau: cours.niveau,
+        semestre: cours.semestre,
+        credits: cours.credits,
+        nbHeures: cours.nbHeures,
+        enseignant: cours.enseignant as any,
+        filiere: cours.filiere as any,
+        option: (cours as any).options || undefined,
+      });
     } catch (err: any) {
       setErrors({ general: 'Erreur lors du chargement des données du cours' });
     }
@@ -121,8 +103,7 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
       ...prev,
       [field]: value
     }));
-    
-    // Effacer l'erreur pour ce champ
+
     if (errors[field]) {
       setErrors(prev => ({
         ...prev,
@@ -131,22 +112,12 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
     }
   };
 
-  const handleVolumeHoraireChange = (type: 'cm' | 'td' | 'tp', value: number) => {
-    setFormData(prev => ({
-      ...prev,
-      volumeHoraire: {
-        ...prev.volumeHoraire!,
-        [type]: value
-      }
-    }));
-  };
-
   const handleFiliereChange = (filiereId: string) => {
     const selectedFiliere = filieres.find(f => f.id.toString() === filiereId);
     setFormData(prev => ({
       ...prev,
       filiere: selectedFiliere,
-      option: undefined // Réinitialiser l'option quand la filière change
+      option: undefined
     }));
   };
 
@@ -162,11 +133,14 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
     if (!formData.niveau) {
       newErrors.niveau = 'Le niveau est requis';
     }
-    if (!formData.semestre || formData.semestre < 1 || formData.semestre > 2) {
-      newErrors.semestre = 'Le semestre doit être 1 ou 2';
+    if (!formData.semestre) {
+      newErrors.semestre = 'Le semestre est requis';
     }
     if (formData.credits && (formData.credits < 0 || formData.credits > 30)) {
       newErrors.credits = 'Le nombre de crédits doit être entre 0 et 30';
+    }
+    if (formData.nbHeures && (formData.nbHeures < 0 || formData.nbHeures > 200)) {
+      newErrors.nbHeures = 'Le nombre d\'heures doit être entre 0 et 200';
     }
 
     setErrors(newErrors);
@@ -175,7 +149,7 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       return;
     }
@@ -187,12 +161,11 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
         intitule: formData.intitule?.trim(),
         niveau: formData.niveau,
         semestre: formData.semestre,
-        description: formData.description?.trim() || undefined,
         credits: formData.credits || undefined,
-        volumeHoraire: formData.volumeHoraire,
-        enseignant: formData.enseignant,
-        filiere: formData.filiere,
-        option: formData.option
+        nbHeures: formData.nbHeures || undefined,
+        enseignant_id: formData.enseignant?.id || undefined,
+        filiere_id: formData.filiere?.id || undefined,
+        option_id: formData.option?.id || undefined,
       };
 
       await onSubmit(submitData);
@@ -203,14 +176,12 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
     }
   };
 
-  // Filtrer les options en fonction de la filière sélectionnée
-  const filteredOptions = formData.filiere?.id 
+  const filteredOptions = formData.filiere?.id
     ? options.filter(option => option.filiere.id === formData.filiere.id)
     : [];
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Informations de base */}
       <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
           <BookOpen className="w-5 h-5 mr-2 text-purple-600" />
@@ -225,9 +196,8 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
               type="text"
               value={formData.code || ''}
               onChange={(e) => handleChange('code', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${
-                errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
               placeholder="Ex: INF301"
             />
             {errors.code && (
@@ -246,9 +216,8 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
               type="text"
               value={formData.intitule || ''}
               onChange={(e) => handleChange('intitule', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${
-                errors.intitule ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.intitule ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
               placeholder="Ex: Algorithmique et Structures de Données"
             />
             {errors.intitule && (
@@ -266,9 +235,8 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
             <select
               value={formData.niveau || ''}
               onChange={(e) => handleChange('niveau', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${
-                errors.niveau ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.niveau ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
             >
               <option value="">Sélectionner un niveau</option>
               {niveaux.map(niveau => (
@@ -292,9 +260,8 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
             <select
               value={formData.semestre || ''}
               onChange={(e) => handleChange('semestre', parseInt(e.target.value))}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${
-                errors.semestre ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.semestre ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
             >
               <option value="">Sélectionner un semestre</option>
               {semestres.map(semestre => (
@@ -313,37 +280,22 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
         </div>
       </div>
 
-      {/* Description et crédits */}
       <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
           <Award className="w-5 h-5 mr-2 text-purple-600" />
-          Description et crédits
+          Crédits et volume horaire
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Description du cours
-            </label>
-            <textarea
-              value={formData.description || ''}
-              onChange={(e) => handleChange('description', e.target.value)}
-              rows={4}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300 resize-none"
-              placeholder="Décrivez le contenu et les objectifs du cours..."
-            />
-          </div>
-
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Crédits ECTS
+              Crédits
             </label>
             <input
               type="number"
               value={formData.credits || ''}
               onChange={(e) => handleChange('credits', parseInt(e.target.value) || 0)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${
-                errors.credits ? 'border-red-500 bg-red-50' : 'border-gray-300'
-              }`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.credits ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
               placeholder="6"
               min="0"
               max="30"
@@ -355,67 +307,34 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
               </div>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Volume horaire */}
-      <div className="bg-green-50 p-6 rounded-lg border border-green-200">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <Clock className="w-5 h-5 mr-2 text-purple-600" />
-          Volume horaire
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Cours Magistraux (CM)
-            </label>
-            <input
-              type="number"
-              value={formData.volumeHoraire?.cm || ''}
-              onChange={(e) => handleVolumeHoraireChange('cm', parseInt(e.target.value) || 0)}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
-              placeholder="24"
-              min="0"
-              max="200"
-            />
-          </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Travaux Dirigés (TD)
+              Heures
             </label>
             <input
               type="number"
-              value={formData.volumeHoraire?.td || ''}
-              onChange={(e) => handleVolumeHoraireChange('td', parseInt(e.target.value) || 0)}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
-              placeholder="24"
+              value={formData.nbHeures || ''}
+              onChange={(e) => handleChange('nbHeures', parseInt(e.target.value) || 0)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.nbHeures ? 'border-red-500 bg-red-50' : 'border-gray-300'
+                }`}
+              placeholder="48"
               min="0"
               max="200"
             />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Travaux Pratiques (TP)
-            </label>
-            <input
-              type="number"
-              value={formData.volumeHoraire?.tp || ''}
-              onChange={(e) => handleVolumeHoraireChange('tp', parseInt(e.target.value) || 0)}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
-              placeholder="36"
-              min="0"
-              max="200"
-            />
+            {errors.nbHeures && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />
+                {errors.nbHeures}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Programme */}
       <div className="bg-purple-50 p-6 rounded-lg border border-purple-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <Target className="w-5 h-5 mr-2 text-purple-600" />
+          <User className="w-5 h-5 mr-2 text-purple-600" />
           Programme
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -455,13 +374,13 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
               ))}
             </select>
             {formData.filiere && filteredOptions.length === 0 && (
-              <p className="text-sm text-gray-500 mt-1">Aucune option disponible pour cette filière</p>
+              <p className="text-sm text-gray-500 mt-1">Aucune option disponible</p>
             )}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Enseignant responsable
+              Enseignant
             </label>
             <select
               value={formData.enseignant?.id?.toString() || ''}
@@ -479,7 +398,6 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
         </div>
       </div>
 
-      {/* Message d'erreur général */}
       {errors.general && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
           <div className="flex items-center">
@@ -489,7 +407,6 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
         </div>
       )}
 
-      {/* Boutons d'action */}
       <div className="flex items-center justify-end gap-3 pt-6 border-t border-gray-200">
         <button
           type="button"

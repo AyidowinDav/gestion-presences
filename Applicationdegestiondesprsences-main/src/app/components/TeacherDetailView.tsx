@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { X, CreditCard, QrCode, BookOpen, Users, Clock, Calendar } from 'lucide-react';
+import apiService from '../services/api';
 
 interface Seance {
   id: number;
   date: string;
-  heure_debut: string;
-  heure_fin: string;
+  heureDebut: string;
+  heureFin: string;
   cours: {
     id: number;
     intitule: string;
@@ -68,12 +69,8 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
       try {
         setLoading(true);
         // Appel API pour récupérer les détails de l'enseignant
-        const response = await fetch(`http://127.0.0.1:8000/api/enseignants/${teacherId}`);
-        if (!response.ok) {
-          throw new Error('Erreur lors du chargement des détails de l\'enseignant');
-        }
-        const teacherData = await response.json();
-        setTeacher(teacherData);
+        const teacherData = await apiService.getEnseignant(teacherId);
+        setTeacher(teacherData as any);
       } catch (err: any) {
         console.error('Erreur lors du chargement des détails:', err);
       } finally {
@@ -248,7 +245,7 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
                             <span className="text-sm font-medium text-gray-900">{seance.date}</span>
                             <Clock className="w-4 h-4 text-gray-500" />
                             <span className="text-sm text-gray-600">
-                              {seance.heure_debut} - {seance.heure_fin}
+                              {seance.heureDebut} - {seance.heureFin}
                             </span>
                           </div>
                           <div className="space-y-1">
@@ -269,8 +266,8 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
                             <div className="text-sm text-gray-600">Durée</div>
                             <div className="text-sm font-medium text-gray-900">
                               {(() => {
-                                const [startHour, startMin] = seance.heure_debut.split(':').map(Number);
-                                const [endHour, endMin] = seance.heure_fin.split(':').map(Number);
+                                const [startHour, startMin] = seance.heureDebut.split(':').map(Number);
+                                const [endHour, endMin] = seance.heureFin.split(':').map(Number);
                                 const startMinutes = startHour * 60 + startMin;
                                 const endMinutes = endHour * 60 + endMin;
                                 const duration = endMinutes - startMinutes;

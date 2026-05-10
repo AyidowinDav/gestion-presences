@@ -10,7 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/cours')]
 class CoursController extends AbstractController
@@ -19,70 +19,81 @@ class CoursController extends AbstractController
         private EntityManagerInterface $entityManager
     ) {}
 
+    #[Route('/check-unique', name: 'api_cours_check_unique', methods: ['GET'])]
+    public function checkUnique(Request $request): JsonResponse
+    {
+        $code = $request->query->get('code', '');
+        $excludeId = $request->query->get('exclude_id');
+
+        $qb = $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->where('c.code = :code')
+            ->setParameter('code', $code);
+
+        if ($excludeId) {
+            $qb->andWhere('c.id != :excludeId')->setParameter('excludeId', $excludeId);
+        }
+
+        $count = $qb->getQuery()->getSingleScalarResult();
+
+        return new JsonResponse(['isUnique' => (int)$count === 0]);
+    }
+
     #[Route('', name: 'api_cours_list', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
-        $filiereId = $request->query->get('filiere_id');
-        $optionId = $request->query->get('option_id');
-        $niveau = $request->query->get('niveau');
-        $search = $request->query->get('search');
+        try {
+            $filiereId = $request->query->get('filiere_id');
+            $optionId = $request->query->get('option_id');
+            $niveau = $request->query->get('niveau');
+            $semestre = $request->query->get('semestre');
+            $search = $request->query->get('search');
 
-        $qb = $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
-            ->leftJoin('c.enseignant', 'e')
-            ->leftJoin('c.filiere', 'f')
-            ->leftJoin('c.options', 'o')
-            ->select('c', 'e', 'f', 'o');
+            $qb = $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
+                ->leftJoin('c.enseignant', 'e')
+                ->leftJoin('c.filiere', 'f')
+                ->leftJoin('c.options', 'o')
+                ->select('c', 'e', 'f', 'o');
 
-        if ($filiereId) {
-            $qb->andWhere('c.filiere = :filiereId')
-               ->setParameter('filiereId', $filiereId);
+            if ($filiereId) {
+                $qb->andWhere('c.filiere = :filiereId')
+                   ->setParameter('filiereId', $filiereId);
+            }
+
+            if ($optionId) {
+                $qb->andWhere('c.options = :optionId')
+                   ->setParameter('optionId', $optionId);
+            }
+
+            if ($niveau) {
+                $qb->andWhere('c.niveau = :niveau')
+                   ->setParameter('niveau', $niveau);
+            }
+
+            if ($semestre) {
+                $qb->andWhere('c.semestre = :semestre')
+                   ->setParameter('semestre', $semestre);
+            }
+
+            if ($search) {
+                $qb->andWhere('c.code LIKE :search OR c.intitule LIKE :search')
+                   ->setParameter('search', '%' . $search . '%');
+            }
+
+            $cours = $qb->getQuery()->getResult();
+
+            $data = [];
+            foreach ($cours as $cour) {
+                $data[] = $this->formatCours($cour);
+            }
+
+            return new JsonResponse($data);
+        } catch (\Exception $e) {
+            return new JsonResponse([
+                'error' => 'Erreur lors de la récupération des cours',
+                'message' => $e->getMessage()
+            ], 500);
         }
-
-        if ($optionId) {
-            $qb->andWhere('c.options = :optionId')
-               ->setParameter('optionId', $optionId);
-        }
-
-        if ($niveau) {
-            $qb->andWhere('c.niveau = :niveau')
-               ->setParameter('niveau', $niveau);
-        }
-
-        if ($search) {
-            $qb->andWhere('c.code LIKE :search OR c.intitule LIKE :search')
-               ->setParameter('search', '%' . $search . '%');
-        }
-
-        $cours = $qb->getQuery()->getResult();
-
-        $data = [];
-        foreach ($cours as $cour) {
-            $data[] = [
-                'id' => $cour->getId(),
-                'code' => $cour->getCode(),
-                'intitule' => $cour->getIntitule(),
-                'niveau' => $cour->getNiveau(),
-                'semestre' => $cour->getSemestre(),
-                'enseignant' => $cour->getEnseignant() ? [
-                    'id' => $cour->getEnseignant()->getId(),
-                    'nom' => $cour->getEnseignant()->getNom(),
-                    'prenom' => $cour->getEnseignant()->getPrenom(),
-                    'grade' => $cour->getEnseignant()->getGrade()
-                ] : null,
-                'filiere' => $cour->getFiliere() ? [
-                    'id' => $cour->getFiliere()->getId(),
-                    'nom' => $cour->getFiliere()->getNom(),
-                    'code' => $cour->getFiliere()->getCode()
-                ] : null,
-                'options' => $cour->getOptions() ? [
-                    'id' => $cour->getOptions()->getId(),
-                    'nom' => $cour->getOptions()->getNom(),
-                    'code' => $cour->getOptions()->getCode()
-                ] : null
-            ];
-        }
-
-        return new JsonResponse($data);
     }
 
     #[Route('', name: 'api_cours_create', methods: ['POST'])]
@@ -90,27 +101,39 @@ class CoursController extends AbstractController
     {
         $data = json_decode($request->getContent(), true);
 
+        if (!isset($data['code']) || !isset($data['intitule']) || !isset($data['niveau']) || !isset($data['semestre'])) {
+            return new JsonResponse(['error' => 'Code, intitulé, niveau et semestre sont requis'], 400);
+        }
+
+        // Vérifier unicité du code
+        $existing = $this->entityManager->getRepository(Cours::class)->findOneBy(['code' => $data['code']]);
+        if ($existing) {
+            return new JsonResponse(['error' => 'Ce code de cours existe déjà'], 409);
+        }
+
         $cours = new Cours();
         $cours->setCode($data['code']);
         $cours->setIntitule($data['intitule']);
         $cours->setNiveau($data['niveau']);
-        $cours->setSemestre($data['semestre']);
+        $cours->setSemestre((int)$data['semestre']);
+        $cours->setCredits((int)($data['credits'] ?? 3));
+        $cours->setNbHeures((int)($data['nbHeures'] ?? $data['nb_heures'] ?? $data['heures'] ?? 24));
 
-        if (isset($data['enseignant_id'])) {
+        if (!empty($data['enseignant_id'])) {
             $enseignant = $this->entityManager->getRepository(Enseignant::class)->find($data['enseignant_id']);
             if ($enseignant) {
                 $cours->setEnseignant($enseignant);
             }
         }
 
-        if (isset($data['filiere_id'])) {
+        if (!empty($data['filiere_id'])) {
             $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
             if ($filiere) {
                 $cours->setFiliere($filiere);
             }
         }
 
-        if (isset($data['option_id'])) {
+        if (!empty($data['option_id'])) {
             $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
             if ($option) {
                 $cours->setOptions($option);
@@ -126,7 +149,19 @@ class CoursController extends AbstractController
         ], 201);
     }
 
-    #[Route('/{id}', name: 'api_cours_update', methods: ['PUT'])]
+    #[Route('/{id}', name: 'api_cours_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function show(int $id): JsonResponse
+    {
+        $cours = $this->entityManager->getRepository(Cours::class)->find($id);
+
+        if (!$cours) {
+            return new JsonResponse(['error' => 'Cours non trouvé'], 404);
+        }
+
+        return new JsonResponse($this->formatCours($cours));
+    }
+
+    #[Route('/{id}', name: 'api_cours_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(int $id, Request $request): JsonResponse
     {
         $cours = $this->entityManager->getRepository(Cours::class)->find($id);
@@ -137,7 +172,11 @@ class CoursController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
 
-        if (isset($data['code'])) {
+        if (isset($data['code']) && $data['code'] !== $cours->getCode()) {
+            $existing = $this->entityManager->getRepository(Cours::class)->findOneBy(['code' => $data['code']]);
+            if ($existing) {
+                return new JsonResponse(['error' => 'Ce code de cours existe déjà'], 409);
+            }
             $cours->setCode($data['code']);
         }
         if (isset($data['intitule'])) {
@@ -147,24 +186,30 @@ class CoursController extends AbstractController
             $cours->setNiveau($data['niveau']);
         }
         if (isset($data['semestre'])) {
-            $cours->setSemestre($data['semestre']);
+            $cours->setSemestre((int)$data['semestre']);
+        }
+        if (isset($data['credits'])) {
+            $cours->setCredits((int)$data['credits']);
+        }
+        if (isset($data['nbHeures'])) {
+            $cours->setNbHeures((int)$data['nbHeures']);
         }
 
-        if (isset($data['enseignant_id'])) {
+        if (!empty($data['enseignant_id'])) {
             $enseignant = $this->entityManager->getRepository(Enseignant::class)->find($data['enseignant_id']);
             if ($enseignant) {
                 $cours->setEnseignant($enseignant);
             }
         }
 
-        if (isset($data['filiere_id'])) {
+        if (!empty($data['filiere_id'])) {
             $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
             if ($filiere) {
                 $cours->setFiliere($filiere);
             }
         }
 
-        if (isset($data['option_id'])) {
+        if (!empty($data['option_id'])) {
             $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
             if ($option) {
                 $cours->setOptions($option);
@@ -176,7 +221,7 @@ class CoursController extends AbstractController
         return new JsonResponse(['message' => 'Cours mis à jour avec succès']);
     }
 
-    #[Route('/{id}', name: 'api_cours_delete', methods: ['DELETE'])]
+    #[Route('/{id}', name: 'api_cours_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(int $id): JsonResponse
     {
         $cours = $this->entityManager->getRepository(Cours::class)->find($id);
@@ -191,21 +236,16 @@ class CoursController extends AbstractController
         return new JsonResponse(['message' => 'Cours supprimé avec succès']);
     }
 
-    #[Route('/{id}', name: 'api_cours_show', methods: ['GET'])]
-    public function show(int $id): JsonResponse
+    private function formatCours(Cours $cours): array
     {
-        $cours = $this->entityManager->getRepository(Cours::class)->find($id);
-
-        if (!$cours) {
-            return new JsonResponse(['error' => 'Cours non trouvé'], 404);
-        }
-
-        return new JsonResponse([
+        return [
             'id' => $cours->getId(),
             'code' => $cours->getCode(),
             'intitule' => $cours->getIntitule(),
             'niveau' => $cours->getNiveau(),
             'semestre' => $cours->getSemestre(),
+            'credits' => $cours->getCredits(),
+            'nbHeures' => $cours->getNbHeures(),
             'enseignant' => $cours->getEnseignant() ? [
                 'id' => $cours->getEnseignant()->getId(),
                 'nom' => $cours->getEnseignant()->getNom(),
@@ -220,8 +260,9 @@ class CoursController extends AbstractController
             'options' => $cours->getOptions() ? [
                 'id' => $cours->getOptions()->getId(),
                 'nom' => $cours->getOptions()->getNom(),
-                'code' => $cours->getOptions()->getCode()
+                'code' => $cours->getOptions()->getCode(),
+                'filiere_id' => $cours->getOptions()->getFiliere() ? $cours->getOptions()->getFiliere()->getId() : null
             ] : null
-        ]);
+        ];
     }
 }

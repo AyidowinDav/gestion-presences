@@ -67,12 +67,14 @@ class TestDataFixtures extends Fixture
         // Flush pour avoir les IDs
         $manager->flush();
 
-        // Créer des cours
+// Créer des cours
         $cours1 = new Cours();
         $cours1->setIntitule('Programmation Web');
         $cours1->setCode('INF301');
         $cours1->setNiveau('L3');
         $cours1->setSemestre(1);
+        $cours1->setCredits(6);
+        $cours1->setNbHeures(48);
         $cours1->setFiliere($filiereInfo);
         $cours1->setEnseignant($enseignant1);
         $manager->persist($cours1);
@@ -82,6 +84,8 @@ class TestDataFixtures extends Fixture
         $cours2->setCode('INF302');
         $cours2->setNiveau('L3');
         $cours2->setSemestre(1);
+        $cours2->setCredits(4);
+        $cours2->setNbHeures(32);
         $cours2->setFiliere($filiereInfo);
         $cours2->setEnseignant($enseignant2);
         $manager->persist($cours2);
@@ -99,11 +103,13 @@ class TestDataFixtures extends Fixture
             $manager->persist($etudiant);
         }
 
-        // Créer une séance
+// Créer une séance
         $seance1 = new Seance();
         $seance1->setDate(new \DateTime());
         $seance1->setHeureDebut(new \DateTime('08:00'));
         $seance1->setHeureFin(new \DateTime('10:00'));
+        $seance1->setType('CM');
+        $seance1->setStatut('planifiee');
         $seance1->setCours($cours1);
         $seance1->setSalle($salle1);
         $manager->persist($seance1);

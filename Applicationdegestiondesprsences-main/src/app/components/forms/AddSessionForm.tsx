@@ -14,14 +14,13 @@ interface SessionFormData {
   heure_debut: string;
   heure_fin: string;
   type: string;
-  description: string;
 }
 
-const AddSessionForm: React.FC<AddSessionFormProps> = ({ 
-  onSubmit, 
-  onCancel, 
-  courses = [], 
-  rooms = [] 
+const AddSessionForm: React.FC<AddSessionFormProps> = ({
+  onSubmit,
+  onCancel,
+  courses = [],
+  rooms = []
 }) => {
   const [formData, setFormData] = useState<SessionFormData>({
     cours_id: '',
@@ -29,12 +28,10 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
     date: '',
     heure_debut: '',
     heure_fin: '',
-    type: 'cours',
-    description: ''
+    type: 'cours'
   });
   const [errors, setErrors] = useState<Partial<SessionFormData>>({});
 
-  // Set default date to today
   useEffect(() => {
     const today = new Date().toISOString().split('T')[0];
     setFormData(prev => ({ ...prev, date: today }));
@@ -63,11 +60,10 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
       newErrors.heure_fin = 'L\'heure de fin est obligatoire';
     }
 
-    // Validate time logic
     if (formData.heure_debut && formData.heure_fin) {
       const start = new Date(`2000-01-01T${formData.heure_debut}`);
       const end = new Date(`2000-01-01T${formData.heure_fin}`);
-      
+
       if (start >= end) {
         newErrors.heure_fin = 'L\'heure de fin doit être après l\'heure de début';
       }
@@ -83,20 +79,15 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (validateForm()) {
-      // Combine date and time for full datetime
-      const startDateTime = `${formData.date}T${formData.heure_debut}:00`;
-      const endDateTime = `${formData.date}T${formData.heure_fin}:00`;
 
+    if (validateForm()) {
       onSubmit({
         cours_id: Number(formData.cours_id),
         salle_id: Number(formData.salle_id),
         date: formData.date,
         heure_debut: formData.heure_debut,
         heure_fin: formData.heure_fin,
-        type: formData.type,
-        description: formData.description.trim()
+        type: formData.type
       });
     }
   };
@@ -104,8 +95,7 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    
-    // Clear error when user starts typing
+
     if (errors[name as keyof SessionFormData]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
@@ -135,9 +125,8 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="cours_id"
             value={formData.cours_id}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.cours_id ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.cours_id ? 'border-red-500' : 'border-gray-300'
+              }`}
           >
             <option value="">Sélectionner un cours</option>
             {courses.map((course: any) => (
@@ -165,9 +154,8 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="salle_id"
             value={formData.salle_id}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.salle_id ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.salle_id ? 'border-red-500' : 'border-gray-300'
+              }`}
           >
             <option value="">Sélectionner une salle</option>
             {rooms.map((room: any) => (
@@ -199,9 +187,8 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             value={formData.date}
             onChange={handleChange}
             min={new Date().toISOString().split('T')[0]}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.date ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.date ? 'border-red-500' : 'border-gray-300'
+              }`}
           />
           {errors.date && (
             <p className="mt-1 text-sm text-red-600">{errors.date}</p>
@@ -218,9 +205,8 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="heure_debut"
             value={formData.heure_debut}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.heure_debut ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.heure_debut ? 'border-red-500' : 'border-gray-300'
+              }`}
           />
           {errors.heure_debut && (
             <p className="mt-1 text-sm text-red-600">{errors.heure_debut}</p>
@@ -237,9 +223,8 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="heure_fin"
             value={formData.heure_fin}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.heure_fin ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.heure_fin ? 'border-red-500' : 'border-gray-300'
+              }`}
           />
           {errors.heure_fin && (
             <p className="mt-1 text-sm text-red-600">{errors.heure_fin}</p>
@@ -257,9 +242,8 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="type"
             value={formData.type}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.type ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.type ? 'border-red-500' : 'border-gray-300'
+              }`}
           >
             <option value="">Sélectionner un type</option>
             <option value="cours">Cours</option>
@@ -292,21 +276,6 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             </p>
           </div>
         </div>
-      </div>
-
-      <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-          Description
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          value={formData.description}
-          onChange={handleChange}
-          rows={3}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          placeholder="Notes ou remarques sur la séance..."
-        />
       </div>
 
       <div className="flex justify-end space-x-3 pt-4 border-t">

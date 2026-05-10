@@ -9,7 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/presences')]
 class PresenceController extends AbstractController
@@ -21,93 +21,75 @@ class PresenceController extends AbstractController
     #[Route('', name: 'api_presences_list', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
-        $filiereId = $request->query->get('filiere_id');
-        $optionId = $request->query->get('option_id');
-        $niveau = $request->query->get('niveau');
-        $coursId = $request->query->get('cours_id');
-        $statut = $request->query->get('statut');
-        $date = $request->query->get('date');
+        try {
+            $filiereId = $request->query->get('filiere_id');
+            $optionId = $request->query->get('option_id');
+            $niveau = $request->query->get('niveau');
+            $coursId = $request->query->get('cours_id');
+            $statut = $request->query->get('statut');
+            $date = $request->query->get('date');
+            $seanceId = $request->query->get('seance_id');
 
-        $qb = $this->entityManager->getRepository(Presence::class)->createQueryBuilder('p')
-            ->leftJoin('p.etudiant', 'e')
-            ->leftJoin('p.seance', 's')
-            ->leftJoin('s.cours', 'c')
-            ->leftJoin('c.filiere', 'f')
-            ->leftJoin('c.options', 'o')
-            ->select('p', 'e', 's', 'c', 'f', 'o');
+            $qb = $this->entityManager->getRepository(Presence::class)->createQueryBuilder('p')
+                ->leftJoin('p.etudiant', 'e')
+                ->leftJoin('e.filiere', 'ef')
+                ->leftJoin('e.options', 'eo')
+                ->leftJoin('p.seance', 's')
+                ->leftJoin('s.cours', 'c')
+                ->leftJoin('c.filiere', 'f')
+                ->leftJoin('c.options', 'o')
+                ->select('p', 'e', 'ef', 'eo', 's', 'c', 'f', 'o')
+                ->orderBy('p.heureEntree', 'DESC');
 
-        if ($filiereId) {
-            $qb->andWhere('c.filiere = :filiereId')
-               ->setParameter('filiereId', $filiereId);
+            if ($filiereId) {
+                $qb->andWhere('c.filiere = :filiereId')
+                   ->setParameter('filiereId', $filiereId);
+            }
+
+            if ($optionId) {
+                $qb->andWhere('c.options = :optionId')
+                   ->setParameter('optionId', $optionId);
+            }
+
+            if ($niveau) {
+                $qb->andWhere('c.niveau = :niveau')
+                   ->setParameter('niveau', $niveau);
+            }
+
+            if ($coursId) {
+                $qb->andWhere('c.id = :coursId')
+                   ->setParameter('coursId', $coursId);
+            }
+
+            if ($statut) {
+                $qb->andWhere('p.statut = :statut')
+                   ->setParameter('statut', $statut);
+            }
+
+            if ($date) {
+                $qb->andWhere('s.date = :date')
+                   ->setParameter('date', new \DateTime($date));
+            }
+
+            if ($seanceId) {
+                $qb->andWhere('s.id = :seanceId')
+                   ->setParameter('seanceId', $seanceId);
+            }
+
+            $presences = $qb->getQuery()->getResult();
+
+            $data = [];
+            foreach ($presences as $presence) {
+                $data[] = $this->formatPresence($presence);
+            }
+
+            return new JsonResponse($data);
+        } catch (\Exception $e) {
+            return new JsonResponse([
+                'error' => 'Erreur lors de la récupération des présences',
+                'message' => $e->getMessage()
+            ], 500);
         }
-
-        if ($optionId) {
-            $qb->andWhere('c.options = :optionId')
-               ->setParameter('optionId', $optionId);
-        }
-
-        if ($niveau) {
-            $qb->andWhere('c.niveau = :niveau')
-               ->setParameter('niveau', $niveau);
-        }
-
-        if ($coursId) {
-            $qb->andWhere('c.id = :coursId')
-               ->setParameter('coursId', $coursId);
-        }
-
-        if ($statut) {
-            $qb->andWhere('p.statut = :statut')
-               ->setParameter('statut', $statut);
-        }
-
-        if ($date) {
-            $qb->andWhere('s.date = :date')
-               ->setParameter('date', new \DateTime($date));
-        }
-
-        $presences = $qb->getQuery()->getResult();
-
-        $data = [];
-        foreach ($presences as $presence) {
-            $data[] = [
-                'id' => $presence->getId(),
-                'heureEntree' => $presence->getHeureEntree()->format('Y-m-d H:i:s'),
-                'heureSortie' => $presence->getHeureSortie() ? $presence->getHeureSortie()->format('Y-m-d H:i:s') : null,
-                'modeEntree' => $presence->getModeEntree(),
-                'modeSortie' => $presence->getModeSortie(),
-                'statut' => $presence->getStatut(),
-                'sortieAnticipee' => $presence->isSortieAnticipee(),
-                'etudiant' => [
-                    'id' => $presence->getEtudiant()->getId(),
-                    'matricule' => $presence->getEtudiant()->getMatricule(),
-                    'nom' => $presence->getEtudiant()->getNom(),
-                    'prenom' => $presence->getEtudiant()->getPrenom(),
-                    'niveau' => $presence->getEtudiant()->getNiveau(),
-                    'filiere' => $presence->getEtudiant()->getFiliere() ? [
-                        'id' => $presence->getEtudiant()->getFiliere()->getId(),
-                        'nom' => $presence->getEtudiant()->getFiliere()->getNom()
-                    ] : null,
-                    'options' => $presence->getEtudiant()->getOptions() ? [
-                        'id' => $presence->getEtudiant()->getOptions()->getId(),
-                        'nom' => $presence->getEtudiant()->getOptions()->getNom()
-                    ] : null
-                ],
-                'seance' => [
-                    'id' => $presence->getSeance()->getId(),
-                    'date' => $presence->getSeance()->getDate()->format('Y-m-d'),
-                    'heureDebut' => $presence->getSeance()->getHeureDebut()->format('H:i'),
-                    'heureFin' => $presence->getSeance()->getHeureFin()->format('H:i'),
-                    'cours' => [
-                        'id' => $presence->getSeance()->getCours()->getId(),
-                        'code' => $presence->getSeance()->getCours()->getCode(),
-                        'intitule' => $presence->getSeance()->getCours()->getIntitule()
-                    ]
-                ]
-            ];
-        }
-
-        return new JsonResponse($data);
     }
 
     #[Route('', name: 'api_presences_create', methods: ['POST'])]
@@ -115,31 +97,45 @@ class PresenceController extends AbstractController
     {
         $data = json_decode($request->getContent(), true);
 
+        if (!isset($data['etudiant_id']) || !isset($data['seance_id'])) {
+            return new JsonResponse(['error' => 'Étudiant et séance sont requis'], 400);
+        }
+
+        $etudiant = $this->entityManager->getRepository(Etudiant::class)->find($data['etudiant_id']);
+        if (!$etudiant) {
+            return new JsonResponse(['error' => 'Étudiant non trouvé'], 404);
+        }
+
+        $seance = $this->entityManager->getRepository(Seance::class)->find($data['seance_id']);
+        if (!$seance) {
+            return new JsonResponse(['error' => 'Séance non trouvée'], 404);
+        }
+
+        // Vérifier qu'un étudiant ne pointe qu'une fois par séance
+        $existingPresence = $this->entityManager->getRepository(Presence::class)->findOneBy([
+            'etudiant' => $etudiant,
+            'seance' => $seance
+        ]);
+        if ($existingPresence) {
+            return new JsonResponse([
+                'error' => 'Présence déjà enregistrée',
+                'message' => 'Cet étudiant a déjà été pointé pour cette séance'
+            ], 409);
+        }
+
         $presence = new Presence();
-        $presence->setHeureEntree(new \DateTime($data['heure_entree']));
-        $presence->setModeEntree($data['mode_entree']);
+        $presence->setHeureEntree(new \DateTime($data['heure_entree'] ?? 'now'));
+        $presence->setModeEntree($data['mode_entree'] ?? 'manuel');
         $presence->setStatut($data['statut'] ?? 'present');
         $presence->setSortieAnticipee($data['sortie_anticipee'] ?? false);
+        $presence->setEtudiant($etudiant);
+        $presence->setSeance($seance);
 
-        if (isset($data['etudiant_id'])) {
-            $etudiant = $this->entityManager->getRepository(Etudiant::class)->find($data['etudiant_id']);
-            if ($etudiant) {
-                $presence->setEtudiant($etudiant);
-            }
-        }
-
-        if (isset($data['seance_id'])) {
-            $seance = $this->entityManager->getRepository(Seance::class)->find($data['seance_id']);
-            if ($seance) {
-                $presence->setSeance($seance);
-            }
-        }
-
-        if (isset($data['heure_sortie'])) {
+        if (!empty($data['heure_sortie'])) {
             $presence->setHeureSortie(new \DateTime($data['heure_sortie']));
         }
 
-        if (isset($data['mode_sortie'])) {
+        if (!empty($data['mode_sortie'])) {
             $presence->setModeSortie($data['mode_sortie']);
         }
 
@@ -148,11 +144,23 @@ class PresenceController extends AbstractController
 
         return new JsonResponse([
             'id' => $presence->getId(),
-            'message' => 'Présence créée avec succès'
+            'message' => 'Présence enregistrée avec succès'
         ], 201);
     }
 
-    #[Route('/{id}', name: 'api_presences_update', methods: ['PUT'])]
+    #[Route('/{id}', name: 'api_presences_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function show(int $id): JsonResponse
+    {
+        $presence = $this->entityManager->getRepository(Presence::class)->find($id);
+
+        if (!$presence) {
+            return new JsonResponse(['error' => 'Présence non trouvée'], 404);
+        }
+
+        return new JsonResponse($this->formatPresence($presence));
+    }
+
+    #[Route('/{id}', name: 'api_presences_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
     public function update(int $id, Request $request): JsonResponse
     {
         $presence = $this->entityManager->getRepository(Presence::class)->find($id);
@@ -179,21 +187,7 @@ class PresenceController extends AbstractController
             $presence->setStatut($data['statut']);
         }
         if (isset($data['sortie_anticipee'])) {
-            $presence->setSortieAnticipee($data['sortie_anticipee']);
-        }
-
-        if (isset($data['etudiant_id'])) {
-            $etudiant = $this->entityManager->getRepository(Etudiant::class)->find($data['etudiant_id']);
-            if ($etudiant) {
-                $presence->setEtudiant($etudiant);
-            }
-        }
-
-        if (isset($data['seance_id'])) {
-            $seance = $this->entityManager->getRepository(Seance::class)->find($data['seance_id']);
-            if ($seance) {
-                $presence->setSeance($seance);
-            }
+            $presence->setSortieAnticipee((bool)$data['sortie_anticipee']);
         }
 
         $this->entityManager->flush();
@@ -201,7 +195,7 @@ class PresenceController extends AbstractController
         return new JsonResponse(['message' => 'Présence mise à jour avec succès']);
     }
 
-    #[Route('/{id}', name: 'api_presences_delete', methods: ['DELETE'])]
+    #[Route('/{id}', name: 'api_presences_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(int $id): JsonResponse
     {
         $presence = $this->entityManager->getRepository(Presence::class)->find($id);
@@ -216,16 +210,9 @@ class PresenceController extends AbstractController
         return new JsonResponse(['message' => 'Présence supprimée avec succès']);
     }
 
-    #[Route('/{id}', name: 'api_presences_show', methods: ['GET'])]
-    public function show(int $id): JsonResponse
+    private function formatPresence(Presence $presence): array
     {
-        $presence = $this->entityManager->getRepository(Presence::class)->find($id);
-
-        if (!$presence) {
-            return new JsonResponse(['error' => 'Présence non trouvée'], 404);
-        }
-
-        return new JsonResponse([
+        return [
             'id' => $presence->getId(),
             'heureEntree' => $presence->getHeureEntree()->format('Y-m-d H:i:s'),
             'heureSortie' => $presence->getHeureSortie() ? $presence->getHeureSortie()->format('Y-m-d H:i:s') : null,
@@ -259,6 +246,6 @@ class PresenceController extends AbstractController
                     'intitule' => $presence->getSeance()->getCours()->getIntitule()
                 ]
             ]
-        ]);
+        ];
     }
 }

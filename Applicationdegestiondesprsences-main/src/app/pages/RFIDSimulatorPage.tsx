@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Radio, CheckCircle, XCircle, Clock, User } from 'lucide-react';
 import apiService from '../services/api';
+import { rfidService } from '../services/rfidService';
 
 interface Salle {
   id: number;
@@ -13,10 +14,13 @@ interface Etudiant {
   nom: string;
   prenom: string;
   matricule: string;
-  uid_rfid: string;
+  uidRfid?: string;
   filiere?: string;
   niveau?: string;
-  status: string;
+  statut: string;
+  email?: string;
+  telephone?: string;
+  type?: string;
 }
 
 export default function RFIDSimulatorPage() {
@@ -36,12 +40,24 @@ export default function RFIDSimulatorPage() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [sallesData, etudiantsData] = await Promise.all([
+      const [sallesData, etudiantsData, enseignantsData] = await Promise.all([
         apiService.getSalles(),
-        apiService.getEtudiants()
+        apiService.getEtudiants(),
+        apiService.getEnseignants()
       ]);
+
+      // Combiner étudiants et enseignants avec leur type
+      const combinedUsers = [
+        ...etudiantsData.map((e: any) => ({ ...e, type: 'Étudiant' })),
+        ...enseignantsData.map((e: any) => ({ ...e, type: 'Enseignant' }))
+      ];
+
       setSalles(sallesData);
-      setEtudiants(etudiantsData);
+      setEtudiants(combinedUsers);
+      rfidService.initializeUsers(
+        etudiantsData.map((e: any) => ({ ...e, type: 'Étudiant' })),
+        enseignantsData.map((e: any) => ({ ...e, type: 'Enseignant' }))
+      );
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des données');
     } finally {
@@ -54,50 +70,25 @@ export default function RFIDSimulatorPage() {
       setResult({
         success: false,
         message: 'Veuillez remplir tous les champs',
+        details: 'UID RFID et salle sont requis'
       });
       return;
     }
 
-    // Recherche de l'étudiant par UID ou matricule
-    const user = etudiants.find(e =>
-      e.matricule === uid || e.uid_rfid === uid
-    );
-
-    if (!user) {
+    // Valider le format de l'UID
+    if (!rfidService.validateUID(uid)) {
       setResult({
         success: false,
-        message: 'Utilisateur non trouvé',
+        message: 'Format d\'UID invalide',
+        details: 'L\'UID doit être au format hexadécimal ou alphanumérique'
       });
       return;
     }
 
-    const salle = salles.find(s => s.id === parseInt(selectedSalle));
-    if (!salle) {
-      setResult({
-        success: false,
-        message: 'Salle non trouvée',
-      });
-      return;
-    }
-
-    // Logique de simulation
-    const isEntree = actionType === 'entree';
-    const currentTime = new Date();
-    const heure = currentTime.getHours();
-    const minute = currentTime.getMinutes();
-
-    setResult({
-      success: true,
-      message: `Simulation ${isEntree ? 'd\'entrée' : 'de sortie'} réussie`,
-      data: {
-        uid,
-        user,
-        salle: salle.nom,
-        action: actionType,
-        time: `${heure.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`,
-        status: user.status || 'actif'
-      }
-    });
+    const salle = salles.find(s => String(s.id) === selectedSalle);
+    const salleName = salle ? salle.nom : `Salle ${selectedSalle}`;
+    const simulationResult = rfidService.simulateBadge(uid, salleName, actionType);
+    setResult(simulationResult);
   };
 
   const handleReset = () => {
@@ -110,6 +101,12 @@ export default function RFIDSimulatorPage() {
   const quickFill = (uidValue: string) => {
     setUid(uidValue);
   };
+
+  const testUsers = etudiants.filter(e => e.uidRfid).slice(0, 4).map(e => ({
+    uid: e.uidRfid!,
+    description: `${e.prenom} ${e.nom} (${e.type || 'Utilisateur'})`,
+    type: e.type || ''
+  }));
 
   return (
     <div className="space-y-6">
@@ -144,24 +141,16 @@ export default function RFIDSimulatorPage() {
               />
               <div className="mt-2 flex flex-wrap gap-2">
                 <p className="text-xs text-gray-500 w-full">Exemples rapides:</p>
-                <button
-                  onClick={() => quickFill('A1B2C3D4')}
-                  className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
-                >
-                  Étudiant 1
-                </button>
-                <button
-                  onClick={() => quickFill('E5F6G7H8')}
-                  className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
-                >
-                  Étudiant 2
-                </button>
-                <button
-                  onClick={() => quickFill('T1A2B3C4')}
-                  className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
-                >
-                  Enseignant
-                </button>
+                {testUsers.map((testUser, index) => (
+                  <button
+                    key={index}
+                    onClick={() => quickFill(testUser.uid)}
+                    className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
+                    title={testUser.description}
+                  >
+                    {testUser.description}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -280,58 +269,58 @@ export default function RFIDSimulatorPage() {
               <div className="bg-gray-50 rounded-lg p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Type</span>
-                  <span className="text-sm font-semibold text-gray-900">{result.user.type}</span>
+                  <span className="text-sm font-semibold text-gray-900">{result.data.user.type || 'Utilisateur'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Nom</span>
                   <span className="text-sm font-semibold text-gray-900">
-                    {result.user.prenom} {result.user.nom}
+                    {result.data.user.prenom} {result.data.user.nom}
                   </span>
                 </div>
-                {result.user.matricule && (
+                {result.data.user.matricule && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600">Matricule</span>
-                    <span className="text-sm font-mono text-gray-900">{result.user.matricule}</span>
+                    <span className="text-sm font-mono text-gray-900">{result.data.user.matricule}</span>
                   </div>
                 )}
-                {result.user.grade && (
+                {result.data.user.grade && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600">Grade</span>
-                    <span className="text-sm text-gray-900">{result.user.grade}</span>
+                    <span className="text-sm text-gray-900">{result.data.user.grade}</span>
                   </div>
                 )}
-                {result.user.filiere && (
+                {result.data.user.filiere && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600">Filière</span>
-                    <span className="text-sm text-gray-900">{result.user.filiere}</span>
+                    <span className="text-sm text-gray-900">{result.data.user.filiere}</span>
                   </div>
                 )}
-                {result.user.niveau && (
+                {result.data.user.niveau && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600">Niveau</span>
-                    <span className="text-sm text-gray-900">{result.user.niveau}</span>
+                    <span className="text-sm text-gray-900">{result.data.user.niveau}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between pt-2 border-t border-gray-200">
                   <span className="text-sm text-gray-600">Salle</span>
-                  <span className="text-sm font-semibold text-blue-600">{result.salle}</span>
+                  <span className="text-sm font-semibold text-blue-600">{result.data.salle}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Action</span>
                   <span
-                    className={`text-sm font-semibold ${result.actionType === 'entree' ? 'text-green-600' : 'text-orange-600'
+                    className={`text-sm font-semibold ${result.data.action === 'entree' ? 'text-green-600' : 'text-orange-600'
                       }`}
                   >
-                    {result.actionType === 'entree' ? 'Entrée' : 'Sortie'}
+                    {result.data.action === 'entree' ? 'Entrée' : 'Sortie'}
                   </span>
                 </div>
               </div>
 
-              {result.user.type === 'Étudiant' && (
+              {result.data.user.type === 'Étudiant' && (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                   <p className="text-sm text-blue-800">
                     <strong>Statut de présence:</strong> Présent (
-                    {result.actionType === 'entree' ? 'Arrivée' : 'Départ'} enregistré)
+                    {result.data.action === 'entree' ? 'Arrivée' : 'Départ'} enregistré)
                   </p>
                 </div>
               )}
@@ -359,12 +348,15 @@ export default function RFIDSimulatorPage() {
           </div>
           <div>
             <h4 className="text-sm font-semibold text-gray-700 mb-2">Codes de test</h4>
-            <ul className="text-sm text-gray-600 space-y-1">
-              <li>• <code className="bg-white px-1 py-0.5 rounded">A1B2C3D4</code> - Étudiant 1 (Actif)</li>
-              <li>• <code className="bg-white px-1 py-0.5 rounded">E5F6G7H8</code> - Étudiant 2 (Actif)</li>
-              <li>• <code className="bg-white px-1 py-0.5 rounded">T1A2B3C4</code> - Enseignant (Actif)</li>
-              <li>• Autres codes - Badge non reconnu</li>
-            </ul>
+            {testUsers.length > 0 ? (
+              <ul className="text-sm text-gray-600 space-y-1">
+                {testUsers.map((u, i) => (
+                  <li key={i}>• <code className="bg-white px-1 py-0.5 rounded">{u.uid}</code> - {u.description}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-gray-500">Utilisez les boutons de remplissage rapide ci-dessus (chargez des utilisateurs avec badges RFID)</p>
+            )}
           </div>
         </div>
       </div>

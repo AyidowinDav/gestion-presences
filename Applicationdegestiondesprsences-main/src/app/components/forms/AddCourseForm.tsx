@@ -11,7 +11,6 @@ interface AddCourseFormProps {
 interface CourseFormData {
   code: string;
   intitule: string;
-  description: string;
   credits: string;
   heures: string;
   semestre: string;
@@ -21,17 +20,16 @@ interface CourseFormData {
   enseignant_id: string;
 }
 
-const AddCourseForm: React.FC<AddCourseFormProps> = ({ 
-  onSubmit, 
-  onCancel, 
-  filieres = [], 
-  options = [], 
-  teachers = [] 
+const AddCourseForm: React.FC<AddCourseFormProps> = ({
+  onSubmit,
+  onCancel,
+  filieres = [],
+  options = [],
+  teachers = []
 }) => {
   const [formData, setFormData] = useState<CourseFormData>({
     code: '',
     intitule: '',
-    description: '',
     credits: '3',
     heures: '24',
     semestre: '1',
@@ -45,7 +43,7 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
 
   useEffect(() => {
     if (formData.filiere_id) {
-      const filtered = options.filter((option: any) => 
+      const filtered = options.filter((option: any) =>
         option.filiere_id === Number(formData.filiere_id)
       );
       setFilteredOptions(filtered);
@@ -91,12 +89,11 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (validateForm()) {
       onSubmit({
         code: formData.code.trim(),
         intitule: formData.intitule.trim(),
-        description: formData.description.trim(),
         credits: Number(formData.credits),
         heures: Number(formData.heures),
         semestre: formData.semestre,
@@ -111,13 +108,11 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    
-    // Clear error when user starts typing
+
     if (errors[name as keyof CourseFormData]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
 
-    // Reset option when filiere changes
     if (name === 'filiere_id') {
       setFormData(prev => ({ ...prev, option_id: '' }));
     }
@@ -136,9 +131,8 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
             name="code"
             value={formData.code}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.code ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.code ? 'border-red-500' : 'border-gray-300'
+              }`}
             placeholder="Ex: INF101"
           />
           {errors.code && (
@@ -156,30 +150,14 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
             name="intitule"
             value={formData.intitule}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.intitule ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.intitule ? 'border-red-500' : 'border-gray-300'
+              }`}
             placeholder="Ex: Introduction à l'informatique"
           />
           {errors.intitule && (
             <p className="mt-1 text-sm text-red-600">{errors.intitule}</p>
           )}
         </div>
-      </div>
-
-      <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-          Description
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          value={formData.description}
-          onChange={handleChange}
-          rows={3}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          placeholder="Description détaillée du cours..."
-        />
       </div>
 
       <div className="grid grid-cols-3 gap-4">
@@ -195,9 +173,8 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
             onChange={handleChange}
             min="1"
             max="10"
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.credits ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.credits ? 'border-red-500' : 'border-gray-300'
+              }`}
             placeholder="Ex: 3"
           />
           {errors.credits && (
@@ -217,9 +194,8 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
             onChange={handleChange}
             min="1"
             max="200"
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.heures ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.heures ? 'border-red-500' : 'border-gray-300'
+              }`}
             placeholder="Ex: 24"
           />
           {errors.heures && (
@@ -258,9 +234,8 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
             name="filiere_id"
             value={formData.filiere_id}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.filiere_id ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.filiere_id ? 'border-red-500' : 'border-gray-300'
+              }`}
           >
             <option value="">Sélectionner une filière</option>
             {filieres.map((filiere: any) => (
@@ -293,11 +268,6 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
               </option>
             ))}
           </select>
-          {!formData.filiere_id && (
-            <p className="mt-1 text-sm text-gray-500">
-              Sélectionnez d'abord une filière
-            </p>
-          )}
         </div>
       </div>
 
@@ -311,9 +281,8 @@ const AddCourseForm: React.FC<AddCourseFormProps> = ({
             name="niveau"
             value={formData.niveau}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.niveau ? 'border-red-500' : 'border-gray-300'
-            }`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.niveau ? 'border-red-500' : 'border-gray-300'
+              }`}
           >
             <option value="">Sélectionner un niveau</option>
             <option value="L1">Licence 1</option>

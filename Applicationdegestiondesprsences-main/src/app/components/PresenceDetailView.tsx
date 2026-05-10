@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, User, Calendar, Clock, MapPin, BookOpen, CheckCircle, XCircle, AlertCircle, TrendingUp, Activity, Target, Edit, Trash2 } from 'lucide-react';
+import apiService from '../services/api';
 
 interface Presence {
   id: number;
@@ -30,8 +31,8 @@ interface Presence {
       };
     };
     date: string;
-    heure_debut: string;
-    heure_fin: string;
+    heureDebut: string;
+    heureFin: string;
     type: string;
     salle: {
       id: number;
@@ -108,125 +109,8 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
   const loadPresenceDetails = async () => {
     try {
       setLoading(true);
-      // Simuler le chargement des données détaillées
-      // En production, appeler l'API appropriée
-      const mockPresence: Presence = {
-        id: presenceId,
-        etudiant: {
-          id: 1,
-          nom: 'Dupont',
-          prenom: 'Jean',
-          matricule: '2023001',
-          email: 'jean.dupont@university.fr',
-          telephone: '06 12 34 56 78',
-          dateNaissance: '2002-05-15',
-          lieuNaissance: 'Paris',
-          adresse: '123 Rue de la République, 75001 Paris'
-        },
-        seance: {
-          id: 1,
-          cours: {
-            id: 1,
-            code: 'INF301',
-            intitule: 'Algorithmique et Structures de Données',
-            niveau: 'L3',
-            enseignant: {
-              id: 1,
-              nom: 'Martin',
-              prenom: 'Sophie',
-              grade: 'Professeur',
-              email: 'sophie.martin@university.fr'
-            }
-          },
-          date: '2024-01-15',
-          heure_debut: '08:00',
-          heure_fin: '10:00',
-          type: 'cours',
-          salle: {
-            id: 1,
-            nom: 'A104',
-            capacite: 30,
-            etage: '1er étage',
-            batiment: 'Bâtiment A',
-            equipements: ['Projecteur', 'Tableau blanc interactif', 'WiFi', 'Climatisation']
-          },
-          description: 'Introduction aux structures de données linéaires : listes chaînées, piles et files'
-        },
-        present: true,
-        heureArrivee: '07:55',
-        heureDepart: '09:58',
-        remarque: 'Étudiant très attentif et participe activement',
-        dateSaisie: '2024-01-15',
-        saisiePar: {
-          id: 1,
-          nom: 'Admin',
-          prenom: 'Système',
-          grade: 'Administrateur'
-        },
-        historique: [
-          {
-            date: '2024-01-15 10:05',
-            action: 'Saisie initiale',
-            utilisateur: 'Admin Système',
-            details: 'Présence enregistrée avec horaires d\'arrivée et de départ'
-          },
-          {
-            date: '2024-01-15 14:30',
-            action: 'Modification',
-            utilisateur: 'Sophie Martin',
-            details: 'Ajout de remarque sur la participation'
-          }
-        ],
-        statistiquesEtudiant: {
-          totalSeances: 45,
-          totalPresences: 38,
-          totalAbsences: 5,
-          totalRetards: 2,
-          tauxPresence: 84.4,
-          dernierMois: {
-            presents: 8,
-            absents: 1,
-            retards: 1
-          }
-        },
-        contexteSeance: {
-          nombreEtudiants: 25,
-          nombrePresents: 20,
-          nombreAbsents: 3,
-          nombreRetards: 2,
-          tauxPresenceSeance: 80,
-          autresPresences: [
-            {
-              etudiant: {
-                nom: 'Martin',
-                prenom: 'Marie',
-                matricule: '2023002'
-              },
-              present: true,
-              heureArrivee: '08:02'
-            },
-            {
-              etudiant: {
-                nom: 'Bernard',
-                prenom: 'Pierre',
-                matricule: '2023003'
-              },
-              present: false
-            },
-            {
-              etudiant: {
-                nom: 'Petit',
-                prenom: 'Sophie',
-                matricule: '2023004'
-              },
-              present: true,
-              heureArrivee: '08:15'
-            }
-          ]
-        }
-      };
-
-      setPresence(mockPresence);
+      const presenceData = await apiService.getPresence(presenceId);
+      setPresence(presenceData as any);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des détails');
     } finally {
@@ -309,7 +193,7 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
     return <CheckCircle className="w-4 h-4" />;
   };
 
-  const isRetard = presence.heureArrivee && presence.heureArrivee > presence.seance.heure_debut ? true : false;
+  const isRetard = presence.heureArrivee && presence.heureArrivee > presence.seance.heureDebut ? true : false;
 
   return (
     <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
@@ -327,7 +211,7 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
                 </h2>
                 <p className="text-green-100">{presence.etudiant.matricule}</p>
                 <p className="text-green-100 text-sm">{presence.seance.cours.intitule}</p>
-                <p className="text-green-100 text-sm">{presence.seance.date} | {presence.seance.heure_debut} - {presence.seance.heure_fin}</p>
+                <p className="text-green-100 text-sm">{presence.seance.date} | {presence.seance.heureDebut} - {presence.seance.heureFin}</p>
               </div>
             </div>
             <button
@@ -387,7 +271,7 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
                   <div className="flex items-center text-sm">
                     <Clock className="w-4 h-4 mr-2 text-gray-500" />
                     <span className="text-gray-600">Horaire:</span>
-                    <span className="ml-2 text-gray-900">{presence.seance.heure_debut} - {presence.seance.heure_fin}</span>
+                    <span className="ml-2 text-gray-900">{presence.seance.heureDebut} - {presence.seance.heureFin}</span>
                   </div>
                 </div>
               </div>

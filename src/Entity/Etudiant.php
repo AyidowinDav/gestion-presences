@@ -41,6 +41,7 @@ class Etudiant
     private ?Filiere $filiere = null;
 
     #[ORM\ManyToOne(inversedBy: 'etudiants')]
+    #[ORM\JoinColumn(nullable: true)]
     private ?Options $options = null;
 
     /**

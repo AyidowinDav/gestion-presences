@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AlertCircle, GraduationCap, BookOpen, Users, Target } from 'lucide-react';
+import apiService from '../../services/api';
 
 interface Filiere {
   id: number;
@@ -44,13 +45,14 @@ export default function EditFiliereForm({ filiereId, onSubmit, onCancel }: EditF
 
   const loadFiliereData = async () => {
     try {
-      // Appel API pour charger les données de la filière
-      const response = await fetch(`http://127.0.0.1:8000/api/filieres/${filiereId}`);
-      if (!response.ok) {
-        throw new Error('Erreur lors du chargement des données de la filière');
-      }
-      const filiereData = await response.json();
-      setFormData(filiereData);
+      const filiere = await apiService.getFiliere(filiereId);
+      setFormData({
+        nom: filiere.nom,
+        code: filiere.code,
+        description: (filiere as any).description || '',
+        responsable: (filiere as any).responsable || '',
+        emailResponsable: (filiere as any).emailResponsable || '',
+      });
     } catch (err: any) {
       setErrors({ general: 'Erreur lors du chargement des données de la filière' });
     }

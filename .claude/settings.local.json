@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"c:\\\\wamp64\\\\www\\\\Nouveau dossier\\\\gestion_presence\" -Recurse -Depth 3)",
+      "Bash(Select-Object FullName)",
+      "PowerShell(head -50)",
+      "Bash(grep -E \"\\\\.\\(yml|yaml|env|json\\)$\")"
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { User, Mail, Phone, Briefcase } from 'lucide-react';
+import { AlertCircle, User, CreditCard } from 'lucide-react';
 
 interface AddTeacherFormProps {
   onSubmit: (data: TeacherFormData) => void;
@@ -10,186 +10,171 @@ interface TeacherFormData {
   nom: string;
   prenom: string;
   grade: string;
-  email: string;
-  telephone?: string;
-  uidRfid?: string;
+  uid_rfid?: string;
+  qr_code_data?: string;
 }
 
-const grades = ['Professeur', 'Maître de conférences', 'Chargé de cours', 'Assistant'];
+const grades = ['Professeur', 'Maître de conférences', 'Chargé de cours', 'Assistant', 'Vacataire'];
 
 export default function AddTeacherForm({ onSubmit, onCancel }: AddTeacherFormProps) {
   const [formData, setFormData] = useState<TeacherFormData>({
     nom: '',
     prenom: '',
     grade: 'Professeur',
-    email: '',
-    telephone: '',
-    uidRfid: ''
+    uid_rfid: '',
+    qr_code_data: ''
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
 
-  const [errors, setErrors] = useState<Partial<TeacherFormData>>({});
+  const handleChange = (field: keyof TeacherFormData, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
+  };
 
-  const validateForm = (): boolean => {
-    const newErrors: Partial<TeacherFormData> = {};
-
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
     if (!formData.nom.trim()) newErrors.nom = 'Le nom est requis';
     if (!formData.prenom.trim()) newErrors.prenom = 'Le prénom est requis';
-    if (!formData.email.trim()) newErrors.email = 'L\'email est requis';
     if (!formData.grade) newErrors.grade = 'Le grade est requis';
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (validateForm()) {
-      onSubmit(formData);
-    }
-  };
-
-  const handleChange = (field: keyof TeacherFormData) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: e.target.value
-    }));
-    
-    // Effacer l'erreur quand l'utilisateur commence à taper
-    if (errors[field]) {
-      setErrors(prev => ({
-        ...prev,
-        [field]: undefined
-      }));
+    if (!validateForm()) return;
+    setLoading(true);
+    try {
+      onSubmit({
+        nom: formData.nom.trim(),
+        prenom: formData.prenom.trim(),
+        grade: formData.grade,
+        uid_rfid: formData.uid_rfid?.trim() || undefined,
+        qr_code_data: formData.qr_code_data?.trim() || undefined,
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            <User className="w-4 h-4 inline mr-2" />
-            Nom *
-          </label>
-          <input
-            type="text"
-            value={formData.nom}
-            onChange={(e) => handleChange('nom')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.nom ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="Nom de l'enseignant"
-          />
-          {errors.nom && (
-            <p className="mt-1 text-sm text-red-600">{errors.nom}</p>
-          )}
-        </div>
+      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <User className="w-5 h-5 mr-2 text-blue-600" />
+          Informations de base
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Nom <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.nom}
+              onChange={(e) => handleChange('nom', e.target.value)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${errors.nom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              placeholder="Nom de l'enseignant"
+            />
+            {errors.nom && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.nom}
+              </div>
+            )}
+          </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            <User className="w-4 h-4 inline mr-2" />
-            Prénom *
-          </label>
-          <input
-            type="text"
-            value={formData.prenom}
-            onChange={(e) => handleChange('prenom')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.prenom ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="Prénom de l'enseignant"
-          />
-          {errors.prenom && (
-            <p className="mt-1 text-sm text-red-600">{errors.prenom}</p>
-          )}
-        </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Prénom <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.prenom}
+              onChange={(e) => handleChange('prenom', e.target.value)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${errors.prenom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              placeholder="Prénom de l'enseignant"
+            />
+            {errors.prenom && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.prenom}
+              </div>
+            )}
+          </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            <Mail className="w-4 h-4 inline mr-2" />
-            Email *
-          </label>
-          <input
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleChange('email')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.email ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="email@universite.com"
-          />
-          {errors.email && (
-            <p className="mt-1 text-sm text-red-600">{errors.email}</p>
-          )}
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            <Briefcase className="w-4 h-4 inline mr-2" />
-            Grade *
-          </label>
-          <select
-            value={formData.grade}
-            onChange={(e) => handleChange('grade')(e)}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.grade ? 'border-red-500' : 'border-gray-300'
-            }`}
-          >
-            {grades.map(grade => (
-              <option key={grade} value={grade}>
-                {grade}
-              </option>
-            ))}
-          </select>
-          {errors.grade && (
-            <p className="mt-1 text-sm text-red-600">{errors.grade}</p>
-          )}
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            <Phone className="w-4 h-4 inline mr-2" />
-            Téléphone
-          </label>
-          <input
-            type="tel"
-            value={formData.telephone}
-            onChange={(e) => handleChange('telephone')(e)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            placeholder="+221 123 456 789"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            UID RFID
-          </label>
-          <input
-            type="text"
-            value={formData.uidRfid}
-            onChange={(e) => handleChange('uidRfid')(e)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            placeholder="UID de la carte RFID"
-          />
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Grade <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.grade}
+              onChange={(e) => handleChange('grade', e.target.value)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${errors.grade ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+            >
+              <option value="">Sélectionner un grade</option>
+              {grades.map(g => <option key={g} value={g}>{g}</option>)}
+            </select>
+            {errors.grade && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.grade}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+      <div className="bg-orange-50 p-6 rounded-lg border border-orange-200">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <CreditCard className="w-5 h-5 mr-2 text-blue-600" />
+          Identification
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Carte RFID</label>
+            <input
+              type="text"
+              value={formData.uid_rfid || ''}
+              onChange={(e) => handleChange('uid_rfid', e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-mono"
+              placeholder="ID de la carte RFID"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">QR Code</label>
+            <input
+              type="text"
+              value={formData.qr_code_data || ''}
+              onChange={(e) => handleChange('qr_code_data', e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-mono"
+              placeholder="Données du QR code"
+            />
+          </div>
+        </div>
+      </div>
+
+      {errors.general && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-center">
+            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
+            <p className="text-red-700">{errors.general}</p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-3 pt-6 border-t border-gray-200">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+          className="px-6 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
         >
           Annuler
         </button>
         <button
           type="submit"
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
+          disabled={loading}
+          className="px-6 py-2.5 text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors shadow-lg shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Ajouter l'enseignant
+          {loading ? 'Création...' : "Ajouter l'enseignant"}
         </button>
       </div>
     </form>

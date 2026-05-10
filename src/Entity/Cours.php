@@ -27,15 +27,22 @@ class Cours
     #[ORM\Column]
     private ?int $semestre = null;
 
+    #[ORM\Column]
+    private ?int $credits = null;
+
+    #[ORM\Column]
+    private ?int $nbHeures = null;
+
     #[ORM\ManyToOne(inversedBy: 'cours')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: true)]
     private ?Enseignant $enseignant = null;
 
     #[ORM\ManyToOne(inversedBy: 'cours')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: true)]
     private ?Filiere $filiere = null;
 
     #[ORM\ManyToOne(inversedBy: 'cours')]
+    #[ORM\JoinColumn(nullable: true)]
     private ?Options $options = null;
 
     /**
@@ -102,6 +109,30 @@ class Cours
         return $this;
     }
 
+    public function getCredits(): ?int
+    {
+        return $this->credits;
+    }
+
+    public function setCredits(int $credits): static
+    {
+        $this->credits = $credits;
+
+        return $this;
+    }
+
+    public function getNbHeures(): ?int
+    {
+        return $this->nbHeures;
+    }
+
+    public function setNbHeures(int $nbHeures): static
+    {
+        $this->nbHeures = $nbHeures;
+
+        return $this;
+    }
+
     public function getEnseignant(): ?Enseignant
     {
         return $this->enseignant;
@@ -159,7 +190,6 @@ class Cours
     public function removeSeance(Seance $seance): static
     {
         if ($this->seances->removeElement($seance)) {
-            // set the owning side to null (unless already changed)
             if ($seance->getCours() === $this) {
                 $seance->setCours(null);
             }

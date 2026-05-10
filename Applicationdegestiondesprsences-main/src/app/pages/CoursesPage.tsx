@@ -51,7 +51,7 @@ interface Enseignant {
 }
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
-const semestres = [1, 2];
+const semestres = [1, 2, 3, 4, 5, 6];
 
 export default function CoursesPage() {
   const [courses, setCourses] = useState<Cours[]>([]);
@@ -155,43 +155,19 @@ export default function CoursesPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="text-center bg-white rounded-xl shadow-lg p-8 max-w-sm mx-4">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto mb-6"></div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Chargement en cours</h3>
-          <p className="text-gray-600 text-sm mb-4">Récupération des données des cours...</p>
-          <div className="flex items-center justify-center space-x-2">
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce"></div>
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-            <div className="h-2 w-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+  return (
+    <div className="space-y-6">
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+          <div className="flex items-center">
+            <AlertCircle className="w-5 h-5 text-red-500 mr-2 flex-shrink-0" />
+            <p className="text-red-700 text-sm">{error}</p>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center bg-red-50 p-6 rounded-lg border border-red-200">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-700">{error}</p>
-          <button
-            onClick={loadData}
-            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-          >
+          <button onClick={loadData} className="ml-4 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700">
             Réessayer
           </button>
         </div>
-      </div>
-    );
-  }
-
-
-  return (
-    <div className="space-y-6">
+      )}
       {/* En-tête */}
       <div className="flex justify-between items-center">
         <div>
@@ -378,7 +354,9 @@ export default function CoursesPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredCourses.map((course) => (
+              {loading ? (
+                <tr><td colSpan={8} className="px-6 py-8 text-center text-sm text-gray-400">Chargement en cours...</td></tr>
+              ) : filteredCourses.map((course) => (
                 <tr key={course.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {course.code}
@@ -433,7 +411,7 @@ export default function CoursesPage() {
           </table>
         </div>
 
-        {filteredCourses.length === 0 && (
+        {!loading && filteredCourses.length === 0 && (
           <div className="text-center py-12">
             <BookOpen className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-sm font-medium text-gray-900">Aucun cours trouvé</h3>

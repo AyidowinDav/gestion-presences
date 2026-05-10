@@ -1,81 +1,148 @@
 const API_BASE_URL = 'http://127.0.0.1:8000/api';
 import { cacheService } from './cache';
-import { logger } from './logger';
 
-// Interfaces pour les types
-interface EtudiantFilters {
-  filiere?: string;
-  option?: string;
-  niveau?: string;
-  statut?: string;
-  search?: string;
+// ─── Interfaces alignées sur le backend ──────────────────────────────────────
+
+export interface Filiere {
+  id: number;
+  nom: string;
+  code: string;
+  options?: Option[];
 }
 
-interface CreateEtudiantData {
+export interface Option {
+  id: number;
+  nom: string;
+  code: string;
+  filiere_id?: number;
+  filiere?: Filiere;
+}
+
+export interface Etudiant {
+  id: number;
+  matricule: string;
   nom: string;
   prenom: string;
-  email: string;
-  telephone: string;
-  matricule: string;
-  filiere_id?: number;
-  option_id?: number;
   niveau: string;
   statut: string;
+  uidRfid?: string;
+  qrCodeData?: string;
+  filiere?: Filiere;
+  options?: Option;
+}
+
+export interface Enseignant {
+  id: number;
+  nom: string;
+  prenom: string;
+  grade: string;
+  uidRfid?: string;
+  qrCodeData?: string;
+  cours?: { id: number; code: string; intitule: string }[];
+}
+
+export interface Salle {
+  id: number;
+  nom: string;
+  capacite: number;
+}
+
+export interface Cours {
+  id: number;
+  code: string;
+  intitule: string;
+  niveau: string;
+  semestre: number;
+  credits?: number;
+  nbHeures?: number;
+  enseignant?: Enseignant;
+  filiere?: Filiere;
+  options?: Option;
+}
+
+export interface Seance {
+  id: number;
+  date: string;
+  heureDebut: string;
+  heureFin: string;
+  type: string;
+  statut: string;
+  cours: Cours;
+  salle: Salle;
+}
+
+export interface Presence {
+  id: number;
+  heureEntree: string;
+  heureSortie?: string;
+  modeEntree: string;
+  modeSortie?: string;
+  statut: string;
+  sortieAnticipee: boolean;
+  etudiant: Etudiant;
+  seance: Seance;
+}
+
+// ─── Interfaces pour les données d'entrée ────────────────────────────────────
+
+interface CreateEtudiantData {
+  matricule: string;
+  nom: string;
+  prenom: string;
+  niveau: string;
+  statut?: string;
+  filiere_id?: number;
+  option_id?: number;
+  uid_rfid?: string;
+  qr_code_data?: string;
 }
 
 interface UpdateEtudiantData {
+  matricule?: string;
   nom?: string;
   prenom?: string;
-  email?: string;
-  telephone?: string;
-  matricule?: string;
-  filiere_id?: number;
-  option_id?: number;
   niveau?: string;
   statut?: string;
+  filiere_id?: number;
+  option_id?: number;
+  uid_rfid?: string;
+  qr_code_data?: string;
 }
 
-interface EnseignantData {
+interface CreateEnseignantData {
   nom: string;
   prenom: string;
-  email: string;
-  telephone: string;
   grade: string;
-  specialite?: string;
-  statut: string;
+  uid_rfid?: string;
+  qr_code_data?: string;
 }
 
 interface FiliereData {
   nom: string;
   code: string;
-  description?: string;
 }
 
 interface OptionData {
   nom: string;
   code: string;
   filiere_id: number;
-  description?: string;
 }
 
 interface SalleData {
   nom: string;
-  code: string;
   capacite: number;
-  type: string;
-  equipements?: string[];
 }
 
 interface CoursData {
-  intitule: string;
   code: string;
-  description?: string;
-  credits: number;
-  volume_horaire: number;
+  intitule: string;
+  niveau: string;
+  semestre: number;
+  credits?: number;
+  nbHeures?: number;
   enseignant_id?: number;
   filiere_id?: number;
   option_id?: number;
-  niveau?: string;
 }
 
 interface SeanceData {
@@ -85,37 +152,57 @@ interface SeanceData {
   heure_debut: string;
   heure_fin: string;
   type: string;
-  description?: string;
+  statut?: string;
 }
 
+interface PresenceData {
+  etudiant_id: number;
+  seance_id: number;
+  heure_entree?: string;
+  heure_sortie?: string;
+  mode_entree: string;
+  mode_sortie?: string;
+  statut?: string;
+  sortie_anticipee?: boolean;
+}
+
+// ─── Service API ──────────────────────────────────────────────────────────────
+
 class ApiService {
-  private getAuthHeaders() {
+  private getAuthHeaders(): Record<string, string> {
     const token = localStorage.getItem('auth_token');
     return {
       'Content-Type': 'application/json',
-      ...(token && { 'Authorization': `Bearer ${token}` })
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
     };
   }
 
-  // Authentification
+  private async handleResponse<T>(response: Response): Promise<T> {
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+      throw new Error(error.error || error.message || `Erreur HTTP ${response.status}`);
+    }
+    return response.json();
+  }
+
+  private handleFetchError(error: any): never {
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      throw new Error('Impossible de se connecter au serveur. Vérifiez que Symfony est démarré sur http://127.0.0.1:8000');
+    }
+    throw error;
+  }
+
+  // ── Authentification ───────────────────────────────────────────────────────
+
   async login(email: string, password: string) {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erreur de connexion');
-    }
-
-    const data = await response.json();
+    const data = await this.handleResponse<any>(response);
     localStorage.setItem('auth_token', data.token);
     localStorage.setItem('user', JSON.stringify(data.user));
-
     return data;
   }
 
@@ -123,12 +210,7 @@ class ApiService {
     const response = await fetch(`${API_BASE_URL}/auth/me`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Non authentifié');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
   logout() {
@@ -136,658 +218,458 @@ class ApiService {
     localStorage.removeItem('user');
   }
 
-  // Étudiants
-  async getEtudiants(filters?: EtudiantFilters) {
+  // ── Étudiants ──────────────────────────────────────────────────────────────
+
+  async getEtudiants(filters?: {
+    filiere_id?: number;
+    option_id?: number;
+    niveau?: string;
+    search?: string;
+  }): Promise<Etudiant[]> {
     try {
-      const cacheKey = `etudiants_${JSON.stringify(filters || {})}`;
-
-      // Vérifier le cache d'abord
-      const cachedData = cacheService.get(cacheKey);
-      if (cachedData) {
-        return cachedData;
-      }
-
-      let queryString = '';
+      const params = new URLSearchParams();
       if (filters) {
-        const params = new URLSearchParams();
-        Object.entries(filters).forEach(([key, value]) => {
-          if (value !== undefined && value !== '') {
-            params.append(key, String(value));
-          }
+        Object.entries(filters).forEach(([k, v]) => {
+          if (v !== undefined && v !== '') params.append(k, String(v));
         });
-        queryString = params.toString();
       }
-
-      const response = await fetch(`${API_BASE_URL}/etudiants?${queryString}`, {
+      const response = await fetch(`${API_BASE_URL}/etudiants?${params}`, {
         headers: this.getAuthHeaders(),
       });
-
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      // Cache désactivé pour chargement instantané
-      // cacheService.set(cacheKey, data, 2 * 60 * 1000);
-      return data;
-    } catch (error: any) {
-      if (error.name === 'TypeError' && error.message.includes('fetch')) {
-        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
-      }
-      throw error;
+      return this.handleResponse<Etudiant[]>(response);
+    } catch (error) {
+      this.handleFetchError(error);
     }
   }
 
-  async checkEtudiantUniqueness(nom: string, prenom: string): Promise<boolean> {
+  async getEtudiant(id: number): Promise<Etudiant> {
     try {
-      const response = await fetch(`${API_BASE_URL}/etudiants/check-unique?nom=${encodeURIComponent(nom)}&prenom=${encodeURIComponent(prenom)}`, {
+      const response = await fetch(`${API_BASE_URL}/etudiants/${id}`, {
         headers: this.getAuthHeaders(),
       });
-      if (!response.ok) {
-        throw new Error('Erreur lors de la vérification d\'unicité');
-      }
-      const result = await response.json();
-      return result.isUnique;
-    } catch (error: any) {
-      console.error('Erreur lors de la vérification d\'unicité:', error);
-      return false;
+      return this.handleResponse<Etudiant>(response);
+    } catch (error) {
+      this.handleFetchError(error);
     }
   }
 
-  async createEtudiant(data: CreateEtudiantData) {
-    // Vérifier l'unicité avant la création
-    const isUnique = await this.checkEtudiantUniqueness(data.nom, data.prenom);
-    if (!isUnique) {
-      throw new Error('Un étudiant avec le même nom et prénom existe déjà');
-    }
-
+  async createEtudiant(data: CreateEtudiantData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/etudiants`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      if (errorData.message && errorData.message.includes('existe déjà')) {
-        throw new Error('Un étudiant avec le même nom et prénom existe déjà');
-      }
-      throw new Error('Erreur lors de la création de l\'étudiant');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la création de l\'étudiant');
     }
-
-    // Invalider le cache des étudiants
-    const keys = cacheService.keys().filter(key => key.startsWith('etudiants_'));
-    keys.forEach(key => cacheService.invalidate(key));
+    this.invalidateCache('etudiants_');
     return response.json();
   }
 
-  async updateEtudiant(id: number, data: UpdateEtudiantData) {
+  async updateEtudiant(id: number, data: UpdateEtudiantData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/etudiants/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
     if (!response.ok) {
-      throw new Error('Erreur lors de la mise à jour de l\'étudiant');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la mise à jour de l\'étudiant');
     }
-
-    // Invalider le cache des étudiants
-    const keys = cacheService.keys().filter(key => key.startsWith('etudiants_'));
-    keys.forEach(key => cacheService.invalidate(key));
+    this.invalidateCache('etudiants_');
     return response.json();
   }
 
-  async deleteEtudiant(id: number) {
+  async deleteEtudiant(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/etudiants/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la suppression de l\'étudiant');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  // Enseignants
-  async getEnseignants(search?: string) {
+  // ── Enseignants ────────────────────────────────────────────────────────────
+
+  async getEnseignants(search?: string): Promise<Enseignant[]> {
     try {
-      const queryString = search ? `?search=${encodeURIComponent(search)}` : '';
-      const response = await fetch(`${API_BASE_URL}/enseignants${queryString}`, {
+      const qs = search ? `?search=${encodeURIComponent(search)}` : '';
+      const response = await fetch(`${API_BASE_URL}/enseignants${qs}`, {
         headers: this.getAuthHeaders(),
       });
-
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
-      }
-
-      return response.json();
-    } catch (error: any) {
-      if (error.name === 'TypeError' && error.message.includes('fetch')) {
-        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
-      }
-      throw error;
+      return this.handleResponse<Enseignant[]>(response);
+    } catch (error) {
+      this.handleFetchError(error);
     }
   }
 
-  async checkEnseignantUniqueness(nom: string, prenom: string): Promise<boolean> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/enseignants/check-unique?nom=${encodeURIComponent(nom)}&prenom=${encodeURIComponent(prenom)}`, {
-        headers: this.getAuthHeaders(),
-      });
-      if (!response.ok) {
-        throw new Error('Erreur lors de la vérification d\'unicité');
-      }
-      const result = await response.json();
-      return result.isUnique;
-    } catch (error: any) {
-      console.error('Erreur lors de la vérification d\'unicité:', error);
-      return false;
-    }
+  async getEnseignant(id: number): Promise<Enseignant> {
+    const response = await fetch(`${API_BASE_URL}/enseignants/${id}`, {
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<Enseignant>(response);
   }
 
-  async createEnseignant(data: EnseignantData) {
-    // Vérifier l'unicité avant la création
-    const isUnique = await this.checkEnseignantUniqueness(data.nom, data.prenom);
-    if (!isUnique) {
-      throw new Error('Un enseignant avec le même nom et prénom existe déjà');
-    }
-
+  async createEnseignant(data: CreateEnseignantData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/enseignants`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      if (errorData.message && errorData.message.includes('existe déjà')) {
-        throw new Error('Un enseignant avec le même nom et prénom existe déjà');
-      }
-      throw new Error('Erreur lors de la création de l\'enseignant');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la création de l\'enseignant');
     }
-
     return response.json();
   }
 
-  async updateEnseignant(id: number, data: Partial<EnseignantData>) {
+  async updateEnseignant(id: number, data: Partial<CreateEnseignantData>): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/enseignants/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la mise à jour de l\'enseignant');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  async deleteEnseignant(id: number) {
+  async deleteEnseignant(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/enseignants/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la suppression de l\'enseignant');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  // Filières
-  async getFilieres() {
+  // ── Filières ───────────────────────────────────────────────────────────────
+
+  async getFilieres(): Promise<Filiere[]> {
     try {
       const response = await fetch(`${API_BASE_URL}/filieres`, {
         headers: this.getAuthHeaders(),
       });
-
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
-      }
-
-      return response.json();
-    } catch (error: any) {
-      if (error.name === 'TypeError' && error.message.includes('fetch')) {
-        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
-      }
-      throw error;
+      return this.handleResponse<Filiere[]>(response);
+    } catch (error) {
+      this.handleFetchError(error);
     }
   }
 
-  async createFiliere(data: FiliereData) {
+  async getFiliere(id: number): Promise<Filiere> {
+    const response = await fetch(`${API_BASE_URL}/filieres/${id}`, {
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<Filiere>(response);
+  }
+
+  async createFiliere(data: FiliereData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/filieres`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
     if (!response.ok) {
-      throw new Error('Erreur lors de la création de la filière');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la création de la filière');
     }
-
     return response.json();
   }
 
-  async updateFiliere(id: number, data: Partial<FiliereData>) {
+  async updateFiliere(id: number, data: Partial<FiliereData>): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/filieres/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la mise à jour de la filière');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  async deleteFiliere(id: number) {
+  async deleteFiliere(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/filieres/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
-
     if (!response.ok) {
-      throw new Error('Erreur lors de la suppression de la filière');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la suppression de la filière');
     }
-
     return response.json();
   }
 
-  // Options
-  async getOptions(filiereId?: number) {
+  // ── Options ────────────────────────────────────────────────────────────────
+
+  async getOptions(filiereId?: number): Promise<Option[]> {
     try {
-      const queryString = filiereId ? `?filiere_id=${filiereId}` : '';
-      const response = await fetch(`${API_BASE_URL}/options${queryString}`, {
+      const qs = filiereId ? `?filiere_id=${filiereId}` : '';
+      const response = await fetch(`${API_BASE_URL}/options${qs}`, {
         headers: this.getAuthHeaders(),
       });
-
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
-      }
-
-      return response.json();
-    } catch (error: any) {
-      if (error.name === 'TypeError' && error.message.includes('fetch')) {
-        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
-      }
-      throw error;
+      return this.handleResponse<Option[]>(response);
+    } catch (error) {
+      this.handleFetchError(error);
     }
   }
 
-  async createOption(data: OptionData) {
+  async getOptionsByFiliere(filiereId: number): Promise<Option[]> {
+    const response = await fetch(`${API_BASE_URL}/options/by-filiere/${filiereId}`, {
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<Option[]>(response);
+  }
+
+  async createOption(data: OptionData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/options`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
     if (!response.ok) {
-      throw new Error('Erreur lors de la création de l\'option');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la création de l\'option');
     }
-
     return response.json();
   }
 
-  async deleteOption(id: number) {
+  async updateOption(id: number, data: Partial<OptionData>): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/options/${id}`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async deleteOption(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/options/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la suppression de l\'option');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  // Salles
-  async checkSalleUniqueness(nom: string, code: string): Promise<boolean> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/salles/check-unique?nom=${encodeURIComponent(nom)}&code=${encodeURIComponent(code)}`, {
-        headers: this.getAuthHeaders(),
-      });
-      if (!response.ok) {
-        throw new Error('Erreur lors de la vérification d\'unicité');
-      }
-      const result = await response.json();
-      return result.isUnique;
-    } catch (error: any) {
-      console.error('Erreur lors de la vérification d\'unicité:', error);
-      return false;
-    }
-  }
+  // ── Salles ─────────────────────────────────────────────────────────────────
 
-  async getSalles() {
+  async getSalles(): Promise<Salle[]> {
     const response = await fetch(`${API_BASE_URL}/salles`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des salles');
-    }
-
-    return response.json();
+    return this.handleResponse<Salle[]>(response);
   }
 
-  async createSalle(data: SalleData) {
-    // Vérifier l'unicité avant la création
-    const isUnique = await this.checkSalleUniqueness(data.nom, data.code);
-    if (!isUnique) {
-      throw new Error('Une salle avec le même nom ou code existe déjà');
-    }
+  async getSalle(id: number): Promise<Salle> {
+    const response = await fetch(`${API_BASE_URL}/salles/${id}`, {
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<Salle>(response);
+  }
 
+  async createSalle(data: SalleData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/salles`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      if (errorData.message && errorData.message.includes('existe déjà')) {
-        throw new Error('Une salle avec le même nom ou code existe déjà');
-      }
-      throw new Error('Erreur lors de la création de la salle');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la création de la salle');
     }
-
     return response.json();
   }
 
-  async updateSalle(id: number, data: Partial<SalleData>) {
+  async updateSalle(id: number, data: Partial<SalleData>): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/salles/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la mise à jour de la salle');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  async deleteSalle(id: number) {
+  async deleteSalle(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/salles/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la suppression de la salle');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  // Filieres
-  async checkFiliereUniqueness(nom: string): Promise<boolean> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/filieres/check-unique?nom=${encodeURIComponent(nom)}`, {
-        headers: this.getAuthHeaders(),
-      });
-      if (!response.ok) {
-        throw new Error('Erreur lors de la vérification d\'unicité');
-      }
-      const result = await response.json();
-      return result.isUnique;
-    } catch (error: any) {
-      console.error('Erreur lors de la vérification d\'unicité:', error);
-      return false;
-    }
-  }
-
-  // Cours
-  async checkCoursUniqueness(intitule: string, code: string): Promise<boolean> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/cours/check-unique?intitule=${encodeURIComponent(intitule)}&code=${encodeURIComponent(code)}`, {
-        headers: this.getAuthHeaders(),
-      });
-      if (!response.ok) {
-        throw new Error('Erreur lors de la vérification d\'unicité');
-      }
-      const result = await response.json();
-      return result.isUnique;
-    } catch (error: any) {
-      console.error('Erreur lors de la vérification d\'unicité:', error);
-      return false;
-    }
-  }
+  // ── Cours ──────────────────────────────────────────────────────────────────
 
   async getCours(params?: {
     filiere_id?: number;
     option_id?: number;
     niveau?: string;
+    semestre?: number;
     search?: string;
-  }) {
+  }): Promise<Cours[]> {
     try {
-      const queryString = new URLSearchParams(params as any).toString();
-      const response = await fetch(`${API_BASE_URL}/cours?${queryString}`, {
+      const qs = params ? new URLSearchParams(
+        Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))
+      ).toString() : '';
+      const response = await fetch(`${API_BASE_URL}/cours?${qs}`, {
         headers: this.getAuthHeaders(),
       });
-
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
-      }
-
-      return response.json();
-    } catch (error: any) {
-      if (error.name === 'TypeError' && error.message.includes('fetch')) {
-        throw new Error('Impossible de se connecter au serveur backend. Vérifiez que le serveur est démarré sur http://127.0.0.1:8000');
-      }
-      throw error;
+      return this.handleResponse<Cours[]>(response);
+    } catch (error) {
+      this.handleFetchError(error);
     }
   }
 
-  async createCours(data: CoursData) {
+  async getCour(id: number): Promise<Cours> {
+    const response = await fetch(`${API_BASE_URL}/cours/${id}`, {
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<Cours>(response);
+  }
+
+  async createCours(data: CoursData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/cours`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
     if (!response.ok) {
-      throw new Error('Erreur lors de la création du cours');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la création du cours');
     }
-
     return response.json();
   }
 
-  async updateCours(id: number, data: Partial<CoursData>) {
+  async updateCours(id: number, data: Partial<CoursData>): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/cours/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la mise à jour du cours');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  async deleteCours(id: number) {
+  async deleteCours(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/cours/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la suppression du cours');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  // Séances
+  // ── Séances ────────────────────────────────────────────────────────────────
+
   async getSeances(params?: {
     filiere_id?: number;
     option_id?: number;
     niveau?: string;
     date?: string;
-  }) {
-    const queryString = new URLSearchParams(params as any).toString();
-    const response = await fetch(`${API_BASE_URL}/seances?${queryString}`, {
+    cours_id?: number;
+  }): Promise<Seance[]> {
+    const qs = params ? new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))
+    ).toString() : '';
+    const response = await fetch(`${API_BASE_URL}/seances?${qs}`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des séances');
-    }
-
-    return response.json();
+    return this.handleResponse<Seance[]>(response);
   }
 
-  async getSeancesByDate(date: string) {
-    const response = await fetch(`${API_BASE_URL}/seances?date=${encodeURIComponent(date)}`, {
+  async getSeance(id: number): Promise<Seance> {
+    const response = await fetch(`${API_BASE_URL}/seances/${id}`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des séances du jour');
-    }
-
-    return response.json();
+    return this.handleResponse<Seance>(response);
   }
 
-  async createSeance(data: SeanceData) {
+  async getSeancesByDate(date: string): Promise<Seance[]> {
+    return this.getSeances({ date });
+  }
+
+  async createSeance(data: SeanceData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/seances`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
     if (!response.ok) {
-      throw new Error('Erreur lors de la création de la séance');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de la création de la séance');
     }
-
     return response.json();
   }
 
-  async updateSeance(id: number, data: Partial<SeanceData>) {
+  async updateSeance(id: number, data: Partial<SeanceData>): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/seances/${id}`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la mise à jour de la séance');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  async deleteSeance(id: number) {
+  async deleteSeance(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/seances/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la suppression de la séance');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  // Présences
+  // ── Présences ──────────────────────────────────────────────────────────────
+
   async getPresences(params?: {
     filiere_id?: number;
     option_id?: number;
     niveau?: string;
     cours_id?: number;
+    seance_id?: number;
     statut?: string;
     date?: string;
-  }) {
-    const queryString = new URLSearchParams(params as any).toString();
-    const response = await fetch(`${API_BASE_URL}/presences?${queryString}`, {
+  }): Promise<Presence[]> {
+    const qs = params ? new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))
+    ).toString() : '';
+    const response = await fetch(`${API_BASE_URL}/presences?${qs}`, {
       headers: this.getAuthHeaders(),
     });
+    return this.handleResponse<Presence[]>(response);
+  }
 
+  async createPresence(data: PresenceData): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/presences`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
     if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des présences');
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Erreur lors de l\'enregistrement de la présence');
     }
-
     return response.json();
   }
 
-  async deletePresence(id: number) {
+  async updatePresence(id: number, data: Partial<PresenceData>): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/presences/${id}`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async deletePresence(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/presences/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la suppression de la présence');
-    }
-
-    return response.json();
+    return this.handleResponse<any>(response);
   }
 
-  async getEtudiant(id: number) {
-    try {
-      // Essayer d'abord avec l'endpoint spécifique
-      const response = await fetch(`${API_BASE_URL}/etudiants/${id}`, {
-        headers: this.getAuthHeaders(),
-      });
+  // ── Dashboard ──────────────────────────────────────────────────────────────
 
-      if (!response.ok) {
-        console.warn(`Échec endpoint spécifique (${response.status}), utilisation de la liste des étudiants`);
-
-        // Solution temporaire : utiliser la liste des étudiants et trouver par ID
-        try {
-          const studentsList = await this.getEtudiants();
-          const student = studentsList.find((s: any) => s.id === id);
-
-          if (!student) {
-            throw new Error(`Étudiant avec ID ${id} non trouvé dans la liste`);
-          }
-
-          console.log(`Étudiant trouvé via la liste: ${student.prenom} ${student.nom}`);
-          return student;
-        } catch (listError) {
-          console.error('Erreur lors de la récupération de la liste:', listError);
-          throw new Error('Impossible de récupérer les détails de l\'étudiant');
-        }
-      }
-
-      return response.json();
-    } catch (error) {
-      console.error('Erreur getEtudiant:', error);
-      throw new Error('Impossible de récupérer les détails de l\'étudiant');
-    }
-  }
-
-  // Dashboard
   async getDashboardStats() {
     const cacheKey = 'dashboard_stats';
-
-    // Vérifier le cache d'abord (cache plus court pour les stats)
-    const cachedData = cacheService.get(cacheKey);
-    if (cachedData) {
-      return cachedData;
-    }
+    const cached = cacheService.get(cacheKey);
+    if (cached) return cached;
 
     const response = await fetch(`${API_BASE_URL}/dashboard`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des statistiques');
-    }
-
-    const data = await response.json();
-    // Mettre en cache pour 30 secondes (stats changent fréquemment)
+    const data = await this.handleResponse<any>(response);
     cacheService.set(cacheKey, data, 30 * 1000);
     return data;
   }
@@ -796,11 +678,7 @@ class ApiService {
     const response = await fetch(`${API_BASE_URL}/recent-activities`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des activités récentes');
-    }
-
+    if (!response.ok) return [];
     return response.json();
   }
 
@@ -812,15 +690,11 @@ class ApiService {
     niveau?: string;
     format?: string;
   }) {
-    const queryString = new URLSearchParams(params as any).toString();
-    const response = await fetch(`${API_BASE_URL}/reports/generate?${queryString}`, {
+    const qs = new URLSearchParams(params as any).toString();
+    const response = await fetch(`${API_BASE_URL}/reports/generate?${qs}`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la génération du rapport');
-    }
-
+    if (!response.ok) return { message: 'Fonctionnalité en cours de développement' };
     return response.json();
   }
 
@@ -828,11 +702,7 @@ class ApiService {
     const response = await fetch(`${API_BASE_URL}/reports/recent`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des rapports récents');
-    }
-
+    if (!response.ok) return [];
     return response.json();
   }
 
@@ -840,36 +710,17 @@ class ApiService {
     const response = await fetch(`${API_BASE_URL}/reports/stats`, {
       headers: this.getAuthHeaders(),
     });
-
-    if (!response.ok) {
-      throw new Error('Erreur lors de la récupération des statistiques des rapports');
-    }
-
+    if (!response.ok) return { totalPresences: 0, tauxPresence: 0, totalRapports: 0 };
     return response.json();
   }
 
-  // Méthodes d'invalidation du cache
-  private invalidateEtudiantsCache(): void {
-    const keys = cacheService.keys().filter(key => key.startsWith('etudiants_'));
-    keys.forEach(key => cacheService.invalidate(key));
+  // ── Utilitaires ────────────────────────────────────────────────────────────
+
+  private invalidateCache(prefix: string): void {
+    const keys = cacheService.keys().filter((k: string) => k.startsWith(prefix));
+    keys.forEach((k: string) => cacheService.invalidate(k));
   }
 
-  private invalidateEnseignantsCache(): void {
-    const keys = cacheService.keys().filter(key => key.startsWith('enseignants_'));
-    keys.forEach(key => cacheService.invalidate(key));
-  }
-
-  private invalidateCoursCache(): void {
-    const keys = cacheService.keys().filter(key => key.startsWith('cours_'));
-    keys.forEach(key => cacheService.invalidate(key));
-  }
-
-  private invalidateSallesCache(): void {
-    const keys = cacheService.keys().filter(key => key.startsWith('salles_'));
-    keys.forEach(key => cacheService.invalidate(key));
-  }
-
-  // Méthode pour vider tout le cache
   clearCache(): void {
     cacheService.clear();
   }

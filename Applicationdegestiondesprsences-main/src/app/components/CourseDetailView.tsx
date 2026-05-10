@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, BookOpen, User, Calendar, Clock, Users, MapPin, TrendingUp, Award, Target, BarChart3, Activity } from 'lucide-react';
+import apiService from '../services/api';
 
 interface Cours {
   id: number;
@@ -75,12 +76,8 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
     try {
       setLoading(true);
       // Appel API pour récupérer les détails du cours
-      const response = await fetch(`http://127.0.0.1:8000/api/cours/${courseId}`);
-      if (!response.ok) {
-        throw new Error('Erreur lors du chargement des détails du cours');
-      }
-      const courseData = await response.json();
-      setCourse(courseData);
+      const courseData = await apiService.getCour(courseId);
+      setCourse(courseData as any);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des détails');
     } finally {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, Calendar, Clock, MapPin, Users, BookOpen, User, AlertCircle, CheckCircle, XCircle, TrendingUp, Activity, Target } from 'lucide-react';
+import apiService from '../services/api';
 
 interface Seance {
   id: number;
@@ -26,8 +27,8 @@ interface Seance {
     equipements?: string[];
   };
   date: string;
-  heure_debut: string;
-  heure_fin: string;
+  heureDebut: string;
+  heureFin: string;
   type: string;
   description?: string;
   presences?: Array<{
@@ -89,125 +90,8 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
   const loadSessionDetails = async () => {
     try {
       setLoading(true);
-      // Simuler le chargement des données détaillées
-      // En production, appeler l'API appropriée
-      const mockSession: Seance = {
-        id: sessionId,
-        cours: {
-          id: 1,
-          code: 'INF301',
-          intitule: 'Algorithmique et Structures de Données',
-          niveau: 'L3',
-          enseignant: {
-            id: 1,
-            nom: 'Martin',
-            prenom: 'Sophie',
-            grade: 'Professeur',
-            email: 'sophie.martin@university.fr',
-            telephone: '06 12 34 56 78'
-          }
-        },
-        salle: {
-          id: 1,
-          nom: 'A104',
-          capacite: 30,
-          etage: '1er étage',
-          batiment: 'Bâtiment A',
-          equipements: ['Projecteur', 'Tableau blanc interactif', 'WiFi', 'Climatisation']
-        },
-        date: '2024-01-15',
-        heure_debut: '08:00',
-        heure_fin: '10:00',
-        type: 'cours',
-        description: 'Introduction aux structures de données linéaires : listes chaînées, piles et files',
-        presences: [
-          {
-            id: 1,
-            etudiant: {
-              id: 1,
-              nom: 'Dupont',
-              prenom: 'Jean',
-              matricule: '2023001'
-            },
-            present: true,
-            heureArrivee: '07:55',
-            heureDepart: '09:58'
-          },
-          {
-            id: 2,
-            etudiant: {
-              id: 2,
-              nom: 'Martin',
-              prenom: 'Marie',
-              matricule: '2023002'
-            },
-            present: true,
-            heureArrivee: '08:02',
-            heureDepart: '09:55'
-          },
-          {
-            id: 3,
-            etudiant: {
-              id: 3,
-              nom: 'Bernard',
-              prenom: 'Pierre',
-              matricule: '2023003'
-            },
-            present: false
-          },
-          {
-            id: 4,
-            etudiant: {
-              id: 4,
-              nom: 'Petit',
-              prenom: 'Sophie',
-              matricule: '2023004'
-            },
-            present: true,
-            heureArrivee: '08:15',
-            heureDepart: '09:50',
-            remarque: 'Retard de 15 minutes'
-          },
-          {
-            id: 5,
-            etudiant: {
-              id: 5,
-              nom: 'Robert',
-              prenom: 'Thomas',
-              matricule: '2023005'
-            },
-            present: false
-          }
-        ],
-        statistiques: {
-          totalEtudiants: 25,
-          presents: 20,
-          absents: 3,
-          retardataires: 2,
-          tauxPresence: 80,
-          dureeReelle: 115
-        },
-        details: {
-          planification: {
-            dateCreation: '2024-01-10',
-            creePar: 'Admin Système',
-            modifieeLe: '2024-01-12',
-            modifieePar: 'Sophie Martin'
-          },
-          ressources: {
-            equipementsUtilises: ['Projecteur', 'Tableau blanc interactif', 'WiFi'],
-            materielsRequis: ['Ordinateur portable', 'Manuel de cours', 'Supports de présentation'],
-            notesPreparation: 'Préparer les exercices pratiques sur les listes chaînées'
-          },
-          suivi: {
-            rapportEffectue: true,
-            incidents: ['Problème technique avec le projecteur résolu en 5 minutes'],
-            observations: 'Séance bien déroulée, bonne participation des étudiants'
-          }
-        }
-      };
-
-      setSession(mockSession);
+      const sessionData = await apiService.getSeance(sessionId);
+      setSession(sessionData as any);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des détails');
     } finally {
@@ -284,7 +168,7 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
               <div>
                 <h2 className="text-2xl font-bold">{session.cours.intitule}</h2>
                 <p className="text-green-100">{session.cours.code} | {session.cours.niveau}</p>
-                <p className="text-green-100 text-sm">{session.date} | {session.heure_debut} - {session.heure_fin}</p>
+                <p className="text-green-100 text-sm">{session.date} | {session.heureDebut} - {session.heureFin}</p>
               </div>
             </div>
             <button
@@ -334,7 +218,7 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
                   <div className="flex items-center text-sm">
                     <Clock className="w-4 h-4 mr-2 text-gray-500" />
                     <span className="text-gray-600">Horaire:</span>
-                    <span className="ml-2 text-gray-900">{session.heure_debut} - {session.heure_fin}</span>
+                    <span className="ml-2 text-gray-900">{session.heureDebut} - {session.heureFin}</span>
                   </div>
                   <div className="flex items-center text-sm">
                     <BookOpen className="w-4 h-4 mr-2 text-gray-500" />
