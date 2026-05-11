@@ -17,7 +17,11 @@ export default function RFIDSimulatorPage() {
   useEffect(() => {
     if (data.students.length > 0 || data.teachers.length > 0) {
       rfidService.initializeUsers(
-        data.students.map(e => ({ ...e, type: 'Étudiant' })),
+        data.students.map(e => ({
+          ...e,
+          type: 'Étudiant',
+          filiere: (e as any).filiere?.nom || (e as any).filiere || '',
+        })),
         data.teachers.map(e => ({ ...e, type: 'Enseignant' }))
       );
     }
