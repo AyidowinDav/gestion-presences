@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { AlertCircle, User, GraduationCap, CreditCard } from 'lucide-react';
-import { apiService } from '../../services/api';
 
 interface AddStudentFormProps {
   onSubmit: (data: StudentFormData) => void;
@@ -64,12 +63,6 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
 
     setLoading(true);
     try {
-      const isUnique = await apiService.checkEtudiantUniqueness(formData.nom, formData.prenom);
-      if (!isUnique) {
-        setErrors({ general: 'Un étudiant avec le même nom et prénom existe déjà' });
-        return;
-      }
-
       onSubmit({
         matricule: formData.matricule.trim(),
         nom: formData.nom.trim(),
@@ -82,7 +75,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
         qr_code_data: formData.qr_code_data.trim() || undefined,
       });
     } catch (err: any) {
-      setErrors({ general: err.message || 'Erreur lors de la vérification' });
+      setErrors({ general: err.message || 'Erreur lors de l\'ajout' });
     } finally {
       setLoading(false);
     }

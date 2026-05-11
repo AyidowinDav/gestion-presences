@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AlertCircle, User, GraduationCap, CreditCard } from 'lucide-react';
-import apiService from '../../services/api';
 
 interface Etudiant {
   id: number;
@@ -30,6 +29,7 @@ interface Option {
 
 interface EditStudentFormProps {
   studentId: number;
+  initialStudent?: any;
   filieres: Filiere[];
   options: Option[];
   onSubmit: (data: Partial<Etudiant>) => void;
@@ -39,43 +39,25 @@ interface EditStudentFormProps {
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 const statuts = ['actif', 'inactif', 'suspendu'];
 
-export default function EditStudentForm({ studentId, filieres, options, onSubmit, onCancel }: EditStudentFormProps) {
-  const [formData, setFormData] = useState<Partial<Etudiant>>({
-    matricule: '',
-    nom: '',
-    prenom: '',
-    niveau: '',
-    statut: '',
-    filiere: undefined,
-    option: undefined,
-    uidRfid: '',
-    qrCodeData: ''
+export default function EditStudentForm({ studentId: _studentId, initialStudent, filieres, options, onSubmit, onCancel }: EditStudentFormProps) {
+  const [formData, setFormData] = useState<Partial<Etudiant>>(() => {
+    if (initialStudent) {
+      return {
+        matricule: initialStudent.matricule || '',
+        nom: initialStudent.nom || '',
+        prenom: initialStudent.prenom || '',
+        niveau: initialStudent.niveau || '',
+        statut: initialStudent.statut || '',
+        uidRfid: initialStudent.uidRfid || '',
+        qrCodeData: initialStudent.qrCodeData || '',
+        filiere: initialStudent.filiere,
+        option: initialStudent.options || initialStudent.option,
+      };
+    }
+    return { matricule: '', nom: '', prenom: '', niveau: '', statut: '', filiere: undefined, option: undefined, uidRfid: '', qrCodeData: '' };
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    loadStudentData();
-  }, [studentId]);
-
-  const loadStudentData = async () => {
-    try {
-      const etudiant = await apiService.getEtudiant(studentId);
-      setFormData({
-        matricule: etudiant.matricule,
-        nom: etudiant.nom,
-        prenom: etudiant.prenom,
-        niveau: etudiant.niveau,
-        statut: etudiant.statut,
-        uidRfid: etudiant.uidRfid || '',
-        qrCodeData: etudiant.qrCodeData || '',
-        filiere: etudiant.filiere as any,
-        option: (etudiant as any).options || undefined,
-      });
-    } catch (err: any) {
-      setErrors({ general: 'Erreur lors du chargement des données de l\'étudiant' });
-    }
-  };
 
   const handleChange = (field: keyof Etudiant, value: string | number | any) => {
     setFormData(prev => ({ ...prev, [field]: value }));

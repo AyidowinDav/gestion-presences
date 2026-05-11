@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AlertCircle, DoorOpen, Users } from 'lucide-react';
-import apiService from '../../services/api';
 
 interface Salle {
   id: number;
@@ -10,30 +9,18 @@ interface Salle {
 
 interface EditRoomFormProps {
   roomId: number;
+  initialRoom?: { nom: string; capacite: number };
   onSubmit: (data: Partial<Salle>) => void;
   onCancel: () => void;
 }
 
-export default function EditRoomForm({ roomId, onSubmit, onCancel }: EditRoomFormProps) {
+export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRoomFormProps) {
   const [formData, setFormData] = useState<Partial<Salle>>({
-    nom: '',
-    capacite: 0
+    nom: initialRoom?.nom || '',
+    capacite: initialRoom?.capacite || 0,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    loadRoomData();
-  }, [roomId]);
-
-  const loadRoomData = async () => {
-    try {
-      const salle = await apiService.getSalle(roomId);
-      setFormData({ nom: salle.nom, capacite: salle.capacite });
-    } catch (err: any) {
-      setErrors({ general: 'Erreur lors du chargement des données de la salle' });
-    }
-  };
 
   const handleChange = (field: keyof Salle, value: string | number) => {
     setFormData(prev => ({
@@ -140,7 +127,7 @@ export default function EditRoomForm({ roomId, onSubmit, onCancel }: EditRoomFor
         </div>
       </div>
 
-      {formData.capacite > 0 && (
+      {(formData.capacite || 0) > 0 && (
         <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
           <div className="flex items-center text-sm text-gray-600">
             <Users className="w-4 h-4 mr-2" />

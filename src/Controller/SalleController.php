@@ -86,17 +86,23 @@ class SalleController extends AbstractController
     #[Route('/{id}', name: 'api_salles_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(int $id): JsonResponse
     {
-        $salle = $this->entityManager->getRepository(Salle::class)->find($id);
+        try {
+            $salle = $this->entityManager->getRepository(Salle::class)->find($id);
 
-        if (!$salle) {
-            return new JsonResponse(['error' => 'Salle non trouvée'], 404);
+            if (!$salle) {
+                return new JsonResponse(['error' => 'Salle non trouvée'], 404);
+            }
+
+            return new JsonResponse([
+                'id' => $salle->getId(),
+                'nom' => $salle->getNom(),
+                'capacite' => $salle->getCapacite(),
+                'uidRfid' => $salle->getUidRfid() ?? null,
+                'qrCodeData' => $salle->getQrCodeData() ?? null,
+            ]);
+        } catch (\Exception $e) {
+            return new JsonResponse(['error' => 'Erreur lors de la récupération de la salle', 'message' => $e->getMessage()], 500);
         }
-
-        return new JsonResponse([
-            'id' => $salle->getId(),
-            'nom' => $salle->getNom(),
-            'capacite' => $salle->getCapacite()
-        ]);
     }
 
     #[Route('/{id}', name: 'api_salles_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

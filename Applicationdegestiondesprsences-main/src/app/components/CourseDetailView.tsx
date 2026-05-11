@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { X, BookOpen, User, Calendar, Clock, Users, MapPin, TrendingUp, Award, Target, BarChart3, Activity } from 'lucide-react';
-import apiService from '../services/api';
+import { useAppData } from '../context/AppDataContext';
 
 interface Cours {
   id: number;
@@ -63,53 +63,18 @@ interface CourseDetailViewProps {
 }
 
 export default function CourseDetailView({ courseId, onClose }: CourseDetailViewProps) {
-  const [course, setCourse] = useState<Cours | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data } = useAppData();
+  const raw = data.courses.find(c => c.id === courseId) as any;
+  const course = raw ? { ...raw, option: raw.options || raw.option } : null;
   const [activeTab, setActiveTab] = useState<'info' | 'seances' | 'stats'>('info');
 
-  useEffect(() => {
-    loadCourseDetails();
-  }, [courseId]);
-
-  const loadCourseDetails = async () => {
-    try {
-      setLoading(true);
-      // Appel API pour récupérer les détails du cours
-      const courseData = await apiService.getCour(courseId);
-      setCourse(courseData as any);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des détails');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
-        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
-          <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-purple-200 border-t-purple-600"></div>
-            <span className="ml-3 text-gray-600">Chargement...</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !course) {
+  if (!course) {
     return (
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
-            <p className="text-red-600">{error || 'Cours non trouvé'}</p>
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Fermer
-            </button>
+            <p className="text-red-600">Cours non trouvé</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
           </div>
         </div>
       </div>

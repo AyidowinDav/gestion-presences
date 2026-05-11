@@ -1,65 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search, Plus, Edit, Trash2, Filter, BookOpen, Eye, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddCourseForm from '../components/forms/AddCourseForm';
 import CourseDetailView from '../components/CourseDetailView';
 import EditCourseForm from '../components/forms/EditCourseForm';
-
-interface Cours {
-  id: number;
-  code: string;
-  intitule: string;
-  niveau: string;
-  semestre: number;
-  enseignant?: {
-    id: number;
-    nom: string;
-    prenom: string;
-    grade: string;
-  };
-  filiere?: {
-    id: number;
-    nom: string;
-    code: string;
-  };
-  option?: {
-    id: number;
-    nom: string;
-    code: string;
-  };
-}
-
-interface Filiere {
-  id: number;
-  nom: string;
-  code: string;
-}
-
-interface Option {
-  id: number;
-  nom: string;
-  code: string;
-  filiere: Filiere;
-}
-
-interface Enseignant {
-  id: number;
-  nom: string;
-  prenom: string;
-  grade: string;
-}
+import { useAppData } from '../context/AppDataContext';
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 const semestres = [1, 2, 3, 4, 5, 6];
 
 export default function CoursesPage() {
-  const [courses, setCourses] = useState<Cours[]>([]);
-  const [filieres, setFilieres] = useState<Filiere[]>([]);
-  const [options, setOptions] = useState<Option[]>([]);
-  const [enseignants, setEnseignants] = useState<Enseignant[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data, loading, error: contextError, refreshCourses } = useAppData();
+  const courses = data.courses;
+  const filieres = data.filieres;
+  const options = data.options;
+  const enseignants = data.teachers;
+  const [localError, setLocalError] = useState('');
+  const error = localError || contextError;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedOption, setSelectedOption] = useState('');
@@ -70,44 +28,16 @@ export default function CoursesPage() {
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      // Charger toutes les données en parallèle pour un chargement optimal
-      const [coursesData, filieresData, optionsData, enseignantsData] = await Promise.all([
-        apiService.getCours(),
-        apiService.getFilieres(),
-        apiService.getOptions(),
-        apiService.getEnseignants()
-      ]);
-
-      setCourses(coursesData || []);
-      setFilieres(filieresData || []);
-      setOptions(optionsData || []);
-      setEnseignants(enseignantsData || []);
-
-      setError('');
-    } catch (err: any) {
-      console.error('Erreur API:', err);
-      setError(err.message || 'Erreur lors du chargement des données. Vérifiez que le serveur backend est démarré sur http://127.0.0.1:8000');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadData = () => { setLocalError(''); refreshCourses(); };
 
   const filteredCourses = courses.filter(course => {
     const matchesSearch = course.intitule.toLowerCase().includes(searchTerm.toLowerCase()) ||
       course.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      course.enseignant?.nom.toLowerCase().includes(searchTerm.toLowerCase());
+      (course.enseignant?.nom || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFiliere = !selectedFiliere || course.filiere?.nom === selectedFiliere;
-    const matchesOption = !selectedOption || course.option?.nom === selectedOption;
+    const matchesOption = !selectedOption || course.options?.nom === selectedOption;
     const matchesNiveau = !selectedNiveau || course.niveau === selectedNiveau;
     const matchesSemestre = !selectedSemestre || course.semestre === parseInt(selectedSemestre);
-
     return matchesSearch && matchesFiliere && matchesOption && matchesNiveau && matchesSemestre;
   });
 
@@ -115,43 +45,31 @@ export default function CoursesPage() {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer ce cours ?')) {
       try {
         await apiService.deleteCours(id);
-        setCourses(courses.filter(course => course.id !== id));
+        await refreshCourses();
       } catch (err: any) {
-        setError(err.message || 'Erreur lors de la suppression');
+        setLocalError(err.message || 'Erreur lors de la suppression');
       }
     }
-  };
-
-  const handleAddCourse = () => {
-    setShowAddModal(true);
   };
 
   const handleAddCourseSubmit = async (data: any) => {
     try {
       await apiService.createCours(data);
-      await loadData(); // Recharger les données
+      await refreshCourses();
       setShowAddModal(false);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de l\'ajout du cours');
+      setLocalError(err.message || 'Erreur lors de l\'ajout du cours');
     }
-  };
-
-  const handleEditCourse = (id: number) => {
-    setEditingCourseId(id);
-  };
-
-  const handleViewCourse = (id: number) => {
-    setSelectedCourseId(id);
   };
 
   const handleEditCourseSubmit = async (data: any) => {
     try {
       await apiService.updateCours(editingCourseId!, data);
       setEditingCourseId(null);
-      await loadData(); // Recharger la liste
-      setError('');
+      setLocalError('');
+      await refreshCourses();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour du cours');
+      setLocalError(err.message || 'Erreur lors de la mise à jour du cours');
     }
   };
 
@@ -175,7 +93,7 @@ export default function CoursesPage() {
           <p className="text-gray-600 mt-1">Catalogue des cours proposés</p>
         </div>
         <button
-          onClick={handleAddCourse}
+          onClick={() => setShowAddModal(true)}
           className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
         >
           <Plus className="w-5 h-5 mr-2" />
@@ -386,13 +304,13 @@ export default function CoursesPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex items-center space-x-2">
                       <button
-                        onClick={() => handleViewCourse(course.id)}
+                        onClick={() => setSelectedCourseId(course.id)}
                         className="text-blue-600 hover:text-blue-900"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleEditCourse(course.id)}
+                        onClick={() => setEditingCourseId(course.id)}
                         className="text-yellow-600 hover:text-yellow-900"
                       >
                         <Edit className="w-4 h-4" />
@@ -456,6 +374,7 @@ export default function CoursesPage() {
         >
           <EditCourseForm
             courseId={editingCourseId}
+            initialCourse={courses.find(c => c.id === editingCourseId)}
             filieres={filieres}
             options={options}
             teachers={enseignants}

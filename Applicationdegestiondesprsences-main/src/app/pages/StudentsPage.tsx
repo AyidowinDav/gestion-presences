@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search, Plus, Edit, Trash2, Filter, Eye, AlertCircle, Users } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddStudentForm from '../components/forms/AddStudentForm';
 import StudentDetailView from '../components/StudentDetailView';
 import EditStudentForm from '../components/forms/EditStudentForm';
+import { useAppData } from '../context/AppDataContext';
 
 interface Etudiant {
   id: number;
@@ -45,49 +46,25 @@ interface Option {
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 
 export default function StudentsPage() {
-  const [students, setStudents] = useState<Etudiant[]>([]);
-  const [filieres, setFilieres] = useState<Filiere[]>([]);
-  const [options, setOptions] = useState<Option[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data, loading, error: contextError, refreshStudents, refreshFilieres } = useAppData();
+  const students = data.students;
+  const filieres = data.filieres;
+  const options = data.options;
+  const [localError, setLocalError] = useState('');
+  const error = localError || contextError;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedOption, setSelectedOption] = useState('');
-
-  // Réinitialiser l'option sélectionnée quand la filière change
-  useEffect(() => {
-    setSelectedOption('');
-  }, [selectedFiliere]);
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [editingStudentId, setEditingStudentId] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
   const loadData = async () => {
-    try {
-      setLoading(true);
-      // Charger toutes les données en parallèle
-      const [studentsData, filieresData, optionsData] = await Promise.all([
-        apiService.getEtudiants(),
-        apiService.getFilieres(),
-        apiService.getOptions()
-      ]);
-
-      setStudents(studentsData);
-      setFilieres(filieresData);
-      setOptions(optionsData);
-
-      setError('');
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des données');
-    } finally {
-      setLoading(false);
-    }
+    setLocalError('');
+    await refreshStudents();
+    await refreshFilieres();
   };
 
   const filteredStudents = students.filter((student: Etudiant) => {
@@ -105,9 +82,9 @@ export default function StudentsPage() {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cet étudiant ?')) {
       try {
         await apiService.deleteEtudiant(id);
-        setStudents(students.filter(student => student.id !== id));
+        await refreshStudents();
       } catch (err: any) {
-        setError(err.message || 'Erreur lors de la suppression');
+        setLocalError(err.message || 'Erreur lors de la suppression');
       }
     }
   };
@@ -116,13 +93,13 @@ export default function StudentsPage() {
     setShowAddModal(true);
   };
 
-  const handleAddStudentSubmit = async (data: any) => {
+  const handleAddStudentSubmit = async (formData: any) => {
     try {
-      await apiService.createEtudiant(data);
+      await apiService.createEtudiant(formData);
       setShowAddModal(false);
-      loadData(); // Recharger la liste
+      await refreshStudents();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de l\'ajout de l\'étudiant');
+      setLocalError(err.message || 'Erreur lors de l\'ajout de l\'étudiant');
     }
   };
 
@@ -134,14 +111,14 @@ export default function StudentsPage() {
     setSelectedStudentId(id);
   };
 
-  const handleEditStudentSubmit = async (data: any) => {
+  const handleEditStudentSubmit = async (formData: any) => {
     try {
-      await apiService.updateEtudiant(editingStudentId!, data);
+      await apiService.updateEtudiant(editingStudentId!, formData);
       setEditingStudentId(null);
-      await loadData(); // Recharger la liste
-      setError('');
+      setLocalError('');
+      await refreshStudents();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour de l\'étudiant');
+      setLocalError(err.message || 'Erreur lors de la mise à jour de l\'étudiant');
     }
   };
 
@@ -419,6 +396,7 @@ export default function StudentsPage() {
         >
           <EditStudentForm
             studentId={editingStudentId}
+            initialStudent={students.find(s => s.id === editingStudentId)}
             filieres={filieres}
             options={options}
             onSubmit={handleEditStudentSubmit}

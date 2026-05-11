@@ -15,6 +15,7 @@ import {
   X,
   FolderTree
 } from 'lucide-react';
+import { AppDataProvider } from '../context/AppDataContext';
 
 const navItems = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -175,7 +176,9 @@ export default function DashboardLayout() {
 
         {/* Page Content */}
         <main className="p-6 lg:p-8">
-          <Outlet />
+          <AppDataProvider>
+            <Outlet />
+          </AppDataProvider>
         </main>
       </div>
     </div>

@@ -1,115 +1,56 @@
-import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, ChevronDown, ChevronRight, AlertCircle, Users, BookOpen, FolderTree } from 'lucide-react';
+import { useState } from 'react';
+import { Plus, Edit, Trash2, ChevronRight, AlertCircle, FolderTree } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddFiliereOptionForm from '../components/forms/AddFiliereOptionForm';
 import EditFiliereForm from '../components/forms/EditFiliereForm';
 import AddOptionForm from '../components/forms/AddOptionForm';
-
-interface Filiere {
-  id: number;
-  nom: string;
-  code: string;
-}
-
-interface Option {
-  id: number;
-  nom: string;
-  code: string;
-  filiere_id: number;
-}
+import { useAppData } from '../context/AppDataContext';
 
 export default function MajeursPage() {
-  const [filieres, setFilieres] = useState<Filiere[]>([]);
-  const [options, setOptions] = useState<Option[]>([]);
+  const { data, loading, error: contextError, refreshFilieres } = useAppData();
+  const filieres = data.filieres;
+  const options = data.options;
+  const [localError, setLocalError] = useState('');
+  const error = localError || contextError;
   const [expandedFiliere, setExpandedFiliere] = useState<number | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingFiliereId, setEditingFiliereId] = useState<number | null>(null);
   const [addingOptionFiliereId, setAddingOptionFiliereId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-
-      const [filieresData, optionsData] = await Promise.all([
-        apiService.getFilieres(),
-        apiService.getOptions()
-      ]);
-
-      setFilieres(filieresData);
-      setOptions(optionsData);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des données');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const toggleFiliere = (id: number) => {
     setExpandedFiliere(expandedFiliere === id ? null : id);
   };
 
-  const handleAddFiliere = () => {
-    setShowAddModal(true);
-  };
-
-  const handleAddFiliereSubmit = async (data: { filiere: Filiere; options: Option[] }) => {
+  const handleAddFiliereSubmit = async (data: any) => {
     try {
-      setLoading(true);
-
-      // Créer la filière d'abord
       const newFiliere = await apiService.createFiliere(data.filiere);
-
-      // Créer les options si elles existent
-      if (data.options.length > 0) {
-        const optionsWithFiliereId = data.options.map(option => ({
-          ...option,
-          filiere_id: newFiliere.id
-        }));
-
+      if (data.options?.length > 0) {
         await Promise.all(
-          optionsWithFiliereId.map(option => apiService.createOption(option))
+          data.options.map((option: any) => apiService.createOption({ ...option, filiere_id: newFiliere.id }))
         );
       }
-
-      // Recharger les données
-      await loadData();
+      await refreshFilieres();
       setShowAddModal(false);
-      setError('');
+      setLocalError('');
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de l\'ajout de la filière et/ou des options');
-    } finally {
-      setLoading(false);
+      setLocalError(err.message || 'Erreur lors de l\'ajout de la filière et/ou des options');
     }
   };
 
   const handleDelete = async (id: number) => {
     const optionsToDelete = getOptionsByFiliere(id);
-
-    // Avec la nouvelle règle métier, on ne peut pas supprimer une filière avec des options
     if (optionsToDelete.length > 0) {
-      setError(`Impossible de supprimer cette filière car elle contient ${optionsToDelete.length} option${optionsToDelete.length > 1 ? 's' : ''}. Veuillez d'abord supprimer toutes les options de cette filière.`);
+      setLocalError(`Impossible de supprimer cette filière car elle contient ${optionsToDelete.length} option${optionsToDelete.length > 1 ? 's' : ''}. Veuillez d'abord supprimer toutes les options de cette filière.`);
       return;
     }
-
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette filière ?')) {
       try {
         await apiService.deleteFiliere(id);
-        setFilieres(filieres.filter(filiere => filiere.id !== id));
-        setError('');
+        setLocalError('');
+        await refreshFilieres();
       } catch (err: any) {
-        // Gérer les erreurs spécifiques de l'API
-        if (err.response?.data?.error) {
-          setError(err.response.data.message || err.response.data.error);
-        } else {
-          setError(err.message || 'Erreur lors de la suppression');
-        }
+        setLocalError(err.response?.data?.message || err.message || 'Erreur lors de la suppression');
       }
     }
   };
@@ -120,11 +61,17 @@ export default function MajeursPage() {
 
   const handleEditFiliereSubmit = async (data: any) => {
     try {
-      await apiService.updateFiliere(editingFiliereId!, data);
+      await apiService.updateFiliere(editingFiliereId!, data.filiere);
+      await Promise.all([
+        ...data.optionsToAdd.map((option: any) =>
+          apiService.createOption({ ...option, filiere_id: editingFiliereId! })
+        ),
+        ...data.optionsToDelete.map((id: number) => apiService.deleteOption(id)),
+      ]);
       setEditingFiliereId(null);
-      await loadData();
+      await refreshFilieres();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la modification');
+      setLocalError(err.message || 'Erreur lors de la modification');
     }
   };
 
@@ -136,10 +83,10 @@ export default function MajeursPage() {
     try {
       await apiService.createOption(data);
       setAddingOptionFiliereId(null);
-      await loadData();
-      setError('');
+      setLocalError('');
+      await refreshFilieres();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la création de l\'option');
+      setLocalError(err.message || 'Erreur lors de la création de l\'option');
     }
   };
 
@@ -147,9 +94,9 @@ export default function MajeursPage() {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette option ?')) {
       try {
         await apiService.deleteOption(id);
-        await loadData();
+        await refreshFilieres();
       } catch (err: any) {
-        setError(err.message || 'Erreur lors de la suppression de l\'option');
+        setLocalError(err.message || 'Erreur lors de la suppression de l\'option');
       }
     }
   };
@@ -169,7 +116,7 @@ export default function MajeursPage() {
             <p className="text-gray-600 mt-1">Organisez les filières et leurs options</p>
           </div>
           <button
-            onClick={handleAddFiliere}
+            onClick={() => setShowAddModal(true)}
             className="flex items-center px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
           >
             <Plus className="w-5 h-5 mr-2" />
@@ -193,7 +140,9 @@ export default function MajeursPage() {
 
         {/* Liste des filières */}
         <div className="space-y-4">
-          {filieres.length === 0 ? (
+          {loading ? (
+            <div className="text-center py-12 text-gray-400">Chargement en cours...</div>
+          ) : filieres.length === 0 ? (
             <div className="text-center py-12">
               <FolderTree className="mx-auto h-12 w-12 text-gray-400" />
               <h3 className="mt-2 text-sm font-medium text-gray-900">Aucune filière trouvée</h3>
@@ -345,6 +294,8 @@ export default function MajeursPage() {
         >
           <EditFiliereForm
             filiereId={editingFiliereId!}
+            initialFiliere={filieres.find(f => f.id === editingFiliereId) || { nom: '', code: '' }}
+            initialOptions={getOptionsByFiliere(editingFiliereId!)}
             onSubmit={handleEditFiliereSubmit}
             onCancel={() => setEditingFiliereId(null)}
           />

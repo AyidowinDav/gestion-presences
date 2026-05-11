@@ -152,13 +152,17 @@ class CoursController extends AbstractController
     #[Route('/{id}', name: 'api_cours_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(int $id): JsonResponse
     {
-        $cours = $this->entityManager->getRepository(Cours::class)->find($id);
+        try {
+            $cours = $this->entityManager->getRepository(Cours::class)->find($id);
 
-        if (!$cours) {
-            return new JsonResponse(['error' => 'Cours non trouvé'], 404);
+            if (!$cours) {
+                return new JsonResponse(['error' => 'Cours non trouvé'], 404);
+            }
+
+            return new JsonResponse($this->formatCours($cours));
+        } catch (\Exception $e) {
+            return new JsonResponse(['error' => 'Erreur lors de la récupération du cours', 'message' => $e->getMessage()], 500);
         }
-
-        return new JsonResponse($this->formatCours($cours));
     }
 
     #[Route('/{id}', name: 'api_cours_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

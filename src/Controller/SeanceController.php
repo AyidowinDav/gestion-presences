@@ -119,13 +119,17 @@ class SeanceController extends AbstractController
     #[Route('/{id}', name: 'api_seances_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(int $id): JsonResponse
     {
-        $seance = $this->entityManager->getRepository(Seance::class)->find($id);
+        try {
+            $seance = $this->entityManager->getRepository(Seance::class)->find($id);
 
-        if (!$seance) {
-            return new JsonResponse(['error' => 'Séance non trouvée'], 404);
+            if (!$seance) {
+                return new JsonResponse(['error' => 'Séance non trouvée'], 404);
+            }
+
+            return new JsonResponse($this->formatSeance($seance));
+        } catch (\Exception $e) {
+            return new JsonResponse(['error' => 'Erreur lors de la récupération de la séance', 'message' => $e->getMessage()], 500);
         }
-
-        return new JsonResponse($this->formatSeance($seance));
     }
 
     #[Route('/{id}', name: 'api_seances_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -193,12 +197,12 @@ class SeanceController extends AbstractController
     {
         return [
             'id' => $seance->getId(),
-            'date' => $seance->getDate()->format('Y-m-d'),
-            'heureDebut' => $seance->getHeureDebut()->format('H:i'),
-            'heureFin' => $seance->getHeureFin()->format('H:i'),
+            'date' => $seance->getDate() ? $seance->getDate()->format('Y-m-d') : null,
+            'heureDebut' => $seance->getHeureDebut() ? $seance->getHeureDebut()->format('H:i') : null,
+            'heureFin' => $seance->getHeureFin() ? $seance->getHeureFin()->format('H:i') : null,
             'type' => $seance->getType(),
             'statut' => $seance->getStatut(),
-            'cours' => [
+'cours' => [
                 'id' => $seance->getCours()->getId(),
                 'code' => $seance->getCours()->getCode(),
                 'intitule' => $seance->getCours()->getIntitule(),
@@ -215,7 +219,9 @@ class SeanceController extends AbstractController
                 ] : null,
                 'options' => $seance->getCours()->getOptions() ? [
                     'id' => $seance->getCours()->getOptions()->getId(),
-                    'nom' => $seance->getCours()->getOptions()->getNom()
+                    'nom' => $seance->getCours()->getOptions()->getNom(),
+                    'code' => $seance->getCours()->getOptions()->getCode(),
+                    'filiere_id' => $seance->getCours()->getOptions()->getFiliere() ? $seance->getCours()->getOptions()->getFiliere()->getId() : null,
                 ] : null
             ],
             'salle' => [

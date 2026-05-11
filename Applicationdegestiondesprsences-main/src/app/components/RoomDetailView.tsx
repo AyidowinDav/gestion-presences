@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { X, DoorOpen, Users, Calendar, Clock, MapPin, CreditCard, QrCode, Monitor, Activity, TrendingUp } from 'lucide-react';
-import apiService from '../services/api';
+import { useAppData } from '../context/AppDataContext';
 
 interface Salle {
   id: number;
@@ -49,52 +49,17 @@ interface RoomDetailViewProps {
 }
 
 export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps) {
-  const [room, setRoom] = useState<Salle | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data } = useAppData();
+  const room = data.rooms.find(r => r.id === roomId) as any;
   const [activeTab, setActiveTab] = useState<'info' | 'seances' | 'stats'>('info');
 
-  useEffect(() => {
-    loadRoomDetails();
-  }, [roomId]);
-
-  const loadRoomDetails = async () => {
-    try {
-      setLoading(true);
-      const roomData = await apiService.getSalle(roomId);
-      setRoom(roomData as any);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des détails');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
-        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
-          <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-200 border-t-blue-600"></div>
-            <span className="ml-3 text-gray-600">Chargement...</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !room) {
+  if (!room) {
     return (
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
-            <p className="text-red-600">{error || 'Salle non trouvée'}</p>
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Fermer
-            </button>
+            <p className="text-red-600">Salle non trouvée</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
           </div>
         </div>
       </div>

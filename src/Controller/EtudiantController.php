@@ -151,13 +151,17 @@ class EtudiantController extends AbstractController
     #[Route('/{id}', name: 'api_etudiants_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(int $id): JsonResponse
     {
-        $etudiant = $this->entityManager->getRepository(Etudiant::class)->find($id);
+        try {
+            $etudiant = $this->entityManager->getRepository(Etudiant::class)->find($id);
 
-        if (!$etudiant) {
-            return new JsonResponse(['error' => 'Étudiant non trouvé'], 404);
+            if (!$etudiant) {
+                return new JsonResponse(['error' => 'Étudiant non trouvé'], 404);
+            }
+
+            return new JsonResponse($this->formatEtudiant($etudiant));
+        } catch (\Exception $e) {
+            return new JsonResponse(['error' => 'Erreur lors de la récupération de l\'étudiant', 'message' => $e->getMessage()], 500);
         }
-
-        return new JsonResponse($this->formatEtudiant($etudiant));
     }
 
     #[Route('/{id}', name: 'api_etudiants_update', methods: ['PUT'], requirements: ['id' => '\d+'])]

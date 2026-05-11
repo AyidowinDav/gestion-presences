@@ -1,69 +1,32 @@
 import { useState, useEffect } from 'react';
-import { Radio, CheckCircle, XCircle, Clock, User } from 'lucide-react';
-import apiService from '../services/api';
+import { Radio, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { rfidService } from '../services/rfidService';
+import { useAppData } from '../context/AppDataContext';
 
-interface Salle {
-  id: number;
-  nom: string;
-  code: string;
-}
-
-interface Etudiant {
-  id: number;
-  nom: string;
-  prenom: string;
-  matricule: string;
-  uidRfid?: string;
-  filiere?: string;
-  niveau?: string;
-  statut: string;
-  email?: string;
-  telephone?: string;
-  type?: string;
-}
 
 export default function RFIDSimulatorPage() {
-  const [salles, setSalles] = useState<Salle[]>([]);
-  const [etudiants, setEtudiants] = useState<Etudiant[]>([]);
+  const { data, loading, error } = useAppData();
+  const salles = data.rooms;
+
   const [uid, setUid] = useState('');
   const [selectedSalle, setSelectedSalle] = useState('');
   const [actionType, setActionType] = useState<'entree' | 'sortie'>('entree');
   const [result, setResult] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
+  // Initialiser rfidService quand les données du contexte arrivent
   useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [sallesData, etudiantsData, enseignantsData] = await Promise.all([
-        apiService.getSalles(),
-        apiService.getEtudiants(),
-        apiService.getEnseignants()
-      ]);
-
-      // Combiner étudiants et enseignants avec leur type
-      const combinedUsers = [
-        ...etudiantsData.map((e: any) => ({ ...e, type: 'Étudiant' })),
-        ...enseignantsData.map((e: any) => ({ ...e, type: 'Enseignant' }))
-      ];
-
-      setSalles(sallesData);
-      setEtudiants(combinedUsers);
+    if (data.students.length > 0 || data.teachers.length > 0) {
       rfidService.initializeUsers(
-        etudiantsData.map((e: any) => ({ ...e, type: 'Étudiant' })),
-        enseignantsData.map((e: any) => ({ ...e, type: 'Enseignant' }))
+        data.students.map(e => ({ ...e, type: 'Étudiant' })),
+        data.teachers.map(e => ({ ...e, type: 'Enseignant' }))
       );
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des données');
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [data.students, data.teachers]);
+
+  const etudiants = [
+    ...data.students.map(e => ({ ...e, type: 'Étudiant' })),
+    ...data.teachers.map(e => ({ ...e, type: 'Enseignant' })),
+  ];
 
   const handleSimulate = () => {
     if (!uid || !selectedSalle) {

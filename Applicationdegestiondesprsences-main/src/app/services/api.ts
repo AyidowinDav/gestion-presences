@@ -36,6 +36,10 @@ export interface Enseignant {
   nom: string;
   prenom: string;
   grade: string;
+  email?: string;
+  telephone?: string;
+  specialite?: string;
+  statut?: string;
   uidRfid?: string;
   qrCodeData?: string;
   cours?: { id: number; code: string; intitule: string }[];

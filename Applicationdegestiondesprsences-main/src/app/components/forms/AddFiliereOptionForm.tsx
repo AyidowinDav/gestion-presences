@@ -96,6 +96,11 @@ export default function AddFiliereOptionForm({ onSubmit, onCancel, initialData }
       newErrors.filiere_code = 'Le code de la filière est requis';
     }
 
+    // Au moins une option obligatoire
+    if (formData.options.length === 0) {
+      newErrors.options = 'Vous devez ajouter au moins une option pour cette filière';
+    }
+
     // Validation options
     formData.options.forEach((option, index) => {
       if (!option.nom.trim()) {
@@ -205,6 +210,12 @@ export default function AddFiliereOptionForm({ onSubmit, onCancel, initialData }
           <div className="text-center py-8 text-gray-500">
             <p>Aucune option ajoutée</p>
             <p className="text-sm mt-1">Cliquez sur "Ajouter une option" pour commencer</p>
+            {errors.options && (
+              <div className="flex items-center justify-center mt-3 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />
+                {errors.options}
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-4">

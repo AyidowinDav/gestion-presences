@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AlertCircle, BookOpen, User, Award } from 'lucide-react';
-import apiService from '../../services/api';
 
 interface Cours {
   id: number;
@@ -38,7 +37,8 @@ interface Option {
   id: number;
   nom: string;
   code: string;
-  filiere: Filiere;
+  filiere?: Filiere;
+  filiere_id?: number;
 }
 
 interface Enseignant {
@@ -50,6 +50,7 @@ interface Enseignant {
 
 interface EditCourseFormProps {
   courseId: number;
+  initialCourse?: any;
   filieres: Filiere[];
   options: Option[];
   teachers: Enseignant[];
@@ -60,43 +61,25 @@ interface EditCourseFormProps {
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 const semestres = [1, 2, 3, 4, 5, 6];
 
-export default function EditCourseForm({ courseId, filieres, options, teachers, onSubmit, onCancel }: EditCourseFormProps) {
-  const [formData, setFormData] = useState<Partial<Cours>>({
-    code: '',
-    intitule: '',
-    niveau: '',
-    semestre: 1,
-    credits: 0,
-    nbHeures: 0,
-    enseignant: undefined,
-    filiere: undefined,
-    option: undefined
+export default function EditCourseForm({ initialCourse, filieres, options, teachers, onSubmit, onCancel }: EditCourseFormProps) {
+  const [formData, setFormData] = useState<Partial<Cours>>(() => {
+    if (initialCourse) {
+      return {
+        code: initialCourse.code || '',
+        intitule: initialCourse.intitule || '',
+        niveau: initialCourse.niveau || '',
+        semestre: initialCourse.semestre || 1,
+        credits: initialCourse.credits || 0,
+        nbHeures: initialCourse.nbHeures || 0,
+        enseignant: initialCourse.enseignant,
+        filiere: initialCourse.filiere,
+        option: initialCourse.options || initialCourse.option,
+      };
+    }
+    return { code: '', intitule: '', niveau: '', semestre: 1, credits: 0, nbHeures: 0 };
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    loadCourseData();
-  }, [courseId]);
-
-  const loadCourseData = async () => {
-    try {
-      const cours = await apiService.getCour(courseId);
-      setFormData({
-        code: cours.code,
-        intitule: cours.intitule,
-        niveau: cours.niveau,
-        semestre: cours.semestre,
-        credits: cours.credits,
-        nbHeures: cours.nbHeures,
-        enseignant: cours.enseignant as any,
-        filiere: cours.filiere as any,
-        option: (cours as any).options || undefined,
-      });
-    } catch (err: any) {
-      setErrors({ general: 'Erreur lors du chargement des données du cours' });
-    }
-  };
 
   const handleChange = (field: keyof Cours, value: string | number | any) => {
     setFormData(prev => ({
@@ -177,7 +160,10 @@ export default function EditCourseForm({ courseId, filieres, options, teachers, 
   };
 
   const filteredOptions = formData.filiere?.id
-    ? options.filter(option => option.filiere.id === formData.filiere.id)
+    ? options.filter(option =>
+        option.filiere?.id === formData.filiere!.id ||
+        option.filiere_id === formData.filiere!.id
+      )
     : [];
 
   return (

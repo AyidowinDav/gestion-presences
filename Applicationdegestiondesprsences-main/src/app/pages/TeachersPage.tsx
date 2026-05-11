@@ -1,92 +1,49 @@
-import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Users, BookOpen, AlertCircle, Search, Filter } from 'lucide-react';
-import apiService from '../services/api';
+import { useState, useMemo } from 'react';
+import { Plus, Edit, Trash2, Users, BookOpen, AlertCircle, Search, Filter, Eye } from 'lucide-react';
+import apiService, { Enseignant } from '../services/api';
 import Modal from '../components/Modal';
 import AddTeacherForm from '../components/forms/AddTeacherForm';
 import EditTeacherForm from '../components/forms/EditTeacherForm';
+import TeacherDetailView from '../components/TeacherDetailView';
+import { useAppData } from '../context/AppDataContext';
 
-interface Enseignant {
-  id: number;
-  nom: string;
-  prenom: string;
-  email: string;
-  telephone: string;
-  grade: string;
-  statut: string;
-  uidRfid?: string;
-  qrCodeData?: string;
-  cours?: Array<{
-    id: number;
-    intitule: string;
-    code: string;
-  }>;
-}
-
-interface TeacherFormData {
-  nom: string;
-  prenom: string;
-  email: string;
-  telephone: string;
-  grade: string;
-  specialite?: string;
-  statut: string;
-}
 
 export default function TeachersPage() {
-  const [teachers, setTeachers] = useState<Enseignant[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data, loading, error: contextError, refreshTeachers } = useAppData();
+  const [localError, setLocalError] = useState('');
+  const error = localError || contextError;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingTeacherId, setEditingTeacherId] = useState<number | null>(null);
+  const [selectedTeacherId, setSelectedTeacherId] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // Associer les cours aux enseignants depuis les données du contexte
+  const teachers: Enseignant[] = useMemo(() => {
+    const courseMap = new Map<number, Array<{ id: number; intitule: string; code: string }>>();
+    data.courses.forEach(course => {
+      if (course.enseignant?.id) {
+        const teacherId = course.enseignant.id;
+        if (!courseMap.has(teacherId)) courseMap.set(teacherId, []);
+        courseMap.get(teacherId)!.push({ id: course.id, intitule: course.intitule, code: course.code });
+      }
+    });
+    return data.teachers.map(teacher => ({
+      ...teacher,
+      cours: courseMap.get(teacher.id) || teacher.cours || [],
+    }));
+  }, [data.teachers, data.courses]);
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [teachersData, coursesData] = await Promise.all([
-        apiService.getEnseignants(),
-        apiService.getCours()
-      ]);
+  const allGrades = useMemo(
+    () => Array.from(new Set(teachers.map(t => t.grade).filter(Boolean))).sort(),
+    [teachers]
+  );
 
-      // Associer les cours aux enseignants
-      const courseMap = new Map<number, Array<{ id: number; intitule: string; code: string; enseignant?: { id: number } }>>();
-      coursesData.forEach((course: { id: number; intitule: string; code: string; enseignant?: { id: number } }) => {
-        if (course.enseignant?.id) {
-          const teacherId = course.enseignant.id;
-          if (!courseMap.has(teacherId)) {
-            courseMap.set(teacherId, []);
-          }
-          courseMap.get(teacherId)?.push(course);
-        }
-      });
-
-      const teachersWithCourses = teachersData.map((teacher: Enseignant) => ({
-        ...teacher,
-        cours: courseMap.get(teacher.id) || []
-      }));
-
-      setTeachers(teachersWithCourses);
-      setError('');
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des données');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const allGrades = Array.from(new Set(teachers.map((teacher: Enseignant) => teacher.grade).filter(Boolean))).sort();
-
-  const filteredTeachers = teachers.filter((teacher: Enseignant) => {
+  const filteredTeachers = teachers.filter(teacher => {
     const matchesSearch = teacher.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
       teacher.prenom.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesGrade = !selectedGrade || teacher.grade === selectedGrade;
-
     return matchesSearch && matchesGrade;
   });
 
@@ -94,39 +51,31 @@ export default function TeachersPage() {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cet enseignant ?')) {
       try {
         await apiService.deleteEnseignant(id);
-        setTeachers(teachers.filter((teacher: Enseignant) => teacher.id !== id));
+        await refreshTeachers();
       } catch (err: any) {
-        setError(err.message || 'Erreur lors de la suppression');
+        setLocalError(err.message || 'Erreur lors de la suppression');
       }
     }
   };
 
-  const handleAddTeacher = () => {
-    setShowAddModal(true);
-  };
-
-  const handleAddTeacherSubmit = async (data: TeacherFormData) => {
+  const handleAddTeacherSubmit = async (formData: any) => {
     try {
-      await apiService.createEnseignant(data);
+      await apiService.createEnseignant(formData);
       setShowAddModal(false);
-      loadData();
+      await refreshTeachers();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de l\'ajout de l\'enseignant');
+      setLocalError(err.message || 'Erreur lors de l\'ajout de l\'enseignant');
     }
   };
 
-  const handleEditTeacher = (id: number) => {
-    setEditingTeacherId(id);
-  };
-
-  const handleEditTeacherSubmit = async (data: Partial<TeacherFormData>) => {
+  const handleEditTeacherSubmit = async (formData: any) => {
     try {
-      await apiService.updateEnseignant(editingTeacherId!, data);
+      await apiService.updateEnseignant(editingTeacherId!, formData);
       setEditingTeacherId(null);
-      await loadData();
-      setError('');
+      setLocalError('');
+      await refreshTeachers();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour de l\'enseignant');
+      setLocalError(err.message || 'Erreur lors de la mise à jour de l\'enseignant');
     }
   };
 
@@ -139,7 +88,7 @@ export default function TeachersPage() {
           <p className="text-gray-600 mt-1">Liste du corps enseignant</p>
         </div>
         <button
-          onClick={handleAddTeacher}
+          onClick={() => setShowAddModal(true)}
           className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
         >
           <Plus className="w-5 h-5 mr-2" />
@@ -169,7 +118,7 @@ export default function TeachersPage() {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Cours assignés</p>
               <p className="text-2xl font-bold text-gray-900">
-                {teachers.reduce((acc: number, teacher: Enseignant) => acc + (teacher.cours?.length || 0), 0)}
+                {teachers.reduce((acc, teacher) => acc + (teacher.cours?.length || 0), 0)}
               </p>
             </div>
           </div>
@@ -192,9 +141,7 @@ export default function TeachersPage() {
         {showFilters && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Grade
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Grade</label>
               <select
                 value={selectedGrade}
                 onChange={(e) => setSelectedGrade(e.target.value)}
@@ -230,24 +177,12 @@ export default function TeachersPage() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Nom
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Email
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Téléphone
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Grade
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Cours
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Téléphone</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grade</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cours</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
@@ -256,26 +191,23 @@ export default function TeachersPage() {
               ) : filteredTeachers.map((teacher: Enseignant) => (
                 <tr key={teacher.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">
-                      {teacher.prenom} {teacher.nom}
-                    </div>
+                    <div className="text-sm font-medium text-gray-900">{teacher.prenom} {teacher.nom}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {teacher.email}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {teacher.telephone}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {teacher.grade}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {teacher.cours?.length || 0}
-                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{teacher.email || '-'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{teacher.telephone || '-'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{teacher.grade}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{teacher.cours?.length || 0}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
                       <button
-                        onClick={() => handleEditTeacher(teacher.id)}
+                        onClick={() => setSelectedTeacherId(teacher.id)}
+                        className="text-blue-600 hover:text-blue-900"
+                        title="Visualiser"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setEditingTeacherId(teacher.id)}
                         className="text-green-600 hover:text-green-900"
                       >
                         <Edit className="w-4 h-4" />
@@ -330,6 +262,14 @@ export default function TeachersPage() {
             onCancel={() => setEditingTeacherId(null)}
           />
         </Modal>
+      )}
+
+      {/* Vue détaillée enseignant */}
+      {selectedTeacherId && (
+        <TeacherDetailView
+          teacherId={selectedTeacherId}
+          onClose={() => setSelectedTeacherId(null)}
+        />
       )}
 
       {/* Message d'erreur */}

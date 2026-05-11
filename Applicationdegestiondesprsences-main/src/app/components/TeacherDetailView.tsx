@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, CreditCard, QrCode, BookOpen, Users, Clock, Calendar } from 'lucide-react';
-import apiService from '../services/api';
+import { useAppData } from '../context/AppDataContext';
 
 interface Seance {
   id: number;
@@ -60,39 +60,37 @@ const tabs = [
 ];
 
 export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailViewProps) {
+  const { data } = useAppData();
   const [activeTab, setActiveTab] = useState<'info' | 'courses' | 'seances'>('info');
-  const [teacher, setTeacher] = useState<Enseignant | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const loadTeacherDetails = async () => {
-      try {
-        setLoading(true);
-        // Appel API pour récupérer les détails de l'enseignant
-        const teacherData = await apiService.getEnseignant(teacherId);
-        setTeacher(teacherData as any);
-      } catch (err: any) {
-        console.error('Erreur lors du chargement des détails:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadTeacherDetails();
-  }, [teacherId]);
-
-  if (loading) {
-    return (
-      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
-        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-hidden">
-          <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-200 border-t-blue-600"></div>
-            <span className="ml-3 text-gray-600">Chargement...</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const rawTeacher = data.teachers.find(t => t.id === teacherId) as any;
+  const teacherCourses = data.courses
+    .filter(c => (c as any).enseignant?.id === teacherId)
+    .map(c => ({
+      id: (c as any).id,
+      intitule: (c as any).intitule,
+      code: (c as any).code,
+      niveau: (c as any).niveau,
+      semestre: String((c as any).semestre),
+      volumeHoraire: (c as any).nbHeures,
+    }));
+  const teacherSeances = data.sessions
+    .filter(s => (s as any).cours?.enseignant?.id === teacherId)
+    .map(s => ({
+      id: (s as any).id,
+      date: (s as any).date,
+      heureDebut: (s as any).heureDebut,
+      heureFin: (s as any).heureFin,
+      cours: (s as any).cours,
+      salle: { ...(s as any).salle, code: (s as any).salle?.nom || '' },
+    }));
+  const teacher = rawTeacher ? {
+    ...rawTeacher,
+    uid_rfid: rawTeacher.uidRfid,
+    qr_code_data: rawTeacher.qrCodeData,
+    courses: teacherCourses,
+    seances: teacherSeances,
+  } : null;
 
   if (!teacher) {
     return (
@@ -100,12 +98,7 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-hidden">
           <div className="text-center">
             <p className="text-gray-600">Enseignant non trouvé</p>
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Fermer
-            </button>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
           </div>
         </div>
       </div>

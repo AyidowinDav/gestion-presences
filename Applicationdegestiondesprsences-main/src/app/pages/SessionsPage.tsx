@@ -1,102 +1,35 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search, Plus, Edit, Trash2, Filter, Calendar, Eye, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddSessionForm from '../components/forms/AddSessionForm';
 import SessionDetailView from '../components/SessionDetailView';
 import EditSessionForm from '../components/forms/EditSessionForm';
-
-interface Seance {
-  id: number;
-  cours: {
-    id: number;
-    code: string;
-    intitule: string;
-    niveau: string;
-    enseignant?: {
-      nom: string;
-      prenom: string;
-    };
-  };
-  salle: {
-    id: number;
-    nom: string;
-    capacite: number;
-  };
-  date: string;
-  heureDebut: string;
-  heureFin: string;
-  type: string;
-  description?: string;
-}
-
-interface Cours {
-  id: number;
-  code: string;
-  intitule: string;
-  niveau: string;
-  enseignant?: {
-    id: number;
-    nom: string;
-    prenom: string;
-    grade: string;
-  };
-}
-
-interface Salle {
-  id: number;
-  nom: string;
-  capacite: number;
-}
+import { useAppData } from '../context/AppDataContext';
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 
 export default function SessionsPage() {
-  const [sessions, setSessions] = useState<Seance[]>([]);
-  const [courses, setCourses] = useState<Cours[]>([]);
-  const [rooms, setRooms] = useState<Salle[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data, loading, error: contextError, refreshSessions } = useAppData();
+  const sessions = data.sessions;
+  const courses = data.courses;
+  const rooms = data.rooms;
+  const [localError, setLocalError] = useState('');
+  const error = localError || contextError;
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [editingSessionId, setEditingSessionId] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      // Charger toutes les données en parallèle pour un chargement optimal
-      const [sessionsData, coursesData, roomsData] = await Promise.all([
-        apiService.getSeances(),
-        apiService.getCours(),
-        apiService.getSalles()
-      ]);
-
-      setSessions(sessionsData);
-      setCourses(coursesData);
-      setRooms(roomsData);
-
-      setError('');
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des données');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadData = () => { setLocalError(''); refreshSessions(); };
 
   const filteredSessions = sessions.filter(session => {
     const matchesSearch = session.cours.intitule.toLowerCase().includes(searchTerm.toLowerCase()) ||
       session.cours.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
       session.salle.nom.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesNiveau = !selectedNiveau || session.cours.niveau === selectedNiveau;
-
     return matchesSearch && matchesNiveau;
   });
 
@@ -104,43 +37,31 @@ export default function SessionsPage() {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette séance ?')) {
       try {
         await apiService.deleteSeance(id);
-        setSessions(sessions.filter(session => session.id !== id));
+        await refreshSessions();
       } catch (err: any) {
-        setError(err.message || 'Erreur lors de la suppression');
+        setLocalError(err.message || 'Erreur lors de la suppression');
       }
     }
-  };
-
-  const handleAddSession = () => {
-    setShowAddModal(true);
   };
 
   const handleAddSessionSubmit = async (data: any) => {
     try {
       await apiService.createSeance(data);
-      await loadData(); // Recharger les données
+      await refreshSessions();
       setShowAddModal(false);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de l\'ajout de la séance');
+      setLocalError(err.message || 'Erreur lors de l\'ajout de la séance');
     }
-  };
-
-  const handleEditSession = (id: number) => {
-    setEditingSessionId(id);
-  };
-
-  const handleViewSession = (id: number) => {
-    setSelectedSessionId(id);
   };
 
   const handleEditSessionSubmit = async (data: any) => {
     try {
       await apiService.updateSeance(editingSessionId!, data);
       setEditingSessionId(null);
-      await loadData(); // Recharger la liste
-      setError('');
+      setLocalError('');
+      await refreshSessions();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour de la séance');
+      setLocalError(err.message || 'Erreur lors de la mise à jour de la séance');
     }
   };
 
@@ -164,7 +85,7 @@ export default function SessionsPage() {
           <p className="text-gray-600 mt-1">Planifiez et gérez les séances de cours</p>
         </div>
         <button
-          onClick={handleAddSession}
+          onClick={() => setShowAddModal(true)}
           className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
         >
           <Plus className="w-5 h-5 mr-2" />
@@ -306,13 +227,13 @@ export default function SessionsPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex items-center space-x-2">
                       <button
-                        onClick={() => handleViewSession(session.id)}
+                        onClick={() => setSelectedSessionId(session.id)}
                         className="text-blue-600 hover:text-blue-900"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleEditSession(session.id)}
+                        onClick={() => setEditingSessionId(session.id)}
                         className="text-yellow-600 hover:text-yellow-900"
                       >
                         <Edit className="w-4 h-4" />
@@ -375,6 +296,7 @@ export default function SessionsPage() {
         >
           <EditSessionForm
             sessionId={editingSessionId}
+            initialSession={sessions.find(s => s.id === editingSessionId)}
             courses={courses}
             rooms={rooms}
             onSubmit={handleEditSessionSubmit}

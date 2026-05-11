@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AlertCircle, Calendar } from 'lucide-react';
-import apiService from '../../services/api';
 
 interface Seance {
   id: number;
@@ -48,6 +47,7 @@ interface Salle {
 
 interface EditSessionFormProps {
   sessionId: number;
+  initialSession?: any;
   courses: Cours[];
   rooms: Salle[];
   onSubmit: (data: Partial<Seance>) => void;
@@ -64,37 +64,22 @@ const typesSeance = [
   { value: 'autre', label: 'Autre' }
 ];
 
-export default function EditSessionForm({ sessionId, courses, rooms, onSubmit, onCancel }: EditSessionFormProps) {
-  const [formData, setFormData] = useState<Partial<Seance>>({
-    cours: undefined,
-    salle: undefined,
-    date: '',
-    heureDebut: '',
-    heureFin: '',
-    type: 'cours'
+export default function EditSessionForm({ sessionId: _sessionId, initialSession, courses, rooms, onSubmit, onCancel }: EditSessionFormProps) {
+  const [formData, setFormData] = useState<Partial<Seance>>(() => {
+    if (initialSession) {
+      return {
+        cours: initialSession.cours,
+        salle: initialSession.salle,
+        date: initialSession.date || '',
+        heureDebut: initialSession.heureDebut || '',
+        heureFin: initialSession.heureFin || '',
+        type: initialSession.type || 'cours',
+      };
+    }
+    return { cours: undefined, salle: undefined, date: '', heureDebut: '', heureFin: '', type: 'cours' };
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    loadSessionData();
-  }, [sessionId]);
-
-  const loadSessionData = async () => {
-    try {
-      const seance = await apiService.getSeance(sessionId);
-      setFormData({
-        cours: seance.cours as any,
-        salle: seance.salle as any,
-        date: seance.date,
-        heureDebut: seance.heureDebut,
-        heureFin: seance.heureFin,
-        type: seance.type,
-      });
-    } catch (err: any) {
-      setErrors({ general: 'Erreur lors du chargement des données de la séance' });
-    }
-  };
 
   const handleChange = (field: keyof Seance, value: any) => {
     setFormData(prev => ({

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { X, Calendar, Clock, MapPin, Users, BookOpen, User, AlertCircle, CheckCircle, XCircle, TrendingUp, Activity, Target } from 'lucide-react';
-import apiService from '../services/api';
+import { useAppData } from '../context/AppDataContext';
 
 interface Seance {
   id: number;
@@ -78,52 +78,17 @@ interface SessionDetailViewProps {
 }
 
 export default function SessionDetailView({ sessionId, onClose }: SessionDetailViewProps) {
-  const [session, setSession] = useState<Seance | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data } = useAppData();
+  const session = data.sessions.find(s => s.id === sessionId) as any;
   const [activeTab, setActiveTab] = useState<'info' | 'presences' | 'stats' | 'details'>('info');
 
-  useEffect(() => {
-    loadSessionDetails();
-  }, [sessionId]);
-
-  const loadSessionDetails = async () => {
-    try {
-      setLoading(true);
-      const sessionData = await apiService.getSeance(sessionId);
-      setSession(sessionData as any);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des détails');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
-        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
-          <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-green-200 border-t-green-600"></div>
-            <span className="ml-3 text-gray-600">Chargement...</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !session) {
+  if (!session) {
     return (
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
-            <p className="text-red-600">{error || 'Séance non trouvée'}</p>
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Fermer
-            </button>
+            <p className="text-red-600">Séance non trouvée</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
           </div>
         </div>
       </div>

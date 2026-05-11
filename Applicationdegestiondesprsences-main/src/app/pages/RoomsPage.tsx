@@ -1,44 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search, Plus, Edit, Trash2, DoorOpen, Eye, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddRoomForm from '../components/forms/AddRoomForm';
 import RoomDetailView from '../components/RoomDetailView';
 import EditRoomForm from '../components/forms/EditRoomForm';
-
-interface Salle {
-  id: number;
-  nom: string;
-  capacite: number;
-  uidRfid?: string;
-  qrCodeData?: string;
-}
+import { useAppData } from '../context/AppDataContext';
 
 export default function RoomsPage() {
-  const [rooms, setRooms] = useState<Salle[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data, loading, error: contextError, refreshRooms } = useAppData();
+  const rooms = data.rooms;
+  const [localError, setLocalError] = useState('');
+  const error = localError || contextError;
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const [editingRoomId, setEditingRoomId] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const roomsData = await apiService.getSalles();
-      setRooms(roomsData);
-      setError('');
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des données');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadData = () => { setLocalError(''); refreshRooms(); };
 
   const filteredRooms = rooms.filter(room =>
     room.nom.toLowerCase().includes(searchTerm.toLowerCase())
@@ -51,43 +30,31 @@ export default function RoomsPage() {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette salle ?')) {
       try {
         await apiService.deleteSalle(id);
-        setRooms(rooms.filter(room => room.id !== id));
+        await refreshRooms();
       } catch (err: any) {
-        setError(err.message || 'Erreur lors de la suppression');
+        setLocalError(err.message || 'Erreur lors de la suppression');
       }
     }
-  };
-
-  const handleAddRoom = () => {
-    setShowAddModal(true);
   };
 
   const handleAddRoomSubmit = async (data: any) => {
     try {
       await apiService.createSalle(data);
-      await loadData(); // Recharger les données
+      await refreshRooms();
       setShowAddModal(false);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de l\'ajout de la salle');
+      setLocalError(err.message || 'Erreur lors de l\'ajout de la salle');
     }
-  };
-
-  const handleEditRoom = (id: number) => {
-    setEditingRoomId(id);
-  };
-
-  const handleViewRoom = (id: number) => {
-    setSelectedRoomId(id);
   };
 
   const handleEditRoomSubmit = async (data: any) => {
     try {
       await apiService.updateSalle(editingRoomId!, data);
       setEditingRoomId(null);
-      await loadData(); // Recharger la liste
-      setError('');
+      setLocalError('');
+      await refreshRooms();
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour de la salle');
+      setLocalError(err.message || 'Erreur lors de la mise à jour de la salle');
     }
   };
 
@@ -111,7 +78,7 @@ export default function RoomsPage() {
           <p className="text-gray-600 mt-1">Gérez les salles de cours et leurs capacités</p>
         </div>
         <button
-          onClick={handleAddRoom}
+          onClick={() => setShowAddModal(true)}
           className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
         >
           <Plus className="w-5 h-5 mr-2" />
@@ -201,13 +168,13 @@ export default function RoomsPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex items-center space-x-2">
                       <button
-                        onClick={() => handleViewRoom(room.id)}
+                        onClick={() => setSelectedRoomId(room.id)}
                         className="text-blue-600 hover:text-blue-900"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleEditRoom(room.id)}
+                        onClick={() => setEditingRoomId(room.id)}
                         className="text-yellow-600 hover:text-yellow-900"
                       >
                         <Edit className="w-4 h-4" />
@@ -268,6 +235,7 @@ export default function RoomsPage() {
         >
           <EditRoomForm
             roomId={editingRoomId}
+            initialRoom={rooms.find(r => r.id === editingRoomId)}
             onSubmit={handleEditRoomSubmit}
             onCancel={() => setEditingRoomId(null)}
           />
