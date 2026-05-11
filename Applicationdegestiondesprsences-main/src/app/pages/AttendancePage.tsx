@@ -24,24 +24,31 @@ interface Cours {
 
 interface Presence {
   id: number;
+  heureEntree: string;
+  heureSortie: string | null;
+  modeEntree: string;
+  modeSortie: string | null;
+  statut: string;
+  sortieAnticipee: boolean;
   etudiant: {
     id: number;
     nom: string;
     prenom: string;
     matricule: string;
+    niveau: string;
   };
-  cours: {
+  seance: {
     id: number;
-    intitule: string;
-    code: string;
+    date: string;
+    heureDebut: string;
+    heureFin: string;
+    cours: {
+      id: number;
+      intitule: string;
+      code: string;
+    };
+    salle?: { id: number; nom: string } | null;
   };
-  date: string;
-  heure: string;
-  statut: string;
-  heureEntree?: string;
-  heureSortie?: string;
-  modeEntree?: string;
-  modeSortie?: string;
 }
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
@@ -93,7 +100,7 @@ export default function AttendancePage() {
           filiere_id: parseInt(selectedFiliere),
           niveau: selectedNiveau
         });
-        setAttendance(attendanceData);
+        setAttendance(attendanceData as any);
         setShowTable(true);
         setError('');
       } catch (err: any) {
@@ -102,12 +109,20 @@ export default function AttendancePage() {
     }
   };
 
+  const statutMap: Record<string, string> = {
+    'Présent': 'present', 'Absent': 'absent', 'Retard': 'retard', 'Sortie anticipée': 'sortie',
+  };
+
   const filteredAttendance = attendance.filter((record) => {
     const matchesSearch =
       record.etudiant.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
       record.etudiant.prenom.toLowerCase().includes(searchTerm.toLowerCase()) ||
       record.etudiant.matricule.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatut = selectedStatut ? record.statut === selectedStatut : true;
+    let matchesStatut = true;
+    if (selectedStatut) {
+      if (selectedStatut === 'Sortie anticipée') matchesStatut = record.sortieAnticipee;
+      else matchesStatut = record.statut === (statutMap[selectedStatut] ?? selectedStatut);
+    }
     return matchesSearch && matchesStatut;
   });
 
@@ -115,16 +130,20 @@ export default function AttendancePage() {
 
   const getStatutColor = (statut: string) => {
     switch (statut) {
-      case 'Présent':
-        return 'bg-green-100 text-green-800';
-      case 'Retard':
-        return 'bg-orange-100 text-orange-800';
-      case 'Sortie anticipée':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'Absent':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
+      case 'present':  return 'bg-green-100 text-green-800';
+      case 'retard':   return 'bg-orange-100 text-orange-800';
+      case 'absent':   return 'bg-red-100 text-red-800';
+      default:         return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getStatutLabel = (statut: string, sortieAnticipee: boolean) => {
+    if (sortieAnticipee) return 'Sortie anticipée';
+    switch (statut) {
+      case 'present': return 'Présent';
+      case 'retard':  return 'En retard';
+      case 'absent':  return 'Absent';
+      default:        return statut;
     }
   };
 
@@ -285,7 +304,35 @@ export default function AttendancePage() {
               </button>
             </div>
           </div>
-
+          {/* Statistiques */}
+          {filteredAttendance.length > 0 && (
+            <div className="p-6 border-t border-gray-200 bg-gray-50">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="text-center">
+                  <p className="text-sm text-gray-600">Total</p>
+                  <p className="text-2xl font-bold text-gray-900">{filteredAttendance.length}</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-sm text-gray-600">Présents</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {filteredAttendance.filter((r) => r.statut === 'present').length}
+                  </p>
+                </div>
+                <div className="text-center">
+                  <p className="text-sm text-gray-600">Retards</p>
+                  <p className="text-2xl font-bold text-orange-600">
+                    {filteredAttendance.filter((r) => r.statut === 'retard').length}
+                  </p>
+                </div>
+                <div className="text-center">
+                  <p className="text-sm text-gray-600">Sorties anticipées</p>
+                  <p className="text-2xl font-bold text-yellow-600">
+                    {filteredAttendance.filter((r) => r.sortieAnticipee).length}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 border-b border-gray-200">
@@ -327,9 +374,9 @@ export default function AttendancePage() {
                         <div className="text-xs text-gray-500">{record.etudiant?.matricule}</div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{record.cours?.intitule}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">{record.seance?.cours?.intitule}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {new Date(record.date).toLocaleDateString('fr-FR')}
+                      {record.seance?.date ? new Date(record.seance.date).toLocaleDateString('fr-FR') : '—'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {record.heureEntree}
@@ -355,7 +402,7 @@ export default function AttendancePage() {
                           record.statut
                         )}`}
                       >
-                        {record.statut}
+                        {getStatutLabel(record.statut, record.sortieAnticipee)}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -378,35 +425,7 @@ export default function AttendancePage() {
             </div>
           )}
 
-          {/* Statistiques */}
-          {filteredAttendance.length > 0 && (
-            <div className="p-6 border-t border-gray-200 bg-gray-50">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="text-center">
-                  <p className="text-sm text-gray-600">Total</p>
-                  <p className="text-2xl font-bold text-gray-900">{filteredAttendance.length}</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-sm text-gray-600">Présents</p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {filteredAttendance.filter((r) => r.statut === 'Présent').length}
-                  </p>
-                </div>
-                <div className="text-center">
-                  <p className="text-sm text-gray-600">Retards</p>
-                  <p className="text-2xl font-bold text-orange-600">
-                    {filteredAttendance.filter((r) => r.statut === 'Retard').length}
-                  </p>
-                </div>
-                <div className="text-center">
-                  <p className="text-sm text-gray-600">Sorties anticipées</p>
-                  <p className="text-2xl font-bold text-yellow-600">
-                    {filteredAttendance.filter((r) => r.statut === 'Sortie anticipée').length}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+          
         </div>
       )}
 

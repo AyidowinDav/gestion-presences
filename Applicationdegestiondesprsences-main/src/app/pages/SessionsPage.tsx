@@ -296,7 +296,6 @@ export default function SessionsPage() {
         >
           <EditSessionForm
             sessionId={editingSessionId}
-            initialSession={sessions.find(s => s.id === editingSessionId)}
             courses={courses}
             rooms={rooms}
             onSubmit={handleEditSessionSubmit}

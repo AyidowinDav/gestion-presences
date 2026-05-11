@@ -1,332 +1,388 @@
 import { useState, useEffect } from 'react';
-import { Radio, CheckCircle, XCircle, Clock } from 'lucide-react';
-import { rfidService } from '../services/rfidService';
+import { Radio, CheckCircle, XCircle, Clock, User, BookOpen, MapPin, LogIn, LogOut, AlertTriangle, Info } from 'lucide-react';
+import apiService from '../services/api';
 import { useAppData } from '../context/AppDataContext';
 
+interface ScanResult {
+  success: boolean;
+  action?: 'entree' | 'sortie';
+  message: string;
+  details?: string;
+  statut?: string;
+  heureEntree?: string;
+  heureSortie?: string;
+  sortieAnticipee?: boolean;
+  etudiant?: {
+    id: number;
+    nom: string;
+    prenom: string;
+    matricule: string;
+    niveau: string;
+    filiere?: string;
+    option?: string;
+  };
+  seance?: {
+    id: number;
+    cours: string;
+    code: string;
+    niveau: string;
+    salle?: string;
+    heureDebut: string;
+    heureFin: string;
+    type: string;
+  };
+  presenceId?: number;
+}
 
 export default function RFIDSimulatorPage() {
-  const { data, loading, error } = useAppData();
-  const salles = data.rooms;
-
+  const { data } = useAppData();
   const [uid, setUid] = useState('');
-  const [selectedSalle, setSelectedSalle] = useState('');
-  const [actionType, setActionType] = useState<'entree' | 'sortie'>('entree');
-  const [result, setResult] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [history, setHistory] = useState<ScanResult[]>([]);
 
-  // Initialiser rfidService quand les données du contexte arrivent
-  useEffect(() => {
-    if (data.students.length > 0 || data.teachers.length > 0) {
-      rfidService.initializeUsers(
-        data.students.map(e => ({
-          ...e,
-          type: 'Étudiant',
-          filiere: (e as any).filiere?.nom || (e as any).filiere || '',
-        })),
-        data.teachers.map(e => ({ ...e, type: 'Enseignant' }))
-      );
+  const usersWithRfid = [
+    ...data.students.filter(e => (e as any).uidRfid).map(e => ({
+      uid: (e as any).uidRfid as string,
+      label: `${e.prenom} ${e.nom}`,
+      sub: `${(e as any).niveau || ''} — ${(e as any).filiere?.nom || ''}`,
+      type: 'Étudiant',
+    })),
+    ...data.teachers.filter(e => (e as any).uidRfid).map(e => ({
+      uid: (e as any).uidRfid as string,
+      label: `${e.prenom} ${e.nom}`,
+      sub: e.grade || '',
+      type: 'Enseignant',
+    })),
+  ].slice(0, 6);
+
+  const handleScan = async () => {
+    if (!uid.trim()) return;
+    setLoading(true);
+    try {
+      const res: ScanResult = await apiService.rfidScan(uid.trim().toUpperCase());
+      setResult(res);
+      if (res.success) {
+        setHistory(prev => [res, ...prev].slice(0, 10));
+      }
+    } catch {
+      setResult({ success: false, message: 'Erreur de connexion au serveur' });
+    } finally {
+      setLoading(false);
     }
-  }, [data.students, data.teachers]);
+  };
 
-  const etudiants = [
-    ...data.students.map(e => ({ ...e, type: 'Étudiant' })),
-    ...data.teachers.map(e => ({ ...e, type: 'Enseignant' })),
-  ];
-
-  const handleSimulate = () => {
-    if (!uid || !selectedSalle) {
-      setResult({
-        success: false,
-        message: 'Veuillez remplir tous les champs',
-        details: 'UID RFID et salle sont requis'
-      });
-      return;
-    }
-
-    // Valider le format de l'UID
-    if (!rfidService.validateUID(uid)) {
-      setResult({
-        success: false,
-        message: 'Format d\'UID invalide',
-        details: 'L\'UID doit être au format hexadécimal ou alphanumérique'
-      });
-      return;
-    }
-
-    const salle = salles.find(s => String(s.id) === selectedSalle);
-    const salleName = salle ? salle.nom : `Salle ${selectedSalle}`;
-    const simulationResult = rfidService.simulateBadge(uid, salleName, actionType);
-    setResult(simulationResult);
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') handleScan();
   };
 
   const handleReset = () => {
     setUid('');
-    setSelectedSalle('');
-    setActionType('entree');
     setResult(null);
   };
 
-  const quickFill = (uidValue: string) => {
-    setUid(uidValue);
+  const statutColor: Record<string, string> = {
+    present:  'text-green-700 bg-green-100',
+    retard:   'text-yellow-700 bg-yellow-100',
+    sortie:   'text-blue-700 bg-blue-100',
+    absent:   'text-red-700 bg-red-100',
   };
-
-  const testUsers = etudiants.filter(e => e.uidRfid).slice(0, 4).map(e => ({
-    uid: e.uidRfid!,
-    description: `${e.prenom} ${e.nom} (${e.type || 'Utilisateur'})`,
-    type: e.type || ''
-  }));
 
   return (
     <div className="space-y-6">
-      {/* En-tête */}
       <div>
         <h1 className="text-3xl font-bold text-gray-900">Simulateur RFID</h1>
-        <p className="text-gray-600 mt-1">Testez le système de badge RFID</p>
+        <p className="text-gray-600 mt-1">Reproduit le fonctionnement d'un vrai système de pointage</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Formulaire de simulation */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center gap-2 mb-6">
+        {/* Formulaire */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-5">
+          <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
               <Radio className="w-6 h-6 text-blue-600" />
             </div>
-            <h2 className="text-lg font-semibold text-gray-900">Simulation de badge</h2>
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">Simulation de badge</h2>
+              <p className="text-xs text-gray-500">Entrée ou sortie détectée automatiquement</p>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            {/* UID RFID */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                UID RFID <span className="text-red-500">*</span>
-              </label>
+          {/* UID Input */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              UID RFID <span className="text-red-500">*</span>
+            </label>
+            <div className="flex gap-2">
               <input
                 type="text"
                 value={uid}
-                onChange={(e) => setUid(e.target.value.toUpperCase())}
+                onChange={e => setUid(e.target.value.toUpperCase())}
+                onKeyDown={handleKeyDown}
                 placeholder="Ex: A1B2C3D4"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-mono"
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-mono text-sm"
+                autoFocus
               />
-              <div className="mt-2 flex flex-wrap gap-2">
-                <p className="text-xs text-gray-500 w-full">Exemples rapides:</p>
-                {testUsers.map((testUser, index) => (
+              <button
+                onClick={handleScan}
+                disabled={loading || !uid.trim()}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+              >
+                <Radio className="w-4 h-4" />
+                {loading ? 'Scan...' : 'Scanner'}
+              </button>
+            </div>
+          </div>
+
+          {/* Remplissage rapide */}
+          {usersWithRfid.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-gray-500 mb-2">Utilisateurs avec badge :</p>
+              <div className="grid grid-cols-1 gap-2">
+                {usersWithRfid.map((u, i) => (
                   <button
-                    key={index}
-                    onClick={() => quickFill(testUser.uid)}
-                    className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
-                    title={testUser.description}
+                    key={i}
+                    onClick={() => { setUid(u.uid); setResult(null); }}
+                    className={`flex items-center justify-between px-3 py-2 rounded-lg border text-left transition-colors hover:bg-gray-50 ${uid === u.uid ? 'border-blue-400 bg-blue-50' : 'border-gray-200'}`}
                   >
-                    {testUser.description}
+                    <div>
+                      <span className="text-sm font-medium text-gray-900">{u.label}</span>
+                      <span className="text-xs text-gray-500 block">{u.sub}</span>
+                    </div>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${u.type === 'Étudiant' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                      {u.uid}
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
+          )}
 
-            {/* Salle */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Salle <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={selectedSalle}
-                onChange={(e) => setSelectedSalle(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              >
-                <option value="">Sélectionner une salle</option>
-                {salles.map((salle) => (
-                  <option key={salle.id} value={salle.id}>
-                    {salle.nom}
-                  </option>
-                ))}
-              </select>
+          {usersWithRfid.length === 0 && (
+            <div className="flex items-start gap-2 p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+              <Info className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-yellow-700">Aucun utilisateur avec badge RFID. Assignez des UIDs depuis les pages Étudiants ou Enseignants.</p>
             </div>
+          )}
 
-            {/* Type d'action */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Type d'action <span className="text-red-500">*</span>
-              </label>
-              <div className="flex gap-4">
-                <label className="flex items-center flex-1">
-                  <input
-                    type="radio"
-                    name="actionType"
-                    value="entree"
-                    checked={actionType === 'entree'}
-                    onChange={() => setActionType('entree')}
-                    className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">Entrée</span>
-                </label>
-                <label className="flex items-center flex-1">
-                  <input
-                    type="radio"
-                    name="actionType"
-                    value="sortie"
-                    checked={actionType === 'sortie'}
-                    onChange={() => setActionType('sortie')}
-                    className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">Sortie</span>
-                </label>
-              </div>
-            </div>
+          <button
+            onClick={handleReset}
+            className="w-full py-2 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            Réinitialiser
+          </button>
 
-            {/* Boutons */}
-            <div className="flex gap-3 pt-4">
-              <button
-                onClick={handleSimulate}
-                className="flex-1 flex items-center justify-center px-4 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
-              >
-                <Radio className="w-5 h-5 mr-2" />
-                Simuler le badge
-              </button>
-              <button
-                onClick={handleReset}
-                className="px-4 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors"
-              >
-                Réinitialiser
-              </button>
-            </div>
+          {/* Comment ça marche */}
+          <div className="bg-gray-50 rounded-lg p-4">
+            <h3 className="text-sm font-semibold text-gray-700 mb-2">Fonctionnement</h3>
+            <ol className="text-xs text-gray-600 space-y-1 list-decimal list-inside">
+              <li>L'UID identifie l'étudiant dans la base</li>
+              <li>La séance active du moment est détectée (date + heure)</li>
+              <li>Vérification filière / option / niveau de l'étudiant</li>
+              <li>Pas de présence → entrée enregistrée (présent ou retard)</li>
+              <li>Présence sans sortie → sortie enregistrée</li>
+            </ol>
           </div>
         </div>
 
-        {/* Résultat de la simulation */}
+        {/* Résultat */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-6">Résultat</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Résultat du scan</h2>
 
           {!result && (
-            <div className="text-center py-12">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Radio className="w-8 h-8 text-gray-400" />
+            <div className="text-center py-16">
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <Radio className="w-8 h-8 text-gray-300" />
               </div>
-              <p className="text-gray-500">En attente de simulation...</p>
+              <p className="text-gray-400 text-sm">En attente d'un scan…</p>
             </div>
           )}
 
           {result && !result.success && (
             <div className="space-y-4">
               <div className="flex items-center justify-center">
-                <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center">
-                  <XCircle className="w-12 h-12 text-red-600" />
+                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
+                  <XCircle className="w-9 h-9 text-red-500" />
                 </div>
               </div>
               <div className="text-center">
-                <h3 className="text-xl font-bold text-red-900 mb-2">{result.message}</h3>
-                {result.details && <p className="text-red-600">{result.details}</p>}
+                <p className="text-lg font-bold text-red-800">{result.message}</p>
+                {result.details && <p className="text-sm text-red-600 mt-1">{result.details}</p>}
               </div>
-            </div>
-          )}
-
-          {result && result.success && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-center">
-                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center">
-                  <CheckCircle className="w-12 h-12 text-green-600" />
-                </div>
-              </div>
-
-              <div className="text-center">
-                <h3 className="text-xl font-bold text-green-900 mb-1">{result.message}</h3>
-                <div className="flex items-center justify-center text-gray-600 mt-2">
-                  <Clock className="w-4 h-4 mr-2" />
-                  <span className="text-sm">{result.time}</span>
-                </div>
-              </div>
-
-              <div className="bg-gray-50 rounded-lg p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Type</span>
-                  <span className="text-sm font-semibold text-gray-900">{result.data.user.type || 'Utilisateur'}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Nom</span>
-                  <span className="text-sm font-semibold text-gray-900">
-                    {result.data.user.prenom} {result.data.user.nom}
-                  </span>
-                </div>
-                {result.data.user.matricule && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Matricule</span>
-                    <span className="text-sm font-mono text-gray-900">{result.data.user.matricule}</span>
+              {result.etudiant && (
+                <div className="bg-red-50 rounded-lg p-3 flex items-center gap-3">
+                  <User className="w-4 h-4 text-red-400" />
+                  <div>
+                    <p className="text-sm font-medium text-red-800">{result.etudiant.prenom} {result.etudiant.nom}</p>
+                    <p className="text-xs text-red-600">{result.etudiant.matricule}</p>
                   </div>
-                )}
-                {result.data.user.grade && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Grade</span>
-                    <span className="text-sm text-gray-900">{result.data.user.grade}</span>
-                  </div>
-                )}
-                {result.data.user.filiere && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Filière</span>
-                    <span className="text-sm text-gray-900">{result.data.user.filiere}</span>
-                  </div>
-                )}
-                {result.data.user.niveau && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Niveau</span>
-                    <span className="text-sm text-gray-900">{result.data.user.niveau}</span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between pt-2 border-t border-gray-200">
-                  <span className="text-sm text-gray-600">Salle</span>
-                  <span className="text-sm font-semibold text-blue-600">{result.data.salle}</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Action</span>
-                  <span
-                    className={`text-sm font-semibold ${result.data.action === 'entree' ? 'text-green-600' : 'text-orange-600'
-                      }`}
-                  >
-                    {result.data.action === 'entree' ? 'Entrée' : 'Sortie'}
-                  </span>
+              )}
+              {result.heureEntree && (
+                <div className="bg-gray-50 rounded-lg p-3 text-xs text-gray-600 space-y-1">
+                  <div className="flex justify-between"><span>Entrée</span><span className="font-mono">{result.heureEntree}</span></div>
+                  {result.heureSortie && <div className="flex justify-between"><span>Sortie</span><span className="font-mono">{result.heureSortie}</span></div>}
                 </div>
-              </div>
-
-              {result.data.user.type === 'Étudiant' && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <p className="text-sm text-blue-800">
-                    <strong>Statut de présence:</strong> Présent (
-                    {result.data.action === 'entree' ? 'Arrivée' : 'Départ'} enregistré)
-                  </p>
+              )}
+              {(result as any).debug && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-xs">
+                  <p className="font-semibold text-yellow-800 mb-2">Diagnostic</p>
+                  <div className="space-y-1 text-yellow-700">
+                    <div className="flex justify-between"><span>Heure actuelle</span><span className="font-mono">{(result as any).debug.now}</span></div>
+                    <div className="flex justify-between"><span>Date</span><span className="font-mono">{(result as any).debug.today}</span></div>
+                    <div className="flex justify-between"><span>Séances aujourd'hui</span><span className="font-mono">{(result as any).debug.seances_today}</span></div>
+                    <div className="flex justify-between"><span>Filière étudiant</span><span>{(result as any).debug.etud_filiere || 'N/A'}</span></div>
+                    <div className="flex justify-between"><span>Option</span><span>{(result as any).debug.etud_option || 'N/A'}</span></div>
+                    <div className="flex justify-between"><span>Niveau</span><span>{(result as any).debug.etud_niveau || 'N/A'}</span></div>
+                    {(result as any).debug.checks?.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        <p className="font-semibold text-yellow-800">Vérifications séances :</p>
+                        {(result as any).debug.checks.map((c: any, i: number) => (
+                          <div key={i} className="p-1 bg-yellow-100 rounded font-mono">
+                            Séance #{c.seance_id}: {c.skip}
+                            {c.now && ` (now=${c.now}, debut_tol=${c.debut_tolerance}, fin=${c.fin})`}
+                            {c.cours_filiere && ` (cours=${c.cours_filiere}, étud=${c.etud_filiere})`}
+                            {c.cours_niveau && ` (cours=${c.cours_niveau}, étud=${c.etud_niveau})`}
+                            {c.cours_option && ` (cours=${c.cours_option}, étud=${c.etud_option})`}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
           )}
+
+          {result && result.success && (
+            <div className="space-y-4">
+              {/* Icône action */}
+              <div className="flex items-center justify-center">
+                <div className={`w-16 h-16 rounded-full flex items-center justify-center ${result.action === 'entree' ? 'bg-green-100' : 'bg-blue-100'}`}>
+                  {result.action === 'entree'
+                    ? <LogIn className="w-9 h-9 text-green-600" />
+                    : <LogOut className="w-9 h-9 text-blue-600" />}
+                </div>
+              </div>
+
+              {/* Message principal */}
+              <div className="text-center">
+                <p className={`text-lg font-bold ${result.action === 'entree' ? 'text-green-800' : 'text-blue-800'}`}>
+                  {result.message}
+                </p>
+                <div className="flex items-center justify-center gap-2 mt-2 flex-wrap">
+                  {result.statut && (
+                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${statutColor[result.statut] || 'text-gray-700 bg-gray-100'}`}>
+                      {result.statut === 'present' ? 'Présent' : result.statut === 'retard' ? 'En retard' : result.statut}
+                    </span>
+                  )}
+                  {result.sortieAnticipee && (
+                    <span className="px-2 py-1 rounded-full text-xs font-semibold text-orange-700 bg-orange-100 flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" /> Sortie anticipée
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Infos étudiant */}
+              {result.etudiant && (
+                <div className="bg-gray-50 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                    <User className="w-4 h-4 text-gray-500" />
+                    {result.etudiant.prenom} {result.etudiant.nom}
+                    <span className="text-xs font-normal text-gray-500 font-mono">· {result.etudiant.matricule}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    {result.etudiant.niveau && <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">{result.etudiant.niveau}</span>}
+                    {result.etudiant.filiere && <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{result.etudiant.filiere}</span>}
+                    {result.etudiant.option && <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded">{result.etudiant.option}</span>}
+                  </div>
+                </div>
+              )}
+
+              {/* Infos séance */}
+              {result.seance && (
+                <div className="bg-gray-50 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                    <BookOpen className="w-4 h-4 text-gray-500" />
+                    {result.seance.cours}
+                    <span className="text-xs font-normal text-gray-500">· {result.seance.code}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-gray-600">
+                    <div className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {result.seance.heureDebut} – {result.seance.heureFin}
+                    </div>
+                    {result.seance.salle && (
+                      <div className="flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />
+                        {result.seance.salle}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Horodatage */}
+              <div className="border border-gray-200 rounded-lg p-3 text-xs text-gray-600 space-y-1">
+                {result.heureEntree && (
+                  <div className="flex justify-between">
+                    <span className="flex items-center gap-1"><LogIn className="w-3 h-3 text-green-500" /> Entrée</span>
+                    <span className="font-mono font-semibold">{result.heureEntree}</span>
+                  </div>
+                )}
+                {result.heureSortie && (
+                  <div className="flex justify-between">
+                    <span className="flex items-center gap-1"><LogOut className="w-3 h-3 text-blue-500" /> Sortie</span>
+                    <span className="font-mono font-semibold">{result.heureSortie}</span>
+                  </div>
+                )}
+                {result.presenceId && (
+                  <div className="flex justify-between text-gray-400 pt-1 border-t border-gray-100">
+                    <span>ID présence</span>
+                    <span className="font-mono">#{result.presenceId}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Informations complémentaires */}
-      <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl shadow-sm border border-blue-200 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">
-          Informations sur le simulateur
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <h4 className="text-sm font-semibold text-gray-700 mb-2">
-              Fonctionnement du système
-            </h4>
-            <ul className="text-sm text-gray-600 space-y-1">
-              <li>• Badge l'UID RFID à l'entrée de la salle</li>
-              <li>• Le système vérifie l'identité et les autorisations</li>
-              <li>• Enregistrement automatique de l'heure d'entrée/sortie</li>
-              <li>• Mise à jour en temps réel du statut de présence</li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-sm font-semibold text-gray-700 mb-2">Codes de test</h4>
-            {testUsers.length > 0 ? (
-              <ul className="text-sm text-gray-600 space-y-1">
-                {testUsers.map((u, i) => (
-                  <li key={i}>• <code className="bg-white px-1 py-0.5 rounded">{u.uid}</code> - {u.description}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-gray-500">Utilisez les boutons de remplissage rapide ci-dessus (chargez des utilisateurs avec badges RFID)</p>
-            )}
+      {/* Historique */}
+      {history.length > 0 && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <Clock className="w-5 h-5 text-gray-500" />
+            Historique de la session
+          </h2>
+          <div className="space-y-2">
+            {history.map((h, i) => (
+              <div key={i} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg text-sm">
+                <div className="flex items-center gap-3">
+                  {h.action === 'entree'
+                    ? <LogIn className="w-4 h-4 text-green-500" />
+                    : <LogOut className="w-4 h-4 text-blue-500" />}
+                  <span className="font-medium text-gray-900">
+                    {h.etudiant?.prenom} {h.etudiant?.nom}
+                  </span>
+                  <span className="text-gray-500 text-xs">{h.seance?.cours}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {h.statut && (
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statutColor[h.statut] || 'text-gray-600 bg-gray-100'}`}>
+                      {h.statut === 'present' ? 'Présent' : h.statut === 'retard' ? 'Retard' : h.statut}
+                    </span>
+                  )}
+                  <span className="font-mono text-xs text-gray-500">
+                    {h.action === 'entree' ? h.heureEntree : h.heureSortie}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -71,7 +71,7 @@ class SeanceController extends AbstractController
             }
 
             return new JsonResponse($data);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([
                 'error' => 'Erreur lors de la récupération des séances',
                 'message' => $e->getMessage()
@@ -195,40 +195,43 @@ class SeanceController extends AbstractController
 
     private function formatSeance(Seance $seance): array
     {
+        $cours = $seance->getCours();
+        $salle = $seance->getSalle();
+
         return [
-            'id' => $seance->getId(),
-            'date' => $seance->getDate() ? $seance->getDate()->format('Y-m-d') : null,
-            'heureDebut' => $seance->getHeureDebut() ? $seance->getHeureDebut()->format('H:i') : null,
-            'heureFin' => $seance->getHeureFin() ? $seance->getHeureFin()->format('H:i') : null,
-            'type' => $seance->getType(),
-            'statut' => $seance->getStatut(),
-'cours' => [
-                'id' => $seance->getCours()->getId(),
-                'code' => $seance->getCours()->getCode(),
-                'intitule' => $seance->getCours()->getIntitule(),
-                'niveau' => $seance->getCours()->getNiveau(),
-                'enseignant' => $seance->getCours()->getEnseignant() ? [
-                    'id' => $seance->getCours()->getEnseignant()->getId(),
-                    'nom' => $seance->getCours()->getEnseignant()->getNom(),
-                    'prenom' => $seance->getCours()->getEnseignant()->getPrenom(),
-                    'grade' => $seance->getCours()->getEnseignant()->getGrade()
+            'id'         => $seance->getId(),
+            'date'       => $seance->getDate()?->format('Y-m-d'),
+            'heureDebut' => $seance->getHeureDebut()?->format('H:i'),
+            'heureFin'   => $seance->getHeureFin()?->format('H:i'),
+            'type'       => $seance->getType(),
+            'statut'     => $seance->getStatut(),
+            'cours'      => $cours ? [
+                'id'        => $cours->getId(),
+                'code'      => $cours->getCode(),
+                'intitule'  => $cours->getIntitule(),
+                'niveau'    => $cours->getNiveau(),
+                'enseignant' => $cours->getEnseignant() ? [
+                    'id'     => $cours->getEnseignant()->getId(),
+                    'nom'    => $cours->getEnseignant()->getNom(),
+                    'prenom' => $cours->getEnseignant()->getPrenom(),
+                    'grade'  => $cours->getEnseignant()->getGrade(),
                 ] : null,
-                'filiere' => $seance->getCours()->getFiliere() ? [
-                    'id' => $seance->getCours()->getFiliere()->getId(),
-                    'nom' => $seance->getCours()->getFiliere()->getNom()
+                'filiere' => $cours->getFiliere() ? [
+                    'id'  => $cours->getFiliere()->getId(),
+                    'nom' => $cours->getFiliere()->getNom(),
                 ] : null,
-                'options' => $seance->getCours()->getOptions() ? [
-                    'id' => $seance->getCours()->getOptions()->getId(),
-                    'nom' => $seance->getCours()->getOptions()->getNom(),
-                    'code' => $seance->getCours()->getOptions()->getCode(),
-                    'filiere_id' => $seance->getCours()->getOptions()->getFiliere() ? $seance->getCours()->getOptions()->getFiliere()->getId() : null,
-                ] : null
-            ],
-            'salle' => [
-                'id' => $seance->getSalle()->getId(),
-                'nom' => $seance->getSalle()->getNom(),
-                'capacite' => $seance->getSalle()->getCapacite()
-            ]
+                'options' => $cours->getOptions() ? [
+                    'id'         => $cours->getOptions()->getId(),
+                    'nom'        => $cours->getOptions()->getNom(),
+                    'code'       => $cours->getOptions()->getCode(),
+                    'filiere_id' => $cours->getOptions()->getFiliere()?->getId(),
+                ] : null,
+            ] : null,
+            'salle' => $salle ? [
+                'id'       => $salle->getId(),
+                'nom'      => $salle->getNom(),
+                'capacite' => $salle->getCapacite(),
+            ] : null,
         ];
     }
 }

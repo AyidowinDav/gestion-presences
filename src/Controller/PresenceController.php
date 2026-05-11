@@ -236,15 +236,28 @@ class PresenceController extends AbstractController
                 ] : null
             ],
             'seance' => [
-                'id' => $presence->getSeance()->getId(),
-                'date' => $presence->getSeance()->getDate()->format('Y-m-d'),
-                'heureDebut' => $presence->getSeance()->getHeureDebut()->format('H:i'),
-                'heureFin' => $presence->getSeance()->getHeureFin()->format('H:i'),
-                'cours' => [
-                    'id' => $presence->getSeance()->getCours()->getId(),
-                    'code' => $presence->getSeance()->getCours()->getCode(),
-                    'intitule' => $presence->getSeance()->getCours()->getIntitule()
-                ]
+                'id'        => $presence->getSeance()->getId(),
+                'date'      => $presence->getSeance()->getDate()->format('Y-m-d'),
+                'heureDebut'=> $presence->getSeance()->getHeureDebut()->format('H:i'),
+                'heureFin'  => $presence->getSeance()->getHeureFin()->format('H:i'),
+                'type'      => $presence->getSeance()->getType(),
+                'cours'     => [
+                    'id'       => $presence->getSeance()->getCours()->getId(),
+                    'code'     => $presence->getSeance()->getCours()->getCode(),
+                    'intitule' => $presence->getSeance()->getCours()->getIntitule(),
+                    'niveau'   => $presence->getSeance()->getCours()->getNiveau(),
+                    'enseignant' => $presence->getSeance()->getCours()->getEnseignant() ? [
+                        'id'     => $presence->getSeance()->getCours()->getEnseignant()->getId(),
+                        'nom'    => $presence->getSeance()->getCours()->getEnseignant()->getNom(),
+                        'prenom' => $presence->getSeance()->getCours()->getEnseignant()->getPrenom(),
+                        'grade'  => $presence->getSeance()->getCours()->getEnseignant()->getGrade(),
+                    ] : null,
+                ],
+                'salle' => $presence->getSeance()->getSalle() ? [
+                    'id'       => $presence->getSeance()->getSalle()->getId(),
+                    'nom'      => $presence->getSeance()->getSalle()->getNom(),
+                    'capacite' => $presence->getSeance()->getSalle()->getCapacite(),
+                ] : null,
             ]
         ];
     }

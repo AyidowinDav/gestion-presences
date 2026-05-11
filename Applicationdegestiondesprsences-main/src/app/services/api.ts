@@ -633,6 +633,13 @@ class ApiService {
     return this.handleResponse<Presence[]>(response);
   }
 
+  async getPresence(id: number): Promise<Presence> {
+    const response = await fetch(`${API_BASE_URL}/presences/${id}`, {
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<Presence>(response);
+  }
+
   async createPresence(data: PresenceData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/presences`, {
       method: 'POST',
@@ -715,6 +722,15 @@ class ApiService {
       headers: this.getAuthHeaders(),
     });
     if (!response.ok) return { totalPresences: 0, tauxPresence: 0, totalRapports: 0 };
+    return response.json();
+  }
+
+  async rfidScan(uid: string): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/rfid/scan`, {
+      method: 'POST',
+      headers: { ...this.getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid }),
+    });
     return response.json();
   }
 

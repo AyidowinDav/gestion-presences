@@ -178,8 +178,6 @@ export default function TeachersPage() {
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Téléphone</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grade</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cours</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -193,8 +191,6 @@ export default function TeachersPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">{teacher.prenom} {teacher.nom}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{teacher.email || '-'}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{teacher.telephone || '-'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{teacher.grade}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{teacher.cours?.length || 0}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
