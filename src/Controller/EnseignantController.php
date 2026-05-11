@@ -20,23 +20,27 @@ class EnseignantController extends AbstractController
     #[Route('/check-unique', name: 'api_enseignants_check_unique', methods: ['GET'])]
     public function checkUnique(Request $request): JsonResponse
     {
-        $nom = $request->query->get('nom', '');
-        $prenom = $request->query->get('prenom', '');
-        $excludeId = $request->query->get('exclude_id');
+        try {
+            $nom = $request->query->get('nom', '');
+            $prenom = $request->query->get('prenom', '');
+            $excludeId = $request->query->get('exclude_id');
 
-        $qb = $this->entityManager->getRepository(Enseignant::class)->createQueryBuilder('e')
-            ->select('COUNT(e.id)')
-            ->where('e.nom = :nom AND e.prenom = :prenom')
-            ->setParameter('nom', $nom)
-            ->setParameter('prenom', $prenom);
+            $qb = $this->entityManager->getRepository(Enseignant::class)->createQueryBuilder('e')
+                ->select('COUNT(e.id)')
+                ->where('e.nom = :nom AND e.prenom = :prenom')
+                ->setParameter('nom', $nom)
+                ->setParameter('prenom', $prenom);
 
-        if ($excludeId) {
-            $qb->andWhere('e.id != :excludeId')->setParameter('excludeId', $excludeId);
+            if ($excludeId) {
+                $qb->andWhere('e.id != :excludeId')->setParameter('excludeId', $excludeId);
+            }
+
+            $count = $qb->getQuery()->getSingleScalarResult();
+
+            return new JsonResponse(['isUnique' => (int)$count === 0]);
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'Erreur', 'message' => $e->getMessage()], 500);
         }
-
-        $count = $qb->getQuery()->getSingleScalarResult();
-
-        return new JsonResponse(['isUnique' => (int)$count === 0]);
     }
 
     #[Route('', name: 'api_enseignants_list', methods: ['GET'])]
@@ -78,7 +82,7 @@ class EnseignantController extends AbstractController
             }
 
             return new JsonResponse($data);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([
                 'error' => 'Erreur lors de la récupération des enseignants',
                 'message' => $e->getMessage()

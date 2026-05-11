@@ -88,7 +88,7 @@ class CoursController extends AbstractController
             }
 
             return new JsonResponse($data);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([
                 'error' => 'Erreur lors de la récupération des cours',
                 'message' => $e->getMessage()
@@ -160,7 +160,7 @@ class CoursController extends AbstractController
             }
 
             return new JsonResponse($this->formatCours($cours));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse(['error' => 'Erreur lors de la récupération du cours', 'message' => $e->getMessage()], 500);
         }
     }

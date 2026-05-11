@@ -21,21 +21,25 @@ class EtudiantController extends AbstractController
     #[Route('/check-unique', name: 'api_etudiants_check_unique', methods: ['GET'])]
     public function checkUnique(Request $request): JsonResponse
     {
-        $matricule = $request->query->get('matricule', '');
-        $excludeId = $request->query->get('exclude_id');
+        try {
+            $matricule = $request->query->get('matricule', '');
+            $excludeId = $request->query->get('exclude_id');
 
-        $qb = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e')
-            ->select('COUNT(e.id)')
-            ->where('e.matricule = :matricule')
-            ->setParameter('matricule', $matricule);
+            $qb = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e')
+                ->select('COUNT(e.id)')
+                ->where('e.matricule = :matricule')
+                ->setParameter('matricule', $matricule);
 
-        if ($excludeId) {
-            $qb->andWhere('e.id != :excludeId')->setParameter('excludeId', $excludeId);
+            if ($excludeId) {
+                $qb->andWhere('e.id != :excludeId')->setParameter('excludeId', $excludeId);
+            }
+
+            $count = $qb->getQuery()->getSingleScalarResult();
+
+            return new JsonResponse(['isUnique' => (int)$count === 0]);
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'Erreur', 'message' => $e->getMessage()], 500);
         }
-
-        $count = $qb->getQuery()->getSingleScalarResult();
-
-        return new JsonResponse(['isUnique' => (int)$count === 0]);
     }
 
     #[Route('', name: 'api_etudiants_list', methods: ['GET'])]
@@ -159,7 +163,7 @@ class EtudiantController extends AbstractController
             }
 
             return new JsonResponse($this->formatEtudiant($etudiant));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse(['error' => 'Erreur lors de la récupération de l\'étudiant', 'message' => $e->getMessage()], 500);
         }
     }

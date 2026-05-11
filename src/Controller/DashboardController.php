@@ -157,7 +157,7 @@ class DashboardController extends AbstractController
                 'monthlyStats' => $monthlyStats,
                 'filiereStats' => $filiereStats
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([
                 'error' => 'Erreur lors de la récupération des statistiques',
                 'details' => $e->getMessage()
@@ -199,7 +199,7 @@ class DashboardController extends AbstractController
             }
 
             return new JsonResponse($data);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([], 200);
         }
     }
@@ -242,7 +242,7 @@ class DashboardController extends AbstractController
                 'tauxPresence' => $tauxPresence,
                 'totalRapports' => 0
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse(['totalPresences' => 0, 'tauxPresence' => 0, 'totalRapports' => 0]);
         }
     }
@@ -264,7 +264,7 @@ class DashboardController extends AbstractController
             }
 
             return new JsonResponse($result);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([]);
         }
     }

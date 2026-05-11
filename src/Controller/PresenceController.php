@@ -84,7 +84,7 @@ class PresenceController extends AbstractController
             }
 
             return new JsonResponse($data);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([
                 'error' => 'Erreur lors de la récupération des présences',
                 'message' => $e->getMessage()

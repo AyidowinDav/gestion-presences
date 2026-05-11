@@ -100,7 +100,7 @@ class SalleController extends AbstractController
                 'uidRfid' => $salle->getUidRfid() ?? null,
                 'qrCodeData' => $salle->getQrCodeData() ?? null,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse(['error' => 'Erreur lors de la récupération de la salle', 'message' => $e->getMessage()], 500);
         }
     }

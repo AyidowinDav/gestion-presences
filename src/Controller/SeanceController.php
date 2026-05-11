@@ -127,7 +127,7 @@ class SeanceController extends AbstractController
             }
 
             return new JsonResponse($this->formatSeance($seance));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse(['error' => 'Erreur lors de la récupération de la séance', 'message' => $e->getMessage()], 500);
         }
     }

@@ -1,26 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search, Filter, Download, Eye } from 'lucide-react';
 import PresenceDetailView from '../components/PresenceDetailView';
 import apiService from '../services/api';
-
-interface Filiere {
-  id: number;
-  nom: string;
-  code: string;
-}
-
-interface Option {
-  id: number;
-  nom: string;
-  code: string;
-  filiere_id: number;
-}
-
-interface Cours {
-  id: number;
-  intitule: string;
-  code: string;
-}
+import { useAppData } from '../context/AppDataContext';
 
 interface Presence {
   id: number;
@@ -55,9 +37,10 @@ const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 const statuts = ['Présent', 'Absent', 'Retard', 'Sortie anticipée'];
 
 export default function AttendancePage() {
-  const [filieres, setFilieres] = useState<Filiere[]>([]);
-  const [optionsList, setOptionsList] = useState<Option[]>([]);
-  const [courses, setCourses] = useState<Cours[]>([]);
+  const { data } = useAppData();
+  const filieres  = data.filieres;
+  const courses   = data.courses;
+
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedOption, setSelectedOption] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
@@ -65,36 +48,16 @@ export default function AttendancePage() {
   const [selectedStatut, setSelectedStatut] = useState('');
   const [showTable, setShowTable] = useState(false);
   const [attendance, setAttendance] = useState<Presence[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadingPresences, setLoadingPresences] = useState(false);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPresenceId, setSelectedPresenceId] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [filieresData, optionsData, coursesData] = await Promise.all([
-        apiService.getFilieres(),
-        apiService.getOptions(),
-        apiService.getCours()
-      ]);
-      setFilieres(filieresData);
-      setOptionsList(optionsData);
-      setCourses(coursesData);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des données');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleFilter = async () => {
     if (selectedFiliere && selectedNiveau && selectedCours) {
       try {
+        setLoadingPresences(true);
+        setError('');
         const attendanceData = await apiService.getPresences({
           cours_id: parseInt(selectedCours),
           filiere_id: parseInt(selectedFiliere),
@@ -102,9 +65,10 @@ export default function AttendancePage() {
         });
         setAttendance(attendanceData as any);
         setShowTable(true);
-        setError('');
       } catch (err: any) {
         setError(err.message || 'Erreur lors du chargement des données de présence');
+      } finally {
+        setLoadingPresences(false);
       }
     }
   };
@@ -126,7 +90,9 @@ export default function AttendancePage() {
     return matchesSearch && matchesStatut;
   });
 
-  const availableOptions = selectedFiliere ? optionsList.filter((opt: Option) => opt.filiere_id === parseInt(selectedFiliere)) : [];
+  const availableOptions = selectedFiliere
+    ? data.options.filter(opt => (opt.filiere_id ?? opt.filiere?.id) === parseInt(selectedFiliere))
+    : [];
 
   const getStatutColor = (statut: string) => {
     switch (statut) {
@@ -274,11 +240,13 @@ export default function AttendancePage() {
         <div className="mt-4 flex gap-3">
           <button
             onClick={handleFilter}
-            disabled={!selectedFiliere || !selectedNiveau || !selectedCours}
+            disabled={!selectedFiliere || !selectedNiveau || !selectedCours || loadingPresences}
             className="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed shadow-lg shadow-blue-500/30 disabled:shadow-none"
           >
-            <Filter className="w-4 h-4 inline mr-2" />
-            Afficher les présences
+            {loadingPresences
+              ? <span className="inline-flex items-center gap-2"><span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full inline-block" /> Chargement…</span>
+              : <><Filter className="w-4 h-4 inline mr-2" />Afficher les présences</>
+            }
           </button>
         </div>
       </div>
@@ -379,10 +347,10 @@ export default function AttendancePage() {
                       {record.seance?.date ? new Date(record.seance.date).toLocaleDateString('fr-FR') : '—'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {record.heureEntree}
+                      {record.heureEntree ? record.heureEntree.slice(11, 16) || record.heureEntree.slice(0, 5) : '—'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {record.heureSortie || '-'}
+                      {record.heureSortie ? record.heureSortie.slice(11, 16) || record.heureSortie.slice(0, 5) : '—'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-xs">

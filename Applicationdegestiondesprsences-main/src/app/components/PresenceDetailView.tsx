@@ -100,8 +100,8 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
   }
 
   const statut = statutConfig[presence.statut] ?? { label: presence.statut, color: 'bg-gray-100 text-gray-800', icon: <CheckCircle className="w-4 h-4" /> };
-  const heureEntree = presence.heureEntree ? new Date(presence.heureEntree).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—';
-  const heureSortie = presence.heureSortie ? new Date(presence.heureSortie).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null;
+  const heureEntree = presence.heureEntree ? presence.heureEntree.slice(11, 16) || presence.heureEntree.slice(0, 5) : '—';
+  const heureSortie = presence.heureSortie ? presence.heureSortie.slice(11, 16) || presence.heureSortie.slice(0, 5) : null;
 
   return (
     <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">

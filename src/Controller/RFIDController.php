@@ -5,7 +5,6 @@ namespace App\Controller;
 use App\Entity\Etudiant;
 use App\Entity\Presence;
 use App\Entity\Seance;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -92,8 +91,8 @@ class RFIDController extends AbstractController
                     continue;
                 }
 
-                // Vérification plage horaire (tolérance 30 min avant le début)
-                $debutTolerance = (clone $seance->getHeureDebut())->modify('-30 minutes')->format('H:i');
+                // Vérification plage horaire (tolérance 15 min avant le début, jusqu'à la fin)
+                $debutTolerance = (clone $seance->getHeureDebut())->modify('-15 minutes')->format('H:i');
                 if ($nowTime < $debutTolerance || $nowTime > $fin) {
                     $debugLog[] = [
                         'seance_id' => $seance->getId(),
@@ -174,9 +173,21 @@ class RFIDController extends AbstractController
             $seanceInfo  = $this->formatSeanceInfo($activeSeance);
 
             if (!$presence) {
-                // 4. Enregistrer l'entrée
-                $debutPlus15 = (clone $activeSeance->getHeureDebut())->modify('+15 minutes')->format('H:i');
-                $statut = ($nowTime <= $debutPlus15) ? 'present' : 'retard';
+                // 4. Vérifier la limite de retard (accès refusé après +15 min)
+                $heureDebutStr = $activeSeance->getHeureDebut()->format('H:i');
+                $debutPlus15   = (clone $activeSeance->getHeureDebut())->modify('+15 minutes')->format('H:i');
+
+                if ($nowTime > $debutPlus15) {
+                    return new JsonResponse([
+                        'success' => false,
+                        'message' => 'Accès refusé — Retard excessif',
+                        'details' => "L'entrée est refusée après 15 minutes de retard (cours débuté à $heureDebutStr)",
+                        'etudiant' => $this->formatEtudiantInfo($etudiant),
+                        'seance'   => $seanceInfo,
+                    ]);
+                }
+
+                $statut = ($nowTime <= $heureDebutStr) ? 'present' : 'retard';
 
                 $presence = new Presence();
                 $presence->setHeureEntree($now);
@@ -202,20 +213,28 @@ class RFIDController extends AbstractController
                 ]);
             }
 
-            // Présence déjà complète
+            // 5a. Présence avec sortie enregistrée → ré-entrée en salle
             if ($presence->getHeureSortie()) {
+                // L'étudiant revient : on annule la sortie et le statut sortie anticipée
+                $presence->setHeureSortie(null);
+                $presence->setModeSortie(null);
+                $presence->setSortieAnticipee(false);
+                $this->entityManager->flush();
+
                 return new JsonResponse([
-                    'success'     => false,
-                    'message'     => 'Présence déjà complète',
-                    'details'     => 'Entrée et sortie déjà enregistrées pour cette séance',
+                    'success'     => true,
+                    'action'      => 'rentree',
+                    'message'     => 'Ré-entrée enregistrée',
+                    'statut'      => $presence->getStatut(),
                     'heureEntree' => $presence->getHeureEntree()->format('H:i'),
-                    'heureSortie' => $presence->getHeureSortie()->format('H:i'),
+                    'heureSortie' => null,
                     'etudiant'    => $this->formatEtudiantInfo($etudiant),
                     'seance'      => $seanceInfo,
+                    'presenceId'  => $presence->getId(),
                 ]);
             }
 
-            // 5. Enregistrer la sortie
+            // 5b. Présence sans sortie → enregistrer la sortie
             $finMoins10      = (clone $activeSeance->getHeureFin())->modify('-10 minutes')->format('H:i');
             $sortieAnticipee = $nowTime < $finMoins10;
 
@@ -237,7 +256,7 @@ class RFIDController extends AbstractController
                 'presenceId'      => $presence->getId(),
             ]);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([
                 'success' => false,
                 'message' => 'Erreur serveur',

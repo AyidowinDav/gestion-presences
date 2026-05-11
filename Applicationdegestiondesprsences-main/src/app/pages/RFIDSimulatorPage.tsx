@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Radio, CheckCircle, XCircle, Clock, User, BookOpen, MapPin, LogIn, LogOut, AlertTriangle, Info } from 'lucide-react';
+import { Radio, CheckCircle, XCircle, Clock, User, BookOpen, MapPin, LogIn, LogOut, AlertTriangle, Info, RefreshCw } from 'lucide-react';
 import apiService from '../services/api';
 import { useAppData } from '../context/AppDataContext';
 
 interface ScanResult {
   success: boolean;
-  action?: 'entree' | 'sortie';
+  action?: 'entree' | 'sortie' | 'rentree';
   message: string;
   details?: string;
   statut?: string;
@@ -258,16 +258,22 @@ export default function RFIDSimulatorPage() {
             <div className="space-y-4">
               {/* Icône action */}
               <div className="flex items-center justify-center">
-                <div className={`w-16 h-16 rounded-full flex items-center justify-center ${result.action === 'entree' ? 'bg-green-100' : 'bg-blue-100'}`}>
-                  {result.action === 'entree'
-                    ? <LogIn className="w-9 h-9 text-green-600" />
-                    : <LogOut className="w-9 h-9 text-blue-600" />}
+                <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
+                  result.action === 'entree'  ? 'bg-green-100' :
+                  result.action === 'rentree' ? 'bg-teal-100'  : 'bg-blue-100'
+                }`}>
+                  {result.action === 'entree'  && <LogIn     className="w-9 h-9 text-green-600" />}
+                  {result.action === 'rentree' && <RefreshCw  className="w-9 h-9 text-teal-600" />}
+                  {result.action === 'sortie'  && <LogOut     className="w-9 h-9 text-blue-600" />}
                 </div>
               </div>
 
               {/* Message principal */}
               <div className="text-center">
-                <p className={`text-lg font-bold ${result.action === 'entree' ? 'text-green-800' : 'text-blue-800'}`}>
+                <p className={`text-lg font-bold ${
+                  result.action === 'entree'  ? 'text-green-800' :
+                  result.action === 'rentree' ? 'text-teal-800'  : 'text-blue-800'
+                }`}>
                   {result.message}
                 </p>
                 <div className="flex items-center justify-center gap-2 mt-2 flex-wrap">

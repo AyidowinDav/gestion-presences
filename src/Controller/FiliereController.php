@@ -20,23 +20,27 @@ class FiliereController extends AbstractController
     #[Route('/check-unique', name: 'api_filieres_check_unique', methods: ['GET'])]
     public function checkUnique(Request $request): JsonResponse
     {
-        $nom = $request->query->get('nom', '');
-        $code = $request->query->get('code', '');
-        $excludeId = $request->query->get('exclude_id');
+        try {
+            $nom = $request->query->get('nom', '');
+            $code = $request->query->get('code', '');
+            $excludeId = $request->query->get('exclude_id');
 
-        $qb = $this->entityManager->getRepository(Filiere::class)->createQueryBuilder('f')
-            ->select('COUNT(f.id)')
-            ->where('f.nom = :nom OR f.code = :code')
-            ->setParameter('nom', $nom)
-            ->setParameter('code', $code);
+            $qb = $this->entityManager->getRepository(Filiere::class)->createQueryBuilder('f')
+                ->select('COUNT(f.id)')
+                ->where('f.nom = :nom OR f.code = :code')
+                ->setParameter('nom', $nom)
+                ->setParameter('code', $code);
 
-        if ($excludeId) {
-            $qb->andWhere('f.id != :excludeId')->setParameter('excludeId', $excludeId);
+            if ($excludeId) {
+                $qb->andWhere('f.id != :excludeId')->setParameter('excludeId', $excludeId);
+            }
+
+            $count = $qb->getQuery()->getSingleScalarResult();
+
+            return new JsonResponse(['isUnique' => (int)$count === 0]);
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'Erreur', 'message' => $e->getMessage()], 500);
         }
-
-        $count = $qb->getQuery()->getSingleScalarResult();
-
-        return new JsonResponse(['isUnique' => (int)$count === 0]);
     }
 
     #[Route('', name: 'api_filieres_list', methods: ['GET'])]
@@ -174,7 +178,7 @@ class FiliereController extends AbstractController
             $this->entityManager->remove($filiere);
             $this->entityManager->flush();
             return new JsonResponse(['message' => 'Filière supprimée avec succès']);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return new JsonResponse([
                 'error' => 'Erreur lors de la suppression',
                 'message' => $e->getMessage()
