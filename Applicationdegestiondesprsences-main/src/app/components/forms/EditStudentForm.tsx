@@ -18,13 +18,14 @@ interface Filiere {
   id: number;
   nom: string;
   code: string;
+  option_id?: number;
 }
 
 interface Option {
   id: number;
   nom: string;
   code: string;
-  filiere: Filiere;
+  filieres?: Array<{ id: number }>;
 }
 
 interface EditStudentFormProps {
@@ -66,7 +67,8 @@ export default function EditStudentForm({ studentId: _studentId, initialStudent,
 
   const handleFiliereChange = (filiereId: string) => {
     const filiere = filieres.find(f => f.id === parseInt(filiereId));
-    setFormData(prev => ({ ...prev, filiere, option: undefined }));
+    const autoOption = filiere?.option_id ? options.find(o => o.id === filiere.option_id) : undefined;
+    setFormData(prev => ({ ...prev, filiere, option: autoOption }));
   };
 
   const handleOptionChange = (optionId: string) => {
@@ -110,7 +112,7 @@ export default function EditStudentForm({ studentId: _studentId, initialStudent,
   };
 
   const filteredOptions = formData.filiere?.id
-    ? options.filter(o => o.filiere?.id === formData.filiere!.id)
+    ? options.filter(o => o.filieres?.some(f => f.id === formData.filiere!.id))
     : [];
 
   return (

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FileText, Download, Filter, TrendingUp, Calendar, Users } from 'lucide-react';
+import { FileText, Download, Filter, TrendingUp, Calendar, Users, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 
 interface Filiere {
@@ -66,23 +66,28 @@ export default function ReportsPage() {
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [selectedFormat, setSelectedFormat] = useState('pdf');
   const [loading, setLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     loadData();
+    // Charger les rapports récents depuis localStorage
+    const stored = localStorage.getItem('recentReports');
+    if (stored) {
+      try { setRecentReports(JSON.parse(stored)); } catch {}
+    }
   }, []);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [filieresData, recentReportsData, reportStatsData] = await Promise.all([
+      const [filieresData, reportStatsData] = await Promise.all([
         apiService.getFilieres(),
-        apiService.getRecentReports(),
         apiService.getReportStats()
       ]);
       setFilieres(filieresData);
-      setRecentReports(recentReportsData);
       setReportStats(reportStatsData);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des données');
@@ -91,45 +96,58 @@ export default function ReportsPage() {
     }
   };
 
+  const addToRecentReports = (type: string, format: string, filename: string) => {
+    const label = reportTypes.find(r => r.id === type)?.name ?? type;
+    const newReport: RecentReport = {
+      id: Date.now().toString(),
+      name: filename,
+      date: new Date().toISOString(),
+      type: label,
+      size: format.toUpperCase(),
+      downloadUrl: '',
+    };
+    setRecentReports(prev => {
+      const updated = [newReport, ...prev].slice(0, 10);
+      localStorage.setItem('recentReports', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   const handleGenerateReport = async () => {
-    if (!selectedReport || !startDate || !endDate) {
-      setError('Veuillez sélectionner un type de rapport et une période');
+    if (!selectedReport) {
+      setError('Veuillez sélectionner un type de rapport');
+      return;
+    }
+    if (!startDate || !endDate) {
+      setError('Veuillez renseigner une date de début et une date de fin');
       return;
     }
 
     try {
-      setLoading(true);
+      setGenerating(true);
       setError('');
 
-      const reportParams = {
+      const response = await apiService.generateReport({
         type: selectedReport,
         startDate,
         endDate,
         filiere: selectedFiliere || undefined,
         niveau: selectedNiveau || undefined,
-        format: 'pdf' // Par défaut, peut être étendu pour récupérer le format sélectionné
-      };
+        format: selectedFormat,
+      });
 
-      const response = await apiService.generateReport(reportParams);
-
-      // Si le backend retourne un URL de téléchargement
-      if (response.downloadUrl) {
-        // Créer un lien de téléchargement
-        const link = document.createElement('a');
-        link.href = response.downloadUrl;
-        link.download = response.filename || `rapport-${selectedReport}-${new Date().toISOString().split('T')[0]}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else if (response.data) {
-        // Si les données sont retournées directement
-        console.log('Rapport généré:', response.data);
-        alert('Rapport généré avec succès!');
-      }
+      const link = document.createElement('a');
+      link.href = response.downloadUrl;
+      link.download = response.filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(response.downloadUrl), 5000);
+      addToRecentReports(selectedReport, selectedFormat, response.filename);
     } catch (err: any) {
       setError(err.message || 'Erreur lors de la génération du rapport');
     } finally {
-      setLoading(false);
+      setGenerating(false);
     }
   };
 
@@ -140,6 +158,16 @@ export default function ReportsPage() {
         <h1 className="text-3xl font-bold text-gray-900">Rapports et Statistiques</h1>
         <p className="text-gray-600 mt-1">Générez des rapports détaillés sur les présences</p>
       </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+          <div className="flex items-center">
+            <AlertCircle className="w-5 h-5 text-red-500 mr-2 flex-shrink-0" />
+            <p className="text-red-700 text-sm">{error}</p>
+          </div>
+          <button onClick={() => setError('')} className="ml-4 text-red-500 hover:text-red-700 text-lg font-bold">×</button>
+        </div>
+      )}
 
       {/* Types de rapports */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -276,34 +304,19 @@ export default function ReportsPage() {
                 Format d'export
               </label>
               <div className="flex gap-4">
-                <label className="flex items-center">
-                  <input
-                    type="radio"
-                    name="format"
-                    value="pdf"
-                    defaultChecked
-                    className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">PDF</span>
-                </label>
-                <label className="flex items-center">
-                  <input
-                    type="radio"
-                    name="format"
-                    value="excel"
-                    className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">Excel</span>
-                </label>
-                <label className="flex items-center">
-                  <input
-                    type="radio"
-                    name="format"
-                    value="csv"
-                    className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">CSV</span>
-                </label>
+                {(['pdf', 'excel', 'csv'] as const).map((fmt) => (
+                  <label key={fmt} className="flex items-center cursor-pointer">
+                    <input
+                      type="radio"
+                      name="format"
+                      value={fmt}
+                      checked={selectedFormat === fmt}
+                      onChange={() => setSelectedFormat(fmt)}
+                      className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                    />
+                    <span className="ml-2 text-sm text-gray-700">{fmt.toUpperCase()}</span>
+                  </label>
+                ))}
               </div>
             </div>
           </div>
@@ -311,12 +324,24 @@ export default function ReportsPage() {
           <div className="mt-6 flex gap-3">
             <button
               onClick={handleGenerateReport}
-              className="flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
+              disabled={generating}
+              className="flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-5 h-5 mr-2" />
-              Générer le rapport
+              {generating ? 'Génération en cours...' : 'Générer le rapport'}
             </button>
-            <button className="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors">
+            <button
+              onClick={() => {
+                setSelectedReport('');
+                setSelectedFiliere('');
+                setSelectedNiveau('');
+                setStartDate('');
+                setEndDate('');
+                setSelectedFormat('pdf');
+                setError('');
+              }}
+              className="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors"
+            >
               Réinitialiser
             </button>
           </div>

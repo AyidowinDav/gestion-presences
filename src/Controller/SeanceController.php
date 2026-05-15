@@ -181,16 +181,23 @@ class SeanceController extends AbstractController
     #[Route('/{id}', name: 'api_seances_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
     public function delete(int $id): JsonResponse
     {
-        $seance = $this->entityManager->getRepository(Seance::class)->find($id);
+        try {
+            $seance = $this->entityManager->getRepository(Seance::class)->find($id);
 
-        if (!$seance) {
-            return new JsonResponse(['error' => 'Séance non trouvée'], 404);
+            if (!$seance) {
+                return new JsonResponse(['error' => 'Séance non trouvée'], 404);
+            }
+
+            $this->entityManager->remove($seance);
+            $this->entityManager->flush();
+
+            return new JsonResponse(['message' => 'Séance supprimée avec succès']);
+        } catch (\Throwable $e) {
+            return new JsonResponse([
+                'error' => 'Erreur lors de la suppression de la séance',
+                'message' => $e->getMessage()
+            ], 500);
         }
-
-        $this->entityManager->remove($seance);
-        $this->entityManager->flush();
-
-        return new JsonResponse(['message' => 'Séance supprimée avec succès']);
     }
 
     private function formatSeance(Seance $seance): array
@@ -221,10 +228,9 @@ class SeanceController extends AbstractController
                     'nom' => $cours->getFiliere()->getNom(),
                 ] : null,
                 'options' => $cours->getOptions() ? [
-                    'id'         => $cours->getOptions()->getId(),
-                    'nom'        => $cours->getOptions()->getNom(),
-                    'code'       => $cours->getOptions()->getCode(),
-                    'filiere_id' => $cours->getOptions()->getFiliere()?->getId(),
+                    'id'   => $cours->getOptions()->getId(),
+                    'nom'  => $cours->getOptions()->getNom(),
+                    'code' => $cours->getOptions()->getCode(),
                 ] : null,
             ] : null,
             'salle' => $salle ? [

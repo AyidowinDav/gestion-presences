@@ -3,108 +3,150 @@ import { Plus, Edit, Trash2, ChevronRight, AlertCircle, FolderTree } from 'lucid
 import apiService from '../services/api';
 import Modal from '../components/Modal';
 import AddFiliereOptionForm from '../components/forms/AddFiliereOptionForm';
-import EditFiliereForm from '../components/forms/EditFiliereForm';
 import AddOptionForm from '../components/forms/AddOptionForm';
 import { useAppData } from '../context/AppDataContext';
 
 export default function MajeursPage() {
   const { data, loading, error: contextError, refreshFilieres } = useAppData();
-  const filieres = data.filieres;
   const options = data.options;
+  const filieres = data.filieres;
   const [localError, setLocalError] = useState('');
   const error = localError || contextError;
-  const [expandedFiliere, setExpandedFiliere] = useState<number | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [editingFiliereId, setEditingFiliereId] = useState<number | null>(null);
-  const [addingOptionFiliereId, setAddingOptionFiliereId] = useState<number | null>(null);
 
-  const toggleFiliere = (id: number) => {
-    setExpandedFiliere(expandedFiliere === id ? null : id);
+  const [expandedOption, setExpandedOption] = useState<number | null>(null);
+  const [showAddOptionModal, setShowAddOptionModal] = useState(false);
+  const [editingOption, setEditingOption] = useState<{ id: number; nom: string; code: string } | null>(null);
+  const [editOptionErrors, setEditOptionErrors] = useState<{ nom?: string; code?: string }>({});
+  const [addingFiliereOptionId, setAddingFiliereOptionId] = useState<number | null>(null);
+  const [editingFiliere, setEditingFiliere] = useState<{ id: number; nom: string; code: string } | null>(null);
+  const [editFiliereErrors, setEditFiliereErrors] = useState<{ nom?: string; code?: string }>({});
+  // Ajout filière inline dans le modal d'édition d'option
+  const [showInlineAddFiliere, setShowInlineAddFiliere] = useState(false);
+  const [inlineFiliereData, setInlineFiliereData] = useState({ nom: '', code: '' });
+  const [inlineFiliereErrors, setInlineFiliereErrors] = useState<{ nom?: string; code?: string }>({});
+
+  const toggleOption = (id: number) => {
+    setExpandedOption(expandedOption === id ? null : id);
   };
 
-  const handleAddFiliereSubmit = async (data: any) => {
+  const getFilieresForOption = (optionId: number) => {
+    return filieres.filter(f => f.option_id === optionId);
+  };
+
+  // ── Création d'une option (+ ses filières initiales)
+  const handleAddOptionSubmit = async (data: any) => {
     try {
-      const newFiliere = await apiService.createFiliere(data.filiere);
-      if (data.options?.length > 0) {
+      const newOption = await apiService.createOption({ nom: data.option.nom, code: data.option.code });
+      if (data.filieres?.length > 0) {
         await Promise.all(
-          data.options.map((option: any) => apiService.createOption({ ...option, filiere_id: newFiliere.id }))
+          data.filieres.map((f: any) =>
+            apiService.createFiliere({ nom: f.nom, code: f.code, option_id: newOption.id })
+          )
         );
       }
       await refreshFilieres();
-      setShowAddModal(false);
+      setShowAddOptionModal(false);
       setLocalError('');
     } catch (err: any) {
-      setLocalError(err.message || 'Erreur lors de l\'ajout de la filière et/ou des options');
+      setLocalError(err.message || 'Erreur lors de l\'ajout');
     }
   };
 
-  const handleDelete = async (id: number) => {
-    const optionsToDelete = getOptionsByFiliere(id);
-    if (optionsToDelete.length > 0) {
-      setLocalError(`Impossible de supprimer cette filière car elle contient ${optionsToDelete.length} option${optionsToDelete.length > 1 ? 's' : ''}. Veuillez d'abord supprimer toutes les options de cette filière.`);
-      return;
-    }
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette filière ?')) {
-      try {
-        await apiService.deleteFiliere(id);
-        setLocalError('');
-        await refreshFilieres();
-      } catch (err: any) {
-        setLocalError(err.response?.data?.message || err.message || 'Erreur lors de la suppression');
-      }
-    }
-  };
-
-  const handleEditFiliere = (id: number) => {
-    setEditingFiliereId(id);
-  };
-
-  const handleEditFiliereSubmit = async (data: any) => {
-    try {
-      await apiService.updateFiliere(editingFiliereId!, data.filiere);
-      await Promise.all([
-        ...data.optionsToAdd.map((option: any) =>
-          apiService.createOption({ ...option, filiere_id: editingFiliereId! })
-        ),
-        ...data.optionsToDelete.map((id: number) => apiService.deleteOption(id)),
-      ]);
-      setEditingFiliereId(null);
-      await refreshFilieres();
-    } catch (err: any) {
-      setLocalError(err.message || 'Erreur lors de la modification');
-    }
-  };
-
-  const handleAddOption = (filiereId: number) => {
-    setAddingOptionFiliereId(filiereId);
-  };
-
-  const handleAddOptionSubmit = async (data: any) => {
-    try {
-      await apiService.createOption(data);
-      setAddingOptionFiliereId(null);
-      setLocalError('');
-      await refreshFilieres();
-    } catch (err: any) {
-      setLocalError(err.message || 'Erreur lors de la création de l\'option');
-    }
-  };
-
+  // ── Suppression d'une option
   const handleDeleteOption = async (id: number) => {
-    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette option ?')) {
+    const count = getFilieresForOption(id).length;
+    const msg = count > 0
+      ? `Cette option contient ${count} filière(s). Les filières seront détachées. Confirmer ?`
+      : 'Êtes-vous sûr de vouloir supprimer cette option ?';
+    if (window.confirm(msg)) {
       try {
         await apiService.deleteOption(id);
         await refreshFilieres();
+        setLocalError('');
       } catch (err: any) {
-        setLocalError(err.message || 'Erreur lors de la suppression de l\'option');
+        setLocalError(err.message || 'Erreur lors de la suppression');
       }
     }
   };
 
-  // Grouper les options par filière
-  const getOptionsByFiliere = (filiereId: number) => {
-    return options.filter(option => option.filiere_id === filiereId);
+  // ── Modification d'une option
+  const handleEditOptionSubmit = async () => {
+    if (!editingOption) return;
+    const errors: { nom?: string; code?: string } = {};
+    if (!editingOption.nom.trim()) errors.nom = 'Requis';
+    if (!editingOption.code.trim()) errors.code = 'Requis';
+    if (Object.keys(errors).length > 0) { setEditOptionErrors(errors); return; }
+    try {
+      await apiService.updateOption(editingOption.id, { nom: editingOption.nom.trim(), code: editingOption.code.trim().toUpperCase() });
+      setEditingOption(null);
+      setEditOptionErrors({});
+      setShowInlineAddFiliere(false);
+      setInlineFiliereData({ nom: '', code: '' });
+      await refreshFilieres();
+    } catch (err: any) {
+      setLocalError(err.message || 'Erreur lors de la modification de l\'option');
+    }
   };
+
+  // ── Ajout filière inline depuis le modal d'édition d'option
+  const handleInlineAddFiliere = async () => {
+    if (!editingOption) return;
+    const errors: { nom?: string; code?: string } = {};
+    if (!inlineFiliereData.nom.trim()) errors.nom = 'Requis';
+    if (!inlineFiliereData.code.trim()) errors.code = 'Requis';
+    if (Object.keys(errors).length > 0) { setInlineFiliereErrors(errors); return; }
+    try {
+      await apiService.createFiliere({ nom: inlineFiliereData.nom.trim(), code: inlineFiliereData.code.trim().toUpperCase(), option_id: editingOption.id });
+      setInlineFiliereData({ nom: '', code: '' });
+      setInlineFiliereErrors({});
+      setShowInlineAddFiliere(false);
+      await refreshFilieres();
+    } catch (err: any) {
+      setLocalError(err.message || 'Erreur lors de la création de la filière');
+    }
+  };
+
+  // ── Modification filière inline depuis le modal d'édition d'option
+  const handleInlineEditFiliereSubmit = async () => {
+    if (!editingFiliere) return;
+    const errors: { nom?: string; code?: string } = {};
+    if (!editingFiliere.nom.trim()) errors.nom = 'Requis';
+    if (!editingFiliere.code.trim()) errors.code = 'Requis';
+    if (Object.keys(errors).length > 0) { setEditFiliereErrors(errors); return; }
+    try {
+      await apiService.updateFiliere(editingFiliere.id, { nom: editingFiliere.nom.trim(), code: editingFiliere.code.trim().toUpperCase() });
+      setEditingFiliere(null);
+      setEditFiliereErrors({});
+      await refreshFilieres();
+    } catch (err: any) {
+      setLocalError(err.message || 'Erreur lors de la modification de la filière');
+    }
+  };
+
+  // ── Ajout d'une filière dans une option
+  const handleAddFiliereSubmit = async (data: any) => {
+    try {
+      await apiService.createFiliere({ nom: data.nom, code: data.code, option_id: addingFiliereOptionId! });
+      setAddingFiliereOptionId(null);
+      setLocalError('');
+      await refreshFilieres();
+    } catch (err: any) {
+      setLocalError(err.message || 'Erreur lors de la création de la filière');
+    }
+  };
+
+  // ── Suppression d'une filière
+  const handleDeleteFiliere = async (id: number) => {
+    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette filière ?')) {
+      try {
+        await apiService.deleteFiliere(id);
+        await refreshFilieres();
+      } catch (err: any) {
+        setLocalError(err.message || 'Erreur lors de la suppression de la filière');
+      }
+    }
+  };
+
 
   return (
     <>
@@ -112,207 +154,326 @@ export default function MajeursPage() {
         {/* En-tête */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Gestion des Filières & Options</h1>
-            <p className="text-gray-600 mt-1">Organisez les filières et leurs options</p>
+            <h1 className="text-3xl font-bold text-gray-900">Gestion des Options & Filières</h1>
+            <p className="text-gray-600 mt-1">Une option regroupe plusieurs filières</p>
           </div>
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => setShowAddOptionModal(true)}
             className="flex items-center px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
           >
             <Plus className="w-5 h-5 mr-2" />
-            Ajouter une filière
+            Ajouter une option
           </button>
         </div>
 
         {/* Statistiques */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
+            <p className="text-sm font-medium text-purple-600 mb-1">Total Options</p>
+            <p className="text-3xl font-bold text-purple-900">{options.length}</p>
+          </div>
           <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
             <p className="text-sm font-medium text-blue-600 mb-1">Total Filières</p>
             <p className="text-3xl font-bold text-blue-900">{filieres.length}</p>
           </div>
-          <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
-            <p className="text-sm font-medium text-purple-600 mb-1">Total Options</p>
-            <p className="text-3xl font-bold text-purple-900">
-              {options.length}
-            </p>
-          </div>
         </div>
 
-        {/* Liste des filières */}
+        {/* Liste des options */}
         <div className="space-y-4">
           {loading ? (
             <div className="text-center py-12 text-gray-400">Chargement en cours...</div>
-          ) : filieres.length === 0 ? (
+          ) : options.length === 0 ? (
             <div className="text-center py-12">
               <FolderTree className="mx-auto h-12 w-12 text-gray-400" />
-              <h3 className="mt-2 text-sm font-medium text-gray-900">Aucune filière trouvée</h3>
-              <p className="mt-1 text-sm text-gray-500">
-                Commencez par ajouter une filière pour organiser vos options
-              </p>
+              <h3 className="mt-2 text-sm font-medium text-gray-900">Aucune option trouvée</h3>
+              <p className="mt-1 text-sm text-gray-500">Commencez par ajouter une option</p>
             </div>
           ) : (
-            filieres.map((filiere) => (
-              <div
-                key={filiere.id}
-                className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
-              >
-                {/* En-tête de la filière */}
-                <div className="p-6 bg-gradient-to-r from-blue-50 to-white border-b border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 flex-1">
-                      <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center">
-                        <FolderTree className="w-6 h-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3">
-                          <h3 className="text-lg font-semibold text-gray-900">
-                            {filiere.nom}
-                          </h3>
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            {filiere.code}
-                          </span>
-                          <span className={`text-sm ${getOptionsByFiliere(filiere.id).length > 0 ? 'text-green-600 font-semibold' : 'text-gray-500'}`}>
-                            {getOptionsByFiliere(filiere.id).length} option{getOptionsByFiliere(filiere.id).length !== 1 ? 's' : ''}
-                            {getOptionsByFiliere(filiere.id).length > 0 && ' ✓'}
-                          </span>
+            options.map((option) => {
+              const optionFilieres = getFilieresForOption(option.id);
+              return (
+                <div key={option.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                  {/* En-tête de l'option */}
+                  <div className="p-6 bg-gradient-to-r from-purple-50 to-white border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4 flex-1">
+                        <div className="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center">
+                          <FolderTree className="w-6 h-6 text-white" />
                         </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleEditFiliere(filiere.id)}
-                        className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                      >
-                        <Edit className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(filiere.id)}
-                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-5 h-5" />
-                      </button>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => toggleFiliere(filiere.id)}
-                          className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                          title={getOptionsByFiliere(filiere.id).length > 0 ? "Voir les options" : "Voir les options (aucune pour le moment)"}
-                        >
-                          <ChevronRight
-                            className={`w-5 h-5 transition-transform ${expandedFiliere === filiere.id ? 'rotate-90' : ''}`}
-                          />
-                        </button>
-                        {getOptionsByFiliere(filiere.id).length === 0 && (
-                          <button
-                            onClick={() => handleAddOption(filiere.id)}
-                            className="flex items-center px-3 py-1.5 text-sm bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
-                          >
-                            <Plus className="w-4 h-4 mr-1" />
-                            Ajouter la première option
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Options (si la filière est étendue) */}
-                {expandedFiliere === filiere.id && (
-                  <div className="p-6 bg-gray-50">
-                    <div className="flex items-center justify-between mb-4">
-                      <h4 className="text-sm font-semibold text-gray-700 uppercase">
-                        Options disponibles ({getOptionsByFiliere(filiere.id).length})
-                      </h4>
-                      <button
-                        onClick={() => handleAddOption(filiere.id)}
-                        className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Ajouter une option
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {getOptionsByFiliere(filiere.id).map((option) => (
-                        <div
-                          key={option.id}
-                          className="bg-white rounded-lg border border-gray-200 p-4 hover:border-blue-300 hover:shadow-md transition-all"
-                        >
-                          <div className="flex items-start justify-between mb-2">
-                            <div className="flex-1">
-                              <h5 className="font-semibold text-gray-900">{option.nom}</h5>
-                              <p className="text-sm text-gray-500 mt-1">Code: {option.code}</p>
-                            </div>
-                            <div className="flex gap-1">
-                              <button className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors">
-                                <Edit className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteOption(option.id)}
-                                className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3">
+                            <h3 className="text-lg font-semibold text-gray-900">{option.nom}</h3>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                              {option.code}
+                            </span>
+                            <span className={`text-sm ${optionFilieres.length > 0 ? 'text-green-600 font-semibold' : 'text-gray-500'}`}>
+                              {optionFilieres.length} filière{optionFilieres.length !== 1 ? 's' : ''}
+                              {optionFilieres.length > 0 && ' ✓'}
+                            </span>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                    {getOptionsByFiliere(filiere.id).length === 0 && (
-                      <div className="text-center py-8">
-                        <p className="text-gray-500 text-sm">
-                          Cette filière n'a pas d'options spécifiques
-                        </p>
-                        <button className="mt-3 flex items-center mx-auto px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
-                          <Plus className="w-4 h-4 mr-1" />
-                          Ajouter la première option
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => { setEditingOption({ id: option.id, nom: option.nom, code: option.code }); setEditOptionErrors({}); }}
+                          className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                        >
+                          <Edit className="w-5 h-5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteOption(option.id)}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
+                        <button
+                          onClick={() => toggleOption(option.id)}
+                          className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                        >
+                          <ChevronRight className={`w-5 h-5 transition-transform ${expandedOption === option.id ? 'rotate-90' : ''}`} />
                         </button>
                       </div>
-                    )}
+                    </div>
                   </div>
-                )}
-              </div>
-            ))
+
+                  {/* Filières (si l'option est étendue) */}
+                  {expandedOption === option.id && (
+                    <div className="p-6 bg-gray-50">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="text-sm font-semibold text-gray-700 uppercase">
+                          Filières ({optionFilieres.length})
+                        </h4>
+                        <button
+                          onClick={() => setAddingFiliereOptionId(option.id)}
+                          className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                        >
+                          <Plus className="w-4 h-4 mr-1" />
+                          Ajouter une filière
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {optionFilieres.map((filiere) => (
+                          <div key={filiere.id} className="bg-white rounded-lg border border-gray-200 p-4 hover:border-blue-300 hover:shadow-md transition-all">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h5 className="font-semibold text-gray-900">{filiere.nom}</h5>
+                                <p className="text-sm text-gray-500 mt-1">Code : {filiere.code}</p>
+                              </div>
+                              <div className="flex gap-1">
+                                <button
+                                  onClick={() => { setEditingFiliere({ id: filiere.id, nom: filiere.nom, code: filiere.code }); setEditFiliereErrors({}); }}
+                                  className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteFiliere(filiere.id)}
+                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      {optionFilieres.length === 0 && (
+                        <div className="text-center py-8 text-gray-500 text-sm">
+                          Aucune filière dans cette option.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
 
-        {/* Add Filiere Modal */}
-        <Modal
-          isOpen={showAddModal}
-          onClose={() => setShowAddModal(false)}
-          title="Ajouter une filière et ses options"
-        >
+        {/* Modal ajout option + filières */}
+        <Modal isOpen={showAddOptionModal} onClose={() => setShowAddOptionModal(false)} title="Ajouter une option et ses filières">
           <AddFiliereOptionForm
-            onSubmit={handleAddFiliereSubmit}
-            onCancel={() => setShowAddModal(false)}
-          />
-        </Modal>
-
-        {/* Edit Filiere Modal */}
-        <Modal
-          isOpen={editingFiliereId !== null}
-          onClose={() => setEditingFiliereId(null)}
-          title="Modifier une filière"
-        >
-          <EditFiliereForm
-            filiereId={editingFiliereId!}
-            initialFiliere={filieres.find(f => f.id === editingFiliereId) || { nom: '', code: '' }}
-            initialOptions={getOptionsByFiliere(editingFiliereId!)}
-            onSubmit={handleEditFiliereSubmit}
-            onCancel={() => setEditingFiliereId(null)}
-          />
-        </Modal>
-
-        {/* Modal d'ajout d'option */}
-        <Modal
-          isOpen={addingOptionFiliereId !== null}
-          onClose={() => setAddingOptionFiliereId(null)}
-          title="Ajouter une option"
-        >
-          <AddOptionForm
-            filiereId={addingOptionFiliereId!}
             onSubmit={handleAddOptionSubmit}
-            onCancel={() => setAddingOptionFiliereId(null)}
+            onCancel={() => setShowAddOptionModal(false)}
           />
         </Modal>
+
+        {/* Modal modification option */}
+        <Modal
+          isOpen={editingOption !== null}
+          onClose={() => { setEditingOption(null); setEditOptionErrors({}); setShowInlineAddFiliere(false); setInlineFiliereData({ nom: '', code: '' }); setEditingFiliere(null); }}
+          title="Modifier l'option"
+        >
+          {editingOption && (
+            <div className="space-y-5">
+              {/* Champs de l'option */}
+              <div className="bg-purple-50 p-4 rounded-lg border border-purple-200 space-y-3">
+                <h4 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Option</h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom <span className="text-red-500">*</span></label>
+                    <input
+                      type="text"
+                      value={editingOption.nom}
+                      onChange={(e) => setEditingOption(prev => prev ? { ...prev, nom: e.target.value } : prev)}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none ${editOptionErrors.nom ? 'border-red-500' : 'border-gray-300'}`}
+                    />
+                    {editOptionErrors.nom && <p className="text-red-600 text-xs mt-1">{editOptionErrors.nom}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Code <span className="text-red-500">*</span></label>
+                    <input
+                      type="text"
+                      value={editingOption.code}
+                      onChange={(e) => setEditingOption(prev => prev ? { ...prev, code: e.target.value.toUpperCase() } : prev)}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none uppercase ${editOptionErrors.code ? 'border-red-500' : 'border-gray-300'}`}
+                      maxLength={15}
+                    />
+                    {editOptionErrors.code && <p className="text-red-600 text-xs mt-1">{editOptionErrors.code}</p>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Filières liées */}
+              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                    Filières ({getFilieresForOption(editingOption.id).length})
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => { setShowInlineAddFiliere(true); setInlineFiliereData({ nom: '', code: '' }); setInlineFiliereErrors({}); }}
+                    className="flex items-center px-2.5 py-1 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5 mr-1" />
+                    Ajouter
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {getFilieresForOption(editingOption.id).map(f => (
+                    <div key={f.id}>
+                      {editingFiliere?.id === f.id ? (
+                        /* Édition inline d'une filière */
+                        <div className="bg-white p-3 rounded-lg border border-blue-300 space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <input
+                                type="text"
+                                value={editingFiliere.nom}
+                                onChange={(e) => setEditingFiliere(prev => prev ? { ...prev, nom: e.target.value } : prev)}
+                                className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${editFiliereErrors.nom ? 'border-red-500' : 'border-gray-300'}`}
+                                placeholder="Nom"
+                              />
+                              {editFiliereErrors.nom && <p className="text-red-600 text-xs mt-0.5">{editFiliereErrors.nom}</p>}
+                            </div>
+                            <div>
+                              <input
+                                type="text"
+                                value={editingFiliere.code}
+                                onChange={(e) => setEditingFiliere(prev => prev ? { ...prev, code: e.target.value.toUpperCase() } : prev)}
+                                className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase ${editFiliereErrors.code ? 'border-red-500' : 'border-gray-300'}`}
+                                placeholder="Code"
+                                maxLength={15}
+                              />
+                              {editFiliereErrors.code && <p className="text-red-600 text-xs mt-0.5">{editFiliereErrors.code}</p>}
+                            </div>
+                          </div>
+                          <div className="flex justify-end gap-2">
+                            <button onClick={() => { setEditingFiliere(null); setEditFiliereErrors({}); }} className="px-2.5 py-1 text-xs text-gray-600 border border-gray-300 rounded hover:bg-gray-50">Annuler</button>
+                            <button onClick={handleInlineEditFiliereSubmit} className="px-2.5 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700">Enregistrer</button>
+                          </div>
+                        </div>
+                      ) : (
+                        /* Affichage normal d'une filière */
+                        <div className="bg-white px-3 py-2 rounded-lg border border-gray-200 flex items-center justify-between">
+                          <div>
+                            <span className="text-sm font-medium text-gray-900">{f.nom}</span>
+                            <span className="ml-2 text-xs text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">{f.code}</span>
+                          </div>
+                          <div className="flex gap-1">
+                            <button
+                              onClick={() => { setEditingFiliere({ id: f.id, nom: f.nom, code: f.code }); setEditFiliereErrors({}); setShowInlineAddFiliere(false); }}
+                              className="p-1 text-green-600 hover:bg-green-50 rounded transition-colors"
+                            >
+                              <Edit className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteFiliere(f.id)}
+                              className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Formulaire inline ajout filière */}
+                  {showInlineAddFiliere && (
+                    <div className="bg-white p-3 rounded-lg border border-blue-300 space-y-2">
+                      <p className="text-xs font-medium text-blue-700">Nouvelle filière</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <input
+                            type="text"
+                            value={inlineFiliereData.nom}
+                            onChange={(e) => { setInlineFiliereData(p => ({ ...p, nom: e.target.value })); setInlineFiliereErrors(p => ({ ...p, nom: '' })); }}
+                            className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${inlineFiliereErrors.nom ? 'border-red-500' : 'border-gray-300'}`}
+                            placeholder="Nom"
+                          />
+                          {inlineFiliereErrors.nom && <p className="text-red-600 text-xs mt-0.5">{inlineFiliereErrors.nom}</p>}
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            value={inlineFiliereData.code}
+                            onChange={(e) => { setInlineFiliereData(p => ({ ...p, code: e.target.value.toUpperCase() })); setInlineFiliereErrors(p => ({ ...p, code: '' })); }}
+                            className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase ${inlineFiliereErrors.code ? 'border-red-500' : 'border-gray-300'}`}
+                            placeholder="Code"
+                            maxLength={15}
+                          />
+                          {inlineFiliereErrors.code && <p className="text-red-600 text-xs mt-0.5">{inlineFiliereErrors.code}</p>}
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button onClick={() => { setShowInlineAddFiliere(false); setInlineFiliereData({ nom: '', code: '' }); }} className="px-2.5 py-1 text-xs text-gray-600 border border-gray-300 rounded hover:bg-gray-50">Annuler</button>
+                        <button onClick={handleInlineAddFiliere} className="px-2.5 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700">Ajouter</button>
+                      </div>
+                    </div>
+                  )}
+
+                  {getFilieresForOption(editingOption.id).length === 0 && !showInlineAddFiliere && (
+                    <p className="text-center text-xs text-gray-500 py-3 italic">Aucune filière. Cliquez sur "Ajouter" pour en créer une.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2 border-t border-gray-200">
+                <button
+                  onClick={() => { setEditingOption(null); setEditOptionErrors({}); setShowInlineAddFiliere(false); setEditingFiliere(null); }}
+                  className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Fermer
+                </button>
+                <button onClick={handleEditOptionSubmit} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                  Enregistrer l'option
+                </button>
+              </div>
+            </div>
+          )}
+        </Modal>
+
+        {/* Modal ajout filière dans une option */}
+        <Modal isOpen={addingFiliereOptionId !== null} onClose={() => setAddingFiliereOptionId(null)} title="Ajouter une filière">
+          <AddOptionForm
+            optionId={addingFiliereOptionId!}
+            onSubmit={handleAddFiliereSubmit}
+            onCancel={() => setAddingFiliereOptionId(null)}
+          />
+        </Modal>
+
 
         {/* Message d'erreur */}
         {error && (

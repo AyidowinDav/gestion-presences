@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Entity\Cours;
+use App\Entity\Etudiant;
 use App\Entity\Filiere;
 use App\Entity\Options;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,12 +19,27 @@ class FiliereController extends AbstractController
         private EntityManagerInterface $entityManager
     ) {}
 
+    private function formatFiliere(Filiere $filiere): array
+    {
+        return [
+            'id'        => $filiere->getId(),
+            'nom'       => $filiere->getNom(),
+            'code'      => $filiere->getCode(),
+            'option_id' => $filiere->getOption()?->getId(),
+            'option'    => $filiere->getOption() ? [
+                'id'   => $filiere->getOption()->getId(),
+                'nom'  => $filiere->getOption()->getNom(),
+                'code' => $filiere->getOption()->getCode(),
+            ] : null,
+        ];
+    }
+
     #[Route('/check-unique', name: 'api_filieres_check_unique', methods: ['GET'])]
     public function checkUnique(Request $request): JsonResponse
     {
         try {
-            $nom = $request->query->get('nom', '');
-            $code = $request->query->get('code', '');
+            $nom       = $request->query->get('nom', '');
+            $code      = $request->query->get('code', '');
             $excludeId = $request->query->get('exclude_id');
 
             $qb = $this->entityManager->getRepository(Filiere::class)->createQueryBuilder('f')
@@ -50,24 +67,7 @@ class FiliereController extends AbstractController
 
         $data = [];
         foreach ($filieres as $filiere) {
-            $options = $this->entityManager->getRepository(Options::class)->findBy(['filiere' => $filiere]);
-
-            $optionsList = [];
-            foreach ($options as $option) {
-                $optionsList[] = [
-                    'id' => $option->getId(),
-                    'nom' => $option->getNom(),
-                    'code' => $option->getCode(),
-                    'filiere_id' => $filiere->getId()
-                ];
-            }
-
-            $data[] = [
-                'id' => $filiere->getId(),
-                'nom' => $filiere->getNom(),
-                'code' => $filiere->getCode(),
-                'options' => $optionsList
-            ];
+            $data[] = $this->formatFiliere($filiere);
         }
 
         return new JsonResponse($data);
@@ -76,26 +76,37 @@ class FiliereController extends AbstractController
     #[Route('', name: 'api_filieres_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
+        try {
+            $data = json_decode($request->getContent(), true);
 
-        if (!isset($data['nom']) || !isset($data['code'])) {
-            return new JsonResponse(['error' => 'Le nom et le code sont requis'], 400);
+            if (!isset($data['nom']) || !isset($data['code'])) {
+                return new JsonResponse(['error' => 'Le nom et le code sont requis'], 400);
+            }
+
+            $filiere = new Filiere();
+            $filiere->setNom($data['nom']);
+            $filiere->setCode($data['code']);
+
+            if (!empty($data['option_id'])) {
+                $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
+                if ($option) {
+                    $filiere->setOption($option);
+                }
+            }
+
+            $this->entityManager->persist($filiere);
+            $this->entityManager->flush();
+
+            return new JsonResponse(
+                $this->formatFiliere($filiere) + ['message' => 'Filière créée avec succès'],
+                201
+            );
+        } catch (\Throwable $e) {
+            return new JsonResponse([
+                'error'   => 'Erreur lors de la création de la filière',
+                'message' => $e->getMessage(),
+            ], 500);
         }
-
-        $filiere = new Filiere();
-        $filiere->setNom($data['nom']);
-        $filiere->setCode($data['code']);
-
-        $this->entityManager->persist($filiere);
-        $this->entityManager->flush();
-
-        return new JsonResponse([
-            'id' => $filiere->getId(),
-            'nom' => $filiere->getNom(),
-            'code' => $filiere->getCode(),
-            'options' => [],
-            'message' => 'Filière créée avec succès'
-        ], 201);
     }
 
     #[Route('/{id}', name: 'api_filieres_show', methods: ['GET'], requirements: ['id' => '\d+'])]
@@ -107,23 +118,7 @@ class FiliereController extends AbstractController
             return new JsonResponse(['error' => 'Filière non trouvée'], 404);
         }
 
-        $options = $this->entityManager->getRepository(Options::class)->findBy(['filiere' => $filiere]);
-        $optionsList = [];
-        foreach ($options as $option) {
-            $optionsList[] = [
-                'id' => $option->getId(),
-                'nom' => $option->getNom(),
-                'code' => $option->getCode(),
-                'filiere_id' => $filiere->getId()
-            ];
-        }
-
-        return new JsonResponse([
-            'id' => $filiere->getId(),
-            'nom' => $filiere->getNom(),
-            'code' => $filiere->getCode(),
-            'options' => $optionsList
-        ]);
+        return new JsonResponse($this->formatFiliere($filiere));
     }
 
     #[Route('/{id}', name: 'api_filieres_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
@@ -137,11 +132,16 @@ class FiliereController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
 
-        if (isset($data['nom'])) {
-            $filiere->setNom($data['nom']);
-        }
-        if (isset($data['code'])) {
-            $filiere->setCode($data['code']);
+        if (isset($data['nom']))  $filiere->setNom($data['nom']);
+        if (isset($data['code'])) $filiere->setCode($data['code']);
+
+        if (array_key_exists('option_id', $data)) {
+            if ($data['option_id']) {
+                $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
+                if ($option) $filiere->setOption($option);
+            } else {
+                $filiere->setOption(null);
+            }
         }
 
         $this->entityManager->flush();
@@ -158,29 +158,36 @@ class FiliereController extends AbstractController
             return new JsonResponse(['error' => 'Filière non trouvée'], 404);
         }
 
-        $optionsCount = $this->entityManager->getRepository(Options::class)
-            ->createQueryBuilder('o')
-            ->select('COUNT(o.id)')
-            ->where('o.filiere = :filiereId')
-            ->setParameter('filiereId', $id)
-            ->getQuery()
-            ->getSingleScalarResult();
+        $em = $this->entityManager;
 
-        if ((int)$optionsCount > 0) {
+        $etudiantsCount = (int) $em->getRepository(Etudiant::class)
+            ->createQueryBuilder('e')->select('COUNT(e.id)')
+            ->where('e.filiere = :id')->setParameter('id', $id)
+            ->getQuery()->getSingleScalarResult();
+
+        $coursCount = (int) $em->getRepository(Cours::class)
+            ->createQueryBuilder('c')->select('COUNT(c.id)')
+            ->where('c.filiere = :id')->setParameter('id', $id)
+            ->getQuery()->getSingleScalarResult();
+
+        $blockers = [];
+        if ($etudiantsCount > 0) $blockers[] = "$etudiantsCount étudiant(s)";
+        if ($coursCount > 0)     $blockers[] = "$coursCount cours";
+
+        if (!empty($blockers)) {
             return new JsonResponse([
-                'error' => 'Impossible de supprimer cette filière',
-                'message' => 'Veuillez d\'abord supprimer toutes les options de cette filière.',
-                'options_count' => (int)$optionsCount
+                'error'   => 'Impossible de supprimer cette filière',
+                'message' => 'Supprimez d\'abord : ' . implode(', ', $blockers) . ' rattaché(s) à cette filière.',
             ], 400);
         }
 
         try {
-            $this->entityManager->remove($filiere);
-            $this->entityManager->flush();
+            $em->remove($filiere);
+            $em->flush();
             return new JsonResponse(['message' => 'Filière supprimée avec succès']);
         } catch (\Throwable $e) {
             return new JsonResponse([
-                'error' => 'Erreur lors de la suppression',
+                'error'   => 'Erreur lors de la suppression',
                 'message' => $e->getMessage()
             ], 500);
         }

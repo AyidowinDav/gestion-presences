@@ -21,9 +21,11 @@ class Options
     #[ORM\Column(length: 15)]
     private ?string $code = null;
 
-    #[ORM\ManyToOne(inversedBy: 'options')]
-    #[ORM\JoinColumn(nullable: false)]
-    private ?Filiere $filiere = null;
+    /**
+     * @var Collection<int, Filiere>
+     */
+    #[ORM\OneToMany(targetEntity: Filiere::class, mappedBy: 'option')]
+    private Collection $filieres;
 
     /**
      * @var Collection<int, Etudiant>
@@ -39,6 +41,7 @@ class Options
 
     public function __construct()
     {
+        $this->filieres = new ArrayCollection();
         $this->etudiants = new ArrayCollection();
         $this->cours = new ArrayCollection();
     }
@@ -56,7 +59,6 @@ class Options
     public function setNom(string $nom): static
     {
         $this->nom = $nom;
-
         return $this;
     }
 
@@ -68,19 +70,33 @@ class Options
     public function setCode(string $code): static
     {
         $this->code = $code;
-
         return $this;
     }
 
-    public function getFiliere(): ?Filiere
+    /**
+     * @return Collection<int, Filiere>
+     */
+    public function getFilieres(): Collection
     {
-        return $this->filiere;
+        return $this->filieres;
     }
 
-    public function setFiliere(?Filiere $filiere): static
+    public function addFiliere(Filiere $filiere): static
     {
-        $this->filiere = $filiere;
+        if (!$this->filieres->contains($filiere)) {
+            $this->filieres->add($filiere);
+            $filiere->setOption($this);
+        }
+        return $this;
+    }
 
+    public function removeFiliere(Filiere $filiere): static
+    {
+        if ($this->filieres->removeElement($filiere)) {
+            if ($filiere->getOption() === $this) {
+                $filiere->setOption(null);
+            }
+        }
         return $this;
     }
 
@@ -98,19 +114,16 @@ class Options
             $this->etudiants->add($etudiant);
             $etudiant->setOptions($this);
         }
-
         return $this;
     }
 
     public function removeEtudiant(Etudiant $etudiant): static
     {
         if ($this->etudiants->removeElement($etudiant)) {
-            // set the owning side to null (unless already changed)
             if ($etudiant->getOptions() === $this) {
                 $etudiant->setOptions(null);
             }
         }
-
         return $this;
     }
 
@@ -128,19 +141,16 @@ class Options
             $this->cours->add($cour);
             $cour->setOptions($this);
         }
-
         return $this;
     }
 
     public function removeCour(Cours $cour): static
     {
         if ($this->cours->removeElement($cour)) {
-            // set the owning side to null (unless already changed)
             if ($cour->getOptions() === $this) {
                 $cour->setOptions(null);
             }
         }
-
         return $this;
     }
 }

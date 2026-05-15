@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Etudiant;
+use App\Entity\Enseignant;
 use App\Entity\Presence;
 use App\Entity\Seance;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,11 +37,130 @@ class RFIDController extends AbstractController
                      ?? $etudiantRepo->findOneBy(['matricule' => $uid])
                      ?? $etudiantRepo->findOneBy(['matricule' => strtoupper($uid)]);
 
+            $enseignantRepo = $this->entityManager->getRepository(Enseignant::class);
+            $enseignant = null;
+
             if (!$etudiant) {
+                $enseignant = $enseignantRepo->findOneBy(['uidRfid' => $uid])
+                    ?? $enseignantRepo->findOneBy(['uidRfid' => strtoupper($uid)]);
+
+                if ($enseignant) {
+                    // Chercher les séances actives du cours de cet enseignant aujourd'hui
+                    $nowEns      = new \DateTime();
+                    $nowTimeEns  = $nowEns->format('H:i');
+                    $todayStartEns = new \DateTime($nowEns->format('Y-m-d') . ' 00:00:00');
+                    $todayEndEns   = new \DateTime($nowEns->format('Y-m-d') . ' 23:59:59');
+
+                    /** @var Seance[] $seancesEns */
+                    $seancesEns = $this->entityManager->getRepository(Seance::class)
+                        ->createQueryBuilder('s')
+                        ->select('s', 'c', 'sa')
+                        ->innerJoin('s.cours', 'c')
+                        ->leftJoin('s.salle', 'sa')
+                        ->where('s.date >= :todayStart AND s.date <= :todayEnd')
+                        ->andWhere('c.enseignant = :enseignant')
+                        ->setParameter('todayStart', $todayStartEns)
+                        ->setParameter('todayEnd', $todayEndEns)
+                        ->setParameter('enseignant', $enseignant)
+                        ->getQuery()
+                        ->getResult();
+
+                    $activeSeanceEns = null;
+                    foreach ($seancesEns as $seanceEns) {
+                        $debutEns = $seanceEns->getHeureDebut()?->format('H:i');
+                        $finEns   = $seanceEns->getHeureFin()?->format('H:i');
+                        if (!$debutEns || !$finEns) continue;
+                        $debutTolEns = (clone $seanceEns->getHeureDebut())->modify('-15 minutes')->format('H:i');
+                        if ($nowTimeEns >= $debutTolEns && $nowTimeEns <= $finEns) {
+                            $activeSeanceEns = $seanceEns;
+                            break;
+                        }
+                    }
+
+                    if (!$activeSeanceEns) {
+                        return new JsonResponse([
+                            'success'    => true,
+                            'action'     => 'entree',
+                            'message'    => 'Badge enseignant reconnu — Aucune séance active',
+                            'enseignant' => $this->formatEnseignantInfo($enseignant),
+                        ]);
+                    }
+
+                    $seanceInfoEns = $this->formatSeanceInfo($activeSeanceEns);
+                    $presenceEns   = $this->entityManager->getRepository(Presence::class)->findOneBy([
+                        'enseignant' => $enseignant,
+                        'seance'     => $activeSeanceEns,
+                    ]);
+
+                    if (!$presenceEns) {
+                        $statutEns = ($nowTimeEns <= $activeSeanceEns->getHeureDebut()->format('H:i')) ? 'present' : 'retard';
+                        $presenceEns = new Presence();
+                        $presenceEns->setHeureEntree($nowEns);
+                        $presenceEns->setModeEntree('rfid');
+                        $presenceEns->setStatut($statutEns);
+                        $presenceEns->setSortieAnticipee(false);
+                        $presenceEns->setEnseignant($enseignant);
+                        $presenceEns->setSeance($activeSeanceEns);
+                        $this->entityManager->persist($presenceEns);
+                        $this->entityManager->flush();
+
+                        return new JsonResponse([
+                            'success'     => true,
+                            'action'      => 'entree',
+                            'message'     => 'Entrée enseignant enregistrée',
+                            'statut'      => $statutEns,
+                            'heureEntree' => $nowEns->format('H:i'),
+                            'heureSortie' => null,
+                            'enseignant'  => $this->formatEnseignantInfo($enseignant),
+                            'seance'      => $seanceInfoEns,
+                            'presenceId'  => $presenceEns->getId(),
+                        ]);
+                    }
+
+                    if ($presenceEns->getHeureSortie()) {
+                        $presenceEns->setHeureSortie(null);
+                        $presenceEns->setModeSortie(null);
+                        $presenceEns->setSortieAnticipee(false);
+                        $this->entityManager->flush();
+
+                        return new JsonResponse([
+                            'success'     => true,
+                            'action'      => 'rentree',
+                            'message'     => 'Ré-entrée enseignant enregistrée',
+                            'statut'      => $presenceEns->getStatut(),
+                            'heureEntree' => $presenceEns->getHeureEntree()->format('H:i'),
+                            'heureSortie' => null,
+                            'enseignant'  => $this->formatEnseignantInfo($enseignant),
+                            'seance'      => $seanceInfoEns,
+                            'presenceId'  => $presenceEns->getId(),
+                        ]);
+                    }
+
+                    $finMoins10Ens      = (clone $activeSeanceEns->getHeureFin())->modify('-10 minutes')->format('H:i');
+                    $sortieAnticipeeEns = $nowTimeEns < $finMoins10Ens;
+                    $presenceEns->setHeureSortie($nowEns);
+                    $presenceEns->setModeSortie('rfid');
+                    $presenceEns->setSortieAnticipee($sortieAnticipeeEns);
+                    $this->entityManager->flush();
+
+                    return new JsonResponse([
+                        'success'         => true,
+                        'action'          => 'sortie',
+                        'message'         => $sortieAnticipeeEns ? 'Sortie anticipée enseignant enregistrée' : 'Sortie enseignant enregistrée',
+                        'statut'          => $presenceEns->getStatut(),
+                        'heureEntree'     => $presenceEns->getHeureEntree()->format('H:i'),
+                        'heureSortie'     => $nowEns->format('H:i'),
+                        'sortieAnticipee' => $sortieAnticipeeEns,
+                        'enseignant'      => $this->formatEnseignantInfo($enseignant),
+                        'seance'          => $seanceInfoEns,
+                        'presenceId'      => $presenceEns->getId(),
+                    ]);
+                }
+
                 return new JsonResponse([
                     'success' => false,
                     'message' => 'Badge non reconnu',
-                    'details' => 'Aucun étudiant trouvé avec cet UID ou matricule',
+                    'details' => 'Aucun étudiant ou enseignant trouvé avec cet UID',
                 ]);
             }
 
@@ -275,6 +395,17 @@ class RFIDController extends AbstractController
             'niveau'    => $e->getNiveau(),
             'filiere'   => $e->getFiliere()?->getNom(),
             'option'    => $e->getOptions()?->getNom(),
+        ];
+    }
+
+    private function formatEnseignantInfo(Enseignant $e): array
+    {
+        return [
+            'id'      => $e->getId(),
+            'nom'     => $e->getNom(),
+            'prenom'  => $e->getPrenom(),
+            'grade'   => $e->getGrade(),
+            'uidRfid' => $e->getUidRfid(),
         ];
     }
 

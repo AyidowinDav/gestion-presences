@@ -26,9 +26,10 @@ export default function SessionsPage() {
   const loadData = () => { setLocalError(''); refreshSessions(); };
 
   const filteredSessions = sessions.filter(session => {
-    const matchesSearch = session.cours.intitule.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.cours.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.salle.nom.toLowerCase().includes(searchTerm.toLowerCase());
+    if (!session.cours) return false;
+    const matchesSearch = (session.cours.intitule ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (session.cours.code ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (session.salle?.nom ?? '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesNiveau = !selectedNiveau || session.cours.niveau === selectedNiveau;
     return matchesSearch && matchesNiveau;
   });
@@ -120,7 +121,7 @@ export default function SessionsPage() {
         <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 border border-orange-200">
           <p className="text-sm font-medium text-orange-600 mb-1">Salles utilisées</p>
           <p className="text-2xl font-bold text-orange-900">
-            {new Set(sessions.map(s => s.salle.id)).size}
+            {new Set(sessions.filter(s => s.salle).map(s => s.salle!.id)).size}
           </p>
         </div>
       </div>
@@ -209,8 +210,8 @@ export default function SessionsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div>
-                      <div className="font-medium">{session.salle.nom}</div>
-                      <div className="text-gray-500 text-xs">Capacité: {session.salle.capacite}</div>
+                      <div className="font-medium">{session.salle?.nom ?? '—'}</div>
+                      <div className="text-gray-500 text-xs">Capacité: {session.salle?.capacite ?? '—'}</div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">

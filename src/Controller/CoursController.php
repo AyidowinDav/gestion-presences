@@ -262,10 +262,9 @@ class CoursController extends AbstractController
                 'code' => $cours->getFiliere()->getCode()
             ] : null,
             'options' => $cours->getOptions() ? [
-                'id' => $cours->getOptions()->getId(),
+                'id'  => $cours->getOptions()->getId(),
                 'nom' => $cours->getOptions()->getNom(),
-                'code' => $cours->getOptions()->getCode(),
-                'filiere_id' => $cours->getOptions()->getFiliere() ? $cours->getOptions()->getFiliere()->getId() : null
+                'code'=> $cours->getOptions()->getCode(),
             ] : null
         ];
     }

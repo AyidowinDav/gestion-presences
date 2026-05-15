@@ -7,15 +7,15 @@ export interface Filiere {
   id: number;
   nom: string;
   code: string;
-  options?: Option[];
+  option_id?: number;
+  option?: Option;
 }
 
 export interface Option {
   id: number;
   nom: string;
   code: string;
-  filiere_id?: number;
-  filiere?: Filiere;
+  filieres?: Filiere[];
 }
 
 export interface Etudiant {
@@ -72,7 +72,7 @@ export interface Seance {
   type: string;
   statut: string;
   cours: Cours;
-  salle: Salle;
+  salle?: Salle | null;
 }
 
 export interface Presence {
@@ -124,12 +124,12 @@ interface CreateEnseignantData {
 interface FiliereData {
   nom: string;
   code: string;
+  option_id?: number;
 }
 
 interface OptionData {
   nom: string;
   code: string;
-  filiere_id: number;
 }
 
 interface SalleData {
@@ -393,30 +393,22 @@ class ApiService {
     });
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
-      throw new Error(err.error || err.message || 'Erreur lors de la suppression de la filière');
+      throw new Error(err.message || err.error || 'Erreur lors de la suppression de la filière');
     }
     return response.json();
   }
 
   // ── Options ────────────────────────────────────────────────────────────────
 
-  async getOptions(filiereId?: number): Promise<Option[]> {
+  async getOptions(): Promise<Option[]> {
     try {
-      const qs = filiereId ? `?filiere_id=${filiereId}` : '';
-      const response = await fetch(`${API_BASE_URL}/options${qs}`, {
+      const response = await fetch(`${API_BASE_URL}/options`, {
         headers: this.getAuthHeaders(),
       });
       return this.handleResponse<Option[]>(response);
     } catch (error) {
       this.handleFetchError(error);
     }
-  }
-
-  async getOptionsByFiliere(filiereId: number): Promise<Option[]> {
-    const response = await fetch(`${API_BASE_URL}/options/by-filiere/${filiereId}`, {
-      headers: this.getAuthHeaders(),
-    });
-    return this.handleResponse<Option[]>(response);
   }
 
   async createOption(data: OptionData): Promise<any> {
@@ -701,12 +693,23 @@ class ApiService {
     niveau?: string;
     format?: string;
   }) {
-    const qs = new URLSearchParams(params as any).toString();
+    const cleanParams: Record<string, string> = { type: params.type, startDate: params.startDate, endDate: params.endDate };
+    if (params.filiere) cleanParams.filiere = params.filiere;
+    if (params.niveau)  cleanParams.niveau  = params.niveau;
+    if (params.format)  cleanParams.format  = params.format;
+    const qs = new URLSearchParams(cleanParams).toString();
     const response = await fetch(`${API_BASE_URL}/reports/generate?${qs}`, {
       headers: this.getAuthHeaders(),
     });
-    if (!response.ok) return { message: 'Fonctionnalité en cours de développement' };
-    return response.json();
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || 'Erreur lors de la génération du rapport');
+    }
+    const blob = await response.blob();
+    const downloadUrl = URL.createObjectURL(blob);
+    const ext = params.format === 'excel' ? 'xlsx' : params.format === 'pdf' ? 'pdf' : 'csv';
+    const filename = `rapport-${params.type}-${new Date().toISOString().split('T')[0]}.${ext}`;
+    return { downloadUrl, filename };
   }
 
   async getRecentReports() {

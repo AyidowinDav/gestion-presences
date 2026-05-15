@@ -96,11 +96,11 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
   };
 
   const handleFiliereChange = (filiereId: string) => {
-    const selectedFiliere = filieres.find(f => f.id.toString() === filiereId);
+    const selectedFiliere = filieres.find(f => f.id.toString() === filiereId) as any;
     setFormData(prev => ({
       ...prev,
       filiere: selectedFiliere,
-      option: undefined
+      option: selectedFiliere?.option || undefined
     }));
   };
 
@@ -160,11 +160,8 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
   };
 
   const filteredOptions = formData.filiere?.id
-    ? options.filter(option =>
-        option.filiere?.id === formData.filiere!.id ||
-        option.filiere_id === formData.filiere!.id
-      )
-    : [];
+    ? options.filter((option: any) => option.filieres?.some((f: any) => f.id === (formData.filiere as any).id))
+    : options;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">

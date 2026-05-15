@@ -6,8 +6,10 @@ use App\Repository\EtudiantRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: EtudiantRepository::class)]
+#[UniqueEntity(fields: ['matricule'], message: 'Un étudiant avec ce matricule existe déjà.')]
 class Etudiant
 {
     #[ORM\Id]
@@ -15,6 +17,8 @@ class Etudiant
     #[ORM\Column]
     private ?int $id = null;
 
+    // Nous gardons uniquement les champs que vous avez confirmés dans votre entité
+    // Le frontend ne doit plus essayer d'envoyer 'email' ou 'adresse'
     #[ORM\Column(length: 50)]
     private ?string $matricule = null;
 

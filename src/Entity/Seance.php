@@ -42,7 +42,7 @@ class Seance
     /**
      * @var Collection<int, Presence>
      */
-    #[ORM\OneToMany(targetEntity: Presence::class, mappedBy: 'seance')]
+    #[ORM\OneToMany(targetEntity: Presence::class, mappedBy: 'seance', cascade: ['remove'], orphanRemoval: true)]
     private Collection $presences;
 
     public function __construct()

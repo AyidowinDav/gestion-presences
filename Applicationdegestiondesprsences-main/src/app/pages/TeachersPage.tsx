@@ -31,7 +31,7 @@ export default function TeachersPage() {
     });
     return data.teachers.map(teacher => ({
       ...teacher,
-      cours: courseMap.get(teacher.id) || teacher.cours || [],
+      cours: courseMap.get(teacher.id) ?? [],
     }));
   }, [data.teachers, data.courses]);
 

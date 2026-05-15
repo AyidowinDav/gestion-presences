@@ -17,37 +17,31 @@ class OptionsController extends AbstractController
         private EntityManagerInterface $entityManager
     ) {}
 
-    #[Route('/by-filiere/{filiereId}', name: 'api_options_by_filiere', methods: ['GET'])]
-    public function getByFiliere(int $filiereId): JsonResponse
+    private function formatOption(Options $option): array
     {
-        try {
-            $options = $this->entityManager->getRepository(Options::class)
-                ->createQueryBuilder('o')
-                ->leftJoin('o.filiere', 'f')
-                ->select('o', 'f')
-                ->where('o.filiere = :filiereId')
-                ->setParameter('filiereId', $filiereId)
-                ->getQuery()
-                ->getResult();
-
-            $data = [];
-            foreach ($options as $option) {
-                $data[] = $this->formatOption($option);
-            }
-
-            return new JsonResponse($data);
-        } catch (\Throwable $e) {
-            return new JsonResponse(['error' => 'Erreur', 'message' => $e->getMessage()], 500);
+        $filieresList = [];
+        foreach ($option->getFilieres() as $filiere) {
+            $filieresList[] = [
+                'id'   => $filiere->getId(),
+                'nom'  => $filiere->getNom(),
+                'code' => $filiere->getCode(),
+            ];
         }
+
+        return [
+            'id'       => $option->getId(),
+            'nom'      => $option->getNom(),
+            'code'     => $option->getCode(),
+            'filieres' => $filieresList,
+        ];
     }
 
     #[Route('/check-unique', name: 'api_options_check_unique', methods: ['GET'])]
     public function checkUnique(Request $request): JsonResponse
     {
         try {
-            $nom      = $request->query->get('nom', '');
-            $code     = $request->query->get('code', '');
-            $filiereId = $request->query->get('filiere_id');
+            $nom       = $request->query->get('nom', '');
+            $code      = $request->query->get('code', '');
             $excludeId = $request->query->get('exclude_id');
 
             $qb = $this->entityManager->getRepository(Options::class)->createQueryBuilder('o')
@@ -55,9 +49,6 @@ class OptionsController extends AbstractController
                 ->setParameter('nom', $nom)
                 ->setParameter('code', $code);
 
-            if ($filiereId) {
-                $qb->andWhere('o.filiere = :filiereId')->setParameter('filiereId', $filiereId);
-            }
             if ($excludeId) {
                 $qb->andWhere('o.id != :excludeId')->setParameter('excludeId', $excludeId);
             }
@@ -71,21 +62,10 @@ class OptionsController extends AbstractController
     }
 
     #[Route('', name: 'api_options_list', methods: ['GET'])]
-    public function list(Request $request): JsonResponse
+    public function list(): JsonResponse
     {
         try {
-            $filiereId = $request->query->get('filiere_id');
-
-            $qb = $this->entityManager->getRepository(Options::class)->createQueryBuilder('o')
-                ->leftJoin('o.filiere', 'f')
-                ->select('o', 'f');
-
-            if ($filiereId) {
-                $qb->andWhere('o.filiere = :filiereId')
-                   ->setParameter('filiereId', $filiereId);
-            }
-
-            $options = $qb->getQuery()->getResult();
+            $options = $this->entityManager->getRepository(Options::class)->findAll();
 
             $data = [];
             foreach ($options as $option) {
@@ -112,66 +92,12 @@ class OptionsController extends AbstractController
             $option->setNom($data['nom']);
             $option->setCode($data['code']);
 
-            if (!empty($data['filiere_id'])) {
-                $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
-                if ($filiere) {
-                    $option->setFiliere($filiere);
-                }
-            }
-
             $this->entityManager->persist($option);
             $this->entityManager->flush();
 
             return new JsonResponse($this->formatOption($option) + ['message' => 'Option créée avec succès'], 201);
         } catch (\Throwable $e) {
             return new JsonResponse(['error' => 'Erreur lors de la création', 'message' => $e->getMessage()], 500);
-        }
-    }
-
-    #[Route('/{id}', name: 'api_options_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
-    public function update(int $id, Request $request): JsonResponse
-    {
-        try {
-            $option = $this->entityManager->getRepository(Options::class)->find($id);
-
-            if (!$option) {
-                return new JsonResponse(['error' => 'Option non trouvée'], 404);
-            }
-
-            $data = json_decode($request->getContent(), true);
-
-            if (isset($data['nom']))  $option->setNom($data['nom']);
-            if (isset($data['code'])) $option->setCode($data['code']);
-
-            if (isset($data['filiere_id'])) {
-                $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
-                if ($filiere) $option->setFiliere($filiere);
-            }
-
-            $this->entityManager->flush();
-
-            return new JsonResponse(['message' => 'Option mise à jour avec succès']);
-        } catch (\Throwable $e) {
-            return new JsonResponse(['error' => 'Erreur lors de la mise à jour', 'message' => $e->getMessage()], 500);
-        }
-    }
-
-    #[Route('/{id}', name: 'api_options_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
-    public function delete(int $id): JsonResponse
-    {
-        try {
-            $option = $this->entityManager->getRepository(Options::class)->find($id);
-
-            if (!$option) {
-                return new JsonResponse(['error' => 'Option non trouvée'], 404);
-            }
-
-            $this->entityManager->remove($option);
-            $this->entityManager->flush();
-
-            return new JsonResponse(['message' => 'Option supprimée avec succès']);
-        } catch (\Throwable $e) {
-            return new JsonResponse(['error' => 'Erreur lors de la suppression', 'message' => $e->getMessage()], 500);
         }
     }
 
@@ -191,18 +117,58 @@ class OptionsController extends AbstractController
         }
     }
 
-    private function formatOption(Options $option): array
+    #[Route('/{id}', name: 'api_options_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
+    public function update(int $id, Request $request): JsonResponse
     {
-        return [
-            'id'         => $option->getId(),
-            'nom'        => $option->getNom(),
-            'code'       => $option->getCode(),
-            'filiere_id' => $option->getFiliere()?->getId(),
-            'filiere'    => $option->getFiliere() ? [
-                'id'  => $option->getFiliere()->getId(),
-                'nom' => $option->getFiliere()->getNom(),
-                'code'=> $option->getFiliere()->getCode(),
-            ] : null,
-        ];
+        try {
+            $option = $this->entityManager->getRepository(Options::class)->find($id);
+
+            if (!$option) {
+                return new JsonResponse(['error' => 'Option non trouvée'], 404);
+            }
+
+            $data = json_decode($request->getContent(), true);
+
+            if (isset($data['nom']))  $option->setNom($data['nom']);
+            if (isset($data['code'])) $option->setCode($data['code']);
+
+            $this->entityManager->flush();
+
+            return new JsonResponse(['message' => 'Option mise à jour avec succès']);
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'Erreur lors de la mise à jour', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    #[Route('/{id}', name: 'api_options_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
+    public function delete(int $id): JsonResponse
+    {
+        try {
+            $option = $this->entityManager->getRepository(Options::class)->find($id);
+
+            if (!$option) {
+                return new JsonResponse(['error' => 'Option non trouvée'], 404);
+            }
+
+            // Détacher les filières de cette option
+            foreach ($option->getFilieres() as $filiere) {
+                $filiere->setOption(null);
+            }
+
+            // Nuller les FK nullable sur étudiants et cours
+            foreach ($option->getEtudiants() as $etudiant) {
+                $etudiant->setOptions(null);
+            }
+            foreach ($option->getCours() as $cours) {
+                $cours->setOptions(null);
+            }
+
+            $this->entityManager->remove($option);
+            $this->entityManager->flush();
+
+            return new JsonResponse(['message' => 'Option supprimée avec succès']);
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'Erreur lors de la suppression', 'message' => $e->getMessage()], 500);
+        }
     }
 }

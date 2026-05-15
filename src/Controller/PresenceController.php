@@ -38,7 +38,8 @@ class PresenceController extends AbstractController
                 ->leftJoin('s.cours', 'c')
                 ->leftJoin('c.filiere', 'f')
                 ->leftJoin('c.options', 'o')
-                ->select('p', 'e', 'ef', 'eo', 's', 'c', 'f', 'o')
+                ->leftJoin('c.enseignant', 'ens')
+                ->select('p', 'e', 'ef', 'eo', 's', 'c', 'f', 'o', 'ens')
                 ->orderBy('p.heureEntree', 'DESC');
 
             if ($filiereId) {
@@ -212,29 +213,35 @@ class PresenceController extends AbstractController
 
     private function formatPresence(Presence $presence): array
     {
-        return [
-            'id' => $presence->getId(),
-            'heureEntree' => $presence->getHeureEntree()->format('Y-m-d H:i:s'),
-            'heureSortie' => $presence->getHeureSortie() ? $presence->getHeureSortie()->format('Y-m-d H:i:s') : null,
-            'modeEntree' => $presence->getModeEntree(),
-            'modeSortie' => $presence->getModeSortie(),
-            'statut' => $presence->getStatut(),
-            'sortieAnticipee' => $presence->isSortieAnticipee(),
-            'etudiant' => [
-                'id' => $presence->getEtudiant()->getId(),
-                'matricule' => $presence->getEtudiant()->getMatricule(),
-                'nom' => $presence->getEtudiant()->getNom(),
-                'prenom' => $presence->getEtudiant()->getPrenom(),
-                'niveau' => $presence->getEtudiant()->getNiveau(),
-                'filiere' => $presence->getEtudiant()->getFiliere() ? [
-                    'id' => $presence->getEtudiant()->getFiliere()->getId(),
-                    'nom' => $presence->getEtudiant()->getFiliere()->getNom()
+        $etudiant = $presence->getEtudiant();
+        $etudiantData = null;
+        if ($etudiant) {
+            $etudiantData = [
+                'id'       => $etudiant->getId(),
+                'matricule'=> $etudiant->getMatricule(),
+                'nom'      => $etudiant->getNom(),
+                'prenom'   => $etudiant->getPrenom(),
+                'niveau'   => $etudiant->getNiveau(),
+                'filiere'  => $etudiant->getFiliere() ? [
+                    'id'  => $etudiant->getFiliere()->getId(),
+                    'nom' => $etudiant->getFiliere()->getNom(),
                 ] : null,
-                'options' => $presence->getEtudiant()->getOptions() ? [
-                    'id' => $presence->getEtudiant()->getOptions()->getId(),
-                    'nom' => $presence->getEtudiant()->getOptions()->getNom()
-                ] : null
-            ],
+                'options'  => $etudiant->getOptions() ? [
+                    'id'  => $etudiant->getOptions()->getId(),
+                    'nom' => $etudiant->getOptions()->getNom(),
+                ] : null,
+            ];
+        }
+
+        return [
+            'id'             => $presence->getId(),
+            'heureEntree'    => $presence->getHeureEntree()->format('Y-m-d H:i:s'),
+            'heureSortie'    => $presence->getHeureSortie()?->format('Y-m-d H:i:s'),
+            'modeEntree'     => $presence->getModeEntree(),
+            'modeSortie'     => $presence->getModeSortie(),
+            'statut'         => $presence->getStatut(),
+            'sortieAnticipee'=> (bool) $presence->isSortieAnticipee(),
+            'etudiant'       => $etudiantData,
             'seance' => [
                 'id'        => $presence->getSeance()->getId(),
                 'date'      => $presence->getSeance()->getDate()->format('Y-m-d'),

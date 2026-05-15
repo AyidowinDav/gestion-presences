@@ -21,11 +21,9 @@ class Filiere
     #[ORM\Column(length: 15)]
     private ?string $code = null;
 
-    /**
-     * @var Collection<int, Options>
-     */
-    #[ORM\OneToMany(targetEntity: Options::class, mappedBy: 'filiere')]
-    private Collection $options;
+    #[ORM\ManyToOne(inversedBy: 'filieres')]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Options $option = null;
 
     /**
      * @var Collection<int, Etudiant>
@@ -41,11 +39,9 @@ class Filiere
 
     public function __construct()
     {
-        $this->options = new ArrayCollection();
         $this->etudiants = new ArrayCollection();
         $this->cours = new ArrayCollection();
     }
-
 
     public function getId(): ?int
     {
@@ -60,7 +56,6 @@ class Filiere
     public function setNom(string $nom): static
     {
         $this->nom = $nom;
-
         return $this;
     }
 
@@ -72,37 +67,17 @@ class Filiere
     public function setCode(string $code): static
     {
         $this->code = $code;
-
         return $this;
     }
 
-    /**
-     * @return Collection<int, Options>
-     */
-    public function getOptions(): Collection
+    public function getOption(): ?Options
     {
-        return $this->options;
+        return $this->option;
     }
 
-    public function addOption(Options $option): static
+    public function setOption(?Options $option): static
     {
-        if (!$this->options->contains($option)) {
-            $this->options->add($option);
-            $option->setFiliere($this);
-        }
-
-        return $this;
-    }
-
-    public function removeOption(Options $option): static
-    {
-        if ($this->options->removeElement($option)) {
-            // set the owning side to null (unless already changed)
-            if ($option->getFiliere() === $this) {
-                $option->setFiliere(null);
-            }
-        }
-
+        $this->option = $option;
         return $this;
     }
 
@@ -120,19 +95,16 @@ class Filiere
             $this->etudiants->add($etudiant);
             $etudiant->setFiliere($this);
         }
-
         return $this;
     }
 
     public function removeEtudiant(Etudiant $etudiant): static
     {
         if ($this->etudiants->removeElement($etudiant)) {
-            // set the owning side to null (unless already changed)
             if ($etudiant->getFiliere() === $this) {
                 $etudiant->setFiliere(null);
             }
         }
-
         return $this;
     }
 
@@ -150,21 +122,16 @@ class Filiere
             $this->cours->add($cour);
             $cour->setFiliere($this);
         }
-
         return $this;
     }
 
     public function removeCour(Cours $cour): static
     {
         if ($this->cours->removeElement($cour)) {
-            // set the owning side to null (unless already changed)
             if ($cour->getFiliere() === $this) {
                 $cour->setFiliere(null);
             }
         }
-
         return $this;
     }
-
-    
 }

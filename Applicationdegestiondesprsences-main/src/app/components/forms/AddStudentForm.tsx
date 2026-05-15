@@ -4,8 +4,8 @@ import { AlertCircle, User, GraduationCap, CreditCard } from 'lucide-react';
 interface AddStudentFormProps {
   onSubmit: (data: StudentFormData) => void;
   onCancel: () => void;
-  filieres: Array<{ id: number; nom: string; code: string }>;
-  options: Array<{ id: number; nom: string; code: string; filiere_id: number }>;
+  filieres: Array<{ id: number; nom: string; code: string; option_id?: number }>;
+  options: Array<{ id: number; nom: string; code: string; filieres?: Array<{ id: number }> }>;
 }
 
 interface StudentFormData {
@@ -42,7 +42,10 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
   };
 
   const handleFiliereChange = (filiereId: string) => {
-    setFormData(prev => ({ ...prev, filiereId: parseInt(filiereId) || 0, optionId: 0 }));
+    const id = parseInt(filiereId) || 0;
+    const filiere = filieres.find(f => f.id === id);
+    const autoOptionId = filiere?.option_id ?? 0;
+    setFormData(prev => ({ ...prev, filiereId: id, optionId: autoOptionId }));
     if (errors.filiereId) setErrors(prev => ({ ...prev, filiereId: '' }));
   };
 
@@ -81,7 +84,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
     }
   };
 
-  const filteredOptions = options.filter(o => o.filiere_id === formData.filiereId);
+  const filteredOptions = options.filter(o => o.filieres?.some(f => f.id === formData.filiereId));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">

@@ -1,231 +1,232 @@
 import React, { useState } from 'react';
+import { AlertCircle } from 'lucide-react';
+
+interface Option {
+  id: number;
+  nom: string;
+  code: string;
+}
 
 interface AddProgramFormProps {
-  onSubmit: (data: any) => void;
+  existingOptions: Option[];
+  submitError?: string;
+  onSubmit: (data: {
+    nom: string;
+    code: string;
+    option_id?: number;
+    newOption?: { nom: string; code: string };
+  }) => void;
   onCancel: () => void;
 }
 
-interface ProgramFormData {
-  code: string;
-  nom: string;
-  description: string;
-  departement: string;
-  niveau: string;
-  duree: string;
-}
+const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submitError, onSubmit, onCancel }) => {
+  const [nom, setNom] = useState('');
+  const [code, setCode] = useState('');
+  const [optionMode, setOptionMode] = useState<'none' | 'existing' | 'new'>('none');
+  const [selectedOptionId, setSelectedOptionId] = useState<number | ''>('');
+  const [newOptionNom, setNewOptionNom] = useState('');
+  const [newOptionCode, setNewOptionCode] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
 
-const AddProgramForm: React.FC<AddProgramFormProps> = ({ onSubmit, onCancel }) => {
-  const [formData, setFormData] = useState<ProgramFormData>({
-    code: '',
-    nom: '',
-    description: '',
-    departement: '',
-    niveau: 'L1',
-    duree: '3'
-  });
-  const [errors, setErrors] = useState<Partial<ProgramFormData>>({});
-
-  const validateForm = (): boolean => {
-    const newErrors: Partial<ProgramFormData> = {};
-
-    if (!formData.code.trim()) {
-      newErrors.code = 'Le code est obligatoire';
+  const validate = (): boolean => {
+    const errs: Record<string, string> = {};
+    if (!nom.trim()) errs.nom = 'Le nom est obligatoire';
+    if (!code.trim()) errs.code = 'Le code est obligatoire';
+    if (optionMode === 'existing' && !selectedOptionId) errs.option = 'Veuillez sélectionner une option';
+    if (optionMode === 'new') {
+      if (!newOptionNom.trim()) errs.newOptionNom = "Le nom de l'option est requis";
+      if (!newOptionCode.trim()) errs.newOptionCode = "Le code de l'option est requis";
     }
-
-    if (!formData.nom.trim()) {
-      newErrors.nom = 'Le nom est obligatoire';
-    }
-
-    if (!formData.departement.trim()) {
-      newErrors.departement = 'Le département est obligatoire';
-    }
-
-    if (!formData.niveau) {
-      newErrors.niveau = 'Le niveau est obligatoire';
-    }
-
-    if (!formData.duree.trim()) {
-      newErrors.duree = 'La durée est obligatoire';
-    } else if (isNaN(Number(formData.duree)) || Number(formData.duree) <= 0) {
-      newErrors.duree = 'La durée doit être un nombre positif';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (validateForm()) {
-      onSubmit({
-        code: formData.code.trim(),
-        nom: formData.nom.trim(),
-        description: formData.description.trim(),
-        departement: formData.departement.trim(),
-        niveau: formData.niveau,
-        duree: Number(formData.duree)
+    if (!validate()) return;
+    setLoading(true);
+    try {
+      await onSubmit({
+        nom: nom.trim(),
+        code: code.trim().toUpperCase(),
+        ...(optionMode === 'existing' && selectedOptionId ? { option_id: Number(selectedOptionId) } : {}),
+        ...(optionMode === 'new' ? { newOption: { nom: newOptionNom.trim(), code: newOptionCode.trim().toUpperCase() } } : {}),
       });
-    }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    
-    // Clear error when user starts typing
-    if (errors[name as keyof ProgramFormData]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
+    } catch {
+      // L'erreur est affichée via la prop submitError
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Filière */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="code" className="block text-sm font-medium text-gray-700 mb-1">
-            Code *
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Nom <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
-            id="code"
-            name="code"
-            value={formData.code}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.code ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="Ex: INFO"
-          />
-          {errors.code && (
-            <p className="mt-1 text-sm text-red-600">{errors.code}</p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="nom" className="block text-sm font-medium text-gray-700 mb-1">
-            Nom *
-          </label>
-          <input
-            type="text"
-            id="nom"
-            name="nom"
-            value={formData.nom}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.nom ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="Ex: Informatique"
+            value={nom}
+            onChange={(e) => { setNom(e.target.value); if (errors.nom) setErrors(p => ({ ...p, nom: '' })); }}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${errors.nom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+            placeholder="Ex: Systèmes Informatiques"
           />
           {errors.nom && (
-            <p className="mt-1 text-sm text-red-600">{errors.nom}</p>
+            <p className="mt-1 text-sm text-red-600 flex items-center">
+              <AlertCircle className="w-4 h-4 mr-1" />{errors.nom}
+            </p>
           )}
         </div>
-      </div>
-
-      <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-          Description
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          value={formData.description}
-          onChange={handleChange}
-          rows={3}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          placeholder="Description détaillée de la filière..."
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="departement" className="block text-sm font-medium text-gray-700 mb-1">
-            Département *
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Code <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
-            id="departement"
-            name="departement"
-            value={formData.departement}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.departement ? 'border-red-500' : 'border-gray-300'
-            }`}
-            placeholder="Ex: Sciences et Technologies"
+            value={code}
+            onChange={(e) => { setCode(e.target.value.toUpperCase()); if (errors.code) setErrors(p => ({ ...p, code: '' })); }}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase ${errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+            placeholder="Ex: SI"
+            maxLength={15}
           />
-          {errors.departement && (
-            <p className="mt-1 text-sm text-red-600">{errors.departement}</p>
+          {errors.code && (
+            <p className="mt-1 text-sm text-red-600 flex items-center">
+              <AlertCircle className="w-4 h-4 mr-1" />{errors.code}
+            </p>
           )}
         </div>
+      </div>
 
-        <div>
-          <label htmlFor="niveau" className="block text-sm font-medium text-gray-700 mb-1">
-            Niveau *
-          </label>
-          <select
-            id="niveau"
-            name="niveau"
-            value={formData.niveau}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-              errors.niveau ? 'border-red-500' : 'border-gray-300'
-            }`}
+      {/* Option */}
+      <div className="bg-purple-50 p-5 rounded-lg border border-purple-200">
+        <h3 className="text-sm font-semibold text-gray-900 mb-3">
+          Option <span className="text-gray-500 font-normal">(optionnel)</span>
+        </h3>
+        <div className="flex gap-2 mb-4 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setOptionMode('none')}
+            className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${optionMode === 'none' ? 'bg-gray-700 text-white border-gray-700' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
           >
-            <option value="">Sélectionner un niveau</option>
-            <option value="L1">Licence 1</option>
-            <option value="L2">Licence 2</option>
-            <option value="L3">Licence 3</option>
-            <option value="M1">Master 1</option>
-            <option value="M2">Master 2</option>
-            <option value="D1">Doctorat 1</option>
-            <option value="D2">Doctorat 2</option>
-            <option value="D3">Doctorat 3</option>
-          </select>
-          {errors.niveau && (
-            <p className="mt-1 text-sm text-red-600">{errors.niveau}</p>
-          )}
+            Sans option
+          </button>
+          <button
+            type="button"
+            onClick={() => { setOptionMode('existing'); setSelectedOptionId(''); }}
+            className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${optionMode === 'existing' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+          >
+            Option existante
+          </button>
+          <button
+            type="button"
+            onClick={() => { setOptionMode('new'); setNewOptionNom(''); setNewOptionCode(''); }}
+            className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${optionMode === 'new' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+          >
+            Nouvelle option
+          </button>
         </div>
+
+        {optionMode === 'existing' && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Sélectionner une option <span className="text-red-500">*</span>
+            </label>
+            {existingOptions.length === 0 ? (
+              <p className="text-sm text-gray-500 italic">Aucune option disponible. Utilisez "Nouvelle option".</p>
+            ) : (
+              <select
+                value={selectedOptionId}
+                onChange={(e) => {
+                  setSelectedOptionId(e.target.value === '' ? '' : Number(e.target.value));
+                  if (errors.option) setErrors(p => ({ ...p, option: '' }));
+                }}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none ${errors.option ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              >
+                <option value="">-- Choisir une option --</option>
+                {existingOptions.map(o => (
+                  <option key={o.id} value={o.id}>{o.nom} ({o.code})</option>
+                ))}
+              </select>
+            )}
+            {errors.option && (
+              <p className="mt-1 text-sm text-red-600 flex items-center">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.option}
+              </p>
+            )}
+          </div>
+        )}
+
+        {optionMode === 'new' && (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Nom de l'option <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={newOptionNom}
+                onChange={(e) => { setNewOptionNom(e.target.value); if (errors.newOptionNom) setErrors(p => ({ ...p, newOptionNom: '' })); }}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none ${errors.newOptionNom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                placeholder="Ex: Informatique"
+              />
+              {errors.newOptionNom && (
+                <p className="mt-1 text-sm text-red-600 flex items-center">
+                  <AlertCircle className="w-4 h-4 mr-1" />{errors.newOptionNom}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Code de l'option <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={newOptionCode}
+                onChange={(e) => { setNewOptionCode(e.target.value.toUpperCase()); if (errors.newOptionCode) setErrors(p => ({ ...p, newOptionCode: '' })); }}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none uppercase ${errors.newOptionCode ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                placeholder="Ex: INFO"
+                maxLength={15}
+              />
+              {errors.newOptionCode && (
+                <p className="mt-1 text-sm text-red-600 flex items-center">
+                  <AlertCircle className="w-4 h-4 mr-1" />{errors.newOptionCode}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {optionMode === 'none' && (
+          <p className="text-sm text-gray-500 italic">La filière sera créée sans option associée.</p>
+        )}
       </div>
 
-      <div>
-        <label htmlFor="duree" className="block text-sm font-medium text-gray-700 mb-1">
-          Durée (années) *
-        </label>
-        <input
-          type="number"
-          id="duree"
-          name="duree"
-          value={formData.duree}
-          onChange={handleChange}
-          min="1"
-          max="10"
-          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-            errors.duree ? 'border-red-500' : 'border-gray-300'
-          }`}
-          placeholder="Ex: 3"
-        />
-        {errors.duree && (
-          <p className="mt-1 text-sm text-red-600">{errors.duree}</p>
-        )}
-        <p className="mt-1 text-sm text-gray-500">
-          Nombre d'années pour compléter la filière
-        </p>
-      </div>
+      {submitError && (
+        <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          {submitError}
+        </div>
+      )}
 
       <div className="flex justify-end space-x-3 pt-4 border-t">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+          disabled={loading}
+          className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
         >
           Annuler
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          disabled={loading}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Ajouter la filière
+          {loading ? 'Enregistrement...' : 'Enregistrer'}
         </button>
       </div>
     </form>

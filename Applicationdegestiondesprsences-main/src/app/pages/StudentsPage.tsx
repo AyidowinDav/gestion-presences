@@ -25,7 +25,7 @@ interface Etudiant {
     id: number;
     nom: string;
     code: string;
-    filiere_id: number;
+    filiere_id?: number;
   };
 }
 
@@ -39,7 +39,7 @@ interface Option {
   id: number;
   nom: string;
   code: string;
-  filiere_id: number;
+  filiere_id?: number;
   filiere?: Filiere;
 }
 
@@ -68,12 +68,12 @@ export default function StudentsPage() {
   };
 
   const filteredStudents = students.filter((student: Etudiant) => {
-    const matchesSearch = student.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.prenom.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      student.matricule.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFiliere = !selectedFiliere || student.filiere?.nom === selectedFiliere;
-    const matchesOption = !selectedOption || student.options?.nom === selectedOption;
-    const matchesNiveau = !selectedNiveau || student.niveau === selectedNiveau;
+    const matchesSearch = (student.nom || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (student.prenom || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (student.matricule || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesFiliere = !selectedFiliere || (student as any).filiere?.nom === selectedFiliere;
+    const matchesOption = !selectedOption || (student as any).options?.nom === selectedOption;
+    const matchesNiveau = !selectedNiveau || (student as any).niveau === selectedNiveau;
 
     return matchesSearch && matchesFiliere && matchesOption && matchesNiveau;
   });
@@ -223,8 +223,8 @@ export default function StudentsPage() {
               >
                 <option value="">Toutes les options</option>
                 {options
-                  .filter((option: Option) => !selectedFiliere || option.filiere?.nom === selectedFiliere)
-                  .map((option: Option) => (
+                  .filter((option: any) => !selectedFiliere || option.filiere?.nom === selectedFiliere || option.filieres?.some((f: any) => f.nom === selectedFiliere))
+                  .map((option: any) => (
                     <option key={option.id} value={option.nom}>
                       {option.nom}
                     </option>

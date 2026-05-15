@@ -28,6 +28,7 @@ interface Presence {
       id: number;
       intitule: string;
       code: string;
+      enseignant?: { id: number; nom: string; prenom: string; grade: string } | null;
     };
     salle?: { id: number; nom: string } | null;
   };
@@ -90,9 +91,8 @@ export default function AttendancePage() {
     return matchesSearch && matchesStatut;
   });
 
-  const availableOptions = selectedFiliere
-    ? data.options.filter(opt => (opt.filiere_id ?? opt.filiere?.id) === parseInt(selectedFiliere))
-    : [];
+  const selectedFiliereObj = filieres.find(f => f.id === parseInt(selectedFiliere));
+  const availableOptions = selectedFiliereObj?.option ? [selectedFiliereObj.option] : [];
 
   const getStatutColor = (statut: string) => {
     switch (statut) {
@@ -312,6 +312,9 @@ export default function AttendancePage() {
                     Cours
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Enseignant
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Date
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -342,7 +345,19 @@ export default function AttendancePage() {
                         <div className="text-xs text-gray-500">{record.etudiant?.matricule}</div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{record.seance?.cours?.intitule}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">
+                      <div className="font-medium">{record.seance?.cours?.intitule}</div>
+                      <div className="text-xs text-gray-500">{record.seance?.cours?.code}</div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-900">
+                      {record.seance?.cours?.enseignant
+                        ? <div>
+                            <div className="font-medium">{record.seance.cours.enseignant.prenom} {record.seance.cours.enseignant.nom}</div>
+                            <div className="text-xs text-gray-500">{record.seance.cours.enseignant.grade}</div>
+                          </div>
+                        : <span className="text-gray-400">—</span>
+                      }
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {record.seance?.date ? new Date(record.seance.date).toLocaleDateString('fr-FR') : '—'}
                     </td>

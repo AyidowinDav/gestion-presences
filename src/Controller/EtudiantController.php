@@ -259,10 +259,9 @@ class EtudiantController extends AbstractController
                 'code' => $etudiant->getFiliere()->getCode()
             ] : null,
             'options' => $etudiant->getOptions() ? [
-                'id' => $etudiant->getOptions()->getId(),
-                'nom' => $etudiant->getOptions()->getNom(),
+                'id'   => $etudiant->getOptions()->getId(),
+                'nom'  => $etudiant->getOptions()->getNom(),
                 'code' => $etudiant->getOptions()->getCode(),
-                'filiere_id' => $etudiant->getOptions()->getFiliere() ? $etudiant->getOptions()->getFiliere()->getId() : null
             ] : null
         ];
     }

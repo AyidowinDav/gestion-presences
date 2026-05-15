@@ -21,6 +21,13 @@ interface ScanResult {
     filiere?: string;
     option?: string;
   };
+  enseignant?: {
+    id: number;
+    nom: string;
+    prenom: string;
+    grade?: string;
+    uidRfid?: string;
+  };
   seance?: {
     id: number;
     cours: string;
@@ -176,11 +183,13 @@ export default function RFIDSimulatorPage() {
           <div className="bg-gray-50 rounded-lg p-4">
             <h3 className="text-sm font-semibold text-gray-700 mb-2">Fonctionnement</h3>
             <ol className="text-xs text-gray-600 space-y-1 list-decimal list-inside">
-              <li>L'UID identifie l'étudiant dans la base</li>
+              <li>L'UID identifie l'étudiant <span className="text-blue-600">ou l'enseignant</span> dans la base</li>
               <li>La séance active du moment est détectée (date + heure)</li>
-              <li>Vérification filière / option / niveau de l'étudiant</li>
+              <li><span className="text-green-700">Étudiant :</span> vérification filière / option / niveau</li>
+              <li><span className="text-blue-700">Enseignant :</span> vérification du cours assigné</li>
               <li>Pas de présence → entrée enregistrée (présent ou retard)</li>
               <li>Présence sans sortie → sortie enregistrée</li>
+              <li>Présence avec sortie → ré-entrée enregistrée</li>
             </ol>
           </div>
         </div>
@@ -290,18 +299,24 @@ export default function RFIDSimulatorPage() {
                 </div>
               </div>
 
-              {/* Infos étudiant */}
-              {result.etudiant && (
+              {/* Infos utilisateur */}
+              {(result.etudiant || result.enseignant) && (
                 <div className="bg-gray-50 rounded-lg p-3 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
                     <User className="w-4 h-4 text-gray-500" />
-                    {result.etudiant.prenom} {result.etudiant.nom}
-                    <span className="text-xs font-normal text-gray-500 font-mono">· {result.etudiant.matricule}</span>
+                    {result.enseignant ? `${result.enseignant.prenom} ${result.enseignant.nom}` : `${result.etudiant?.prenom} ${result.etudiant?.nom}`}
+                    {result.etudiant && (
+                      <span className="text-xs font-normal text-gray-500 font-mono">· {result.etudiant.matricule}</span>
+                    )}
+                    {result.enseignant && (
+                      <span className="text-xs font-normal text-gray-500 font-mono">· {result.enseignant.grade}</span>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2 text-xs">
-                    {result.etudiant.niveau && <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">{result.etudiant.niveau}</span>}
-                    {result.etudiant.filiere && <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{result.etudiant.filiere}</span>}
-                    {result.etudiant.option && <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded">{result.etudiant.option}</span>}
+                    {result.etudiant?.niveau && <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">{result.etudiant.niveau}</span>}
+                    {result.etudiant?.filiere && <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{result.etudiant.filiere}</span>}
+                    {result.etudiant?.option && <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded">{result.etudiant.option}</span>}
+                    {result.enseignant?.uidRfid && <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">UID {result.enseignant.uidRfid}</span>}
                   </div>
                 </div>
               )}
@@ -370,7 +385,7 @@ export default function RFIDSimulatorPage() {
                     ? <LogIn className="w-4 h-4 text-green-500" />
                     : <LogOut className="w-4 h-4 text-blue-500" />}
                   <span className="font-medium text-gray-900">
-                    {h.etudiant?.prenom} {h.etudiant?.nom}
+                    {h.enseignant ? `${h.enseignant.prenom} ${h.enseignant.nom}` : `${h.etudiant?.prenom} ${h.etudiant?.nom}`}
                   </span>
                   <span className="text-gray-500 text-xs">{h.seance?.cours}</span>
                 </div>

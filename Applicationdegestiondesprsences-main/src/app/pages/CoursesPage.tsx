@@ -11,7 +11,7 @@ const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 const semestres = [1, 2, 3, 4, 5, 6];
 
 export default function CoursesPage() {
-  const { data, loading, error: contextError, refreshCourses } = useAppData();
+  const { data, loading, error: contextError, refreshCourses, refreshTeachers } = useAppData();
   const courses = data.courses;
   const filieres = data.filieres;
   const options = data.options;
@@ -28,7 +28,7 @@ export default function CoursesPage() {
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [editingCourseId, setEditingCourseId] = useState<number | null>(null);
 
-  const loadData = () => { setLocalError(''); refreshCourses(); };
+  const loadData = () => { setLocalError(''); refreshAll(); };
 
   const filteredCourses = courses.filter(course => {
     const matchesSearch = course.intitule.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -41,11 +41,13 @@ export default function CoursesPage() {
     return matchesSearch && matchesFiliere && matchesOption && matchesNiveau && matchesSemestre;
   });
 
+  const refreshAll = async () => { await Promise.all([refreshCourses(), refreshTeachers()]); };
+
   const handleDelete = async (id: number) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer ce cours ?')) {
       try {
         await apiService.deleteCours(id);
-        await refreshCourses();
+        await refreshAll();
       } catch (err: any) {
         setLocalError(err.message || 'Erreur lors de la suppression');
       }
@@ -55,7 +57,7 @@ export default function CoursesPage() {
   const handleAddCourseSubmit = async (data: any) => {
     try {
       await apiService.createCours(data);
-      await refreshCourses();
+      await refreshAll();
       setShowAddModal(false);
     } catch (err: any) {
       setLocalError(err.message || 'Erreur lors de l\'ajout du cours');
@@ -67,7 +69,7 @@ export default function CoursesPage() {
       await apiService.updateCours(editingCourseId!, data);
       setEditingCourseId(null);
       setLocalError('');
-      await refreshCourses();
+      await refreshAll();
     } catch (err: any) {
       setLocalError(err.message || 'Erreur lors de la mise à jour du cours');
     }

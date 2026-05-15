@@ -1,24 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, GraduationCap, AlertCircle } from 'lucide-react';
-import apiService from '../services/api';
+import apiService, { Option } from '../services/api';
 import Modal from '../components/Modal';
 import AddProgramForm from '../components/forms/AddProgramForm';
+import EditFiliereForm from '../components/forms/EditFiliereForm';
 
 interface Filiere {
   id: number;
   code: string;
   nom: string;
-  description?: string;
-  departement?: string;
-  niveau?: string;
-  duree?: number;
-}
-
-interface Option {
-  id: number;
-  nom: string;
-  code: string;
-  filiere_id: number;
+  option_id?: number;
+  option?: { id: number; nom: string; code: string };
 }
 
 export default function ProgramsPage() {
@@ -28,6 +20,9 @@ export default function ProgramsPage() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [addModalError, setAddModalError] = useState('');
+  const [editingProgramId, setEditingProgramId] = useState<number | null>(null);
+  const [editModalError, setEditModalError] = useState('');
 
   useEffect(() => {
     loadData();
@@ -38,7 +33,7 @@ export default function ProgramsPage() {
       setLoading(true);
       const [programsData, optionsData] = await Promise.all([
         apiService.getFilieres(),
-        apiService.getOptions()
+        apiService.getOptions(),
       ]);
       setPrograms(programsData);
       setOptions(optionsData);
@@ -55,18 +50,11 @@ export default function ProgramsPage() {
     program.code.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Fonction pour récupérer les options d'une filière
-  const getOptionsByFiliere = (filiereId: number) => {
-    const filiereOptions = options.filter((option: Option) => option.filiere_id === filiereId);
-    console.log(`Options pour la filière ${filiereId}:`, filiereOptions);
-    return filiereOptions;
-  };
-
   const handleDelete = async (id: number) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette filière ?')) {
       try {
         await apiService.deleteFiliere(id);
-        setPrograms(programs.filter(program => program.id !== id));
+        await loadData();
       } catch (err: any) {
         setError(err.message || 'Erreur lors de la suppression');
       }
@@ -74,26 +62,69 @@ export default function ProgramsPage() {
   };
 
   const handleAddProgram = () => {
+    setAddModalError('');
     setShowAddModal(true);
   };
 
-  const handleAddProgramSubmit = async (data: any) => {
+  const handleAddProgramSubmit = async (data: {
+    nom: string;
+    code: string;
+    option_id?: number;
+    newOption?: { nom: string; code: string };
+  }) => {
+    setAddModalError('');
     try {
-      await apiService.createFiliere(data);
+      let option_id = data.option_id;
+
+      if (data.newOption) {
+        const createdOption = await apiService.createOption(data.newOption);
+        option_id = createdOption.id;
+      }
+
+      await apiService.createFiliere({ nom: data.nom, code: data.code, option_id });
       await loadData();
       setShowAddModal(false);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de l\'ajout de la filière');
+      setAddModalError(err.message || "Erreur lors de l'ajout de la filière");
+      throw err; // relancé pour que le formulaire réactive le bouton
     }
   };
 
   const handleEditProgram = (id: number) => {
-    alert(`Modification de la filière ${id} à implémenter`);
+    setEditModalError('');
+    setEditingProgramId(id);
   };
 
-  const handleAddOption = (filiereId: number) => {
-    alert(`Ajout d'une option pour la filière ${filiereId} à implémenter`);
+  const handleEditProgramSubmit = async (data: {
+    nom: string;
+    code: string;
+    option_id?: number | null;
+    newOption?: { nom: string; code: string };
+  }) => {
+    setEditModalError('');
+    try {
+      let option_id: number | null | undefined = data.option_id;
+
+      if (data.newOption) {
+        const created = await apiService.createOption(data.newOption);
+        option_id = created.id;
+      }
+
+      await apiService.updateFiliere(editingProgramId!, {
+        nom: data.nom,
+        code: data.code,
+        option_id: option_id ?? undefined,
+      });
+
+      setEditingProgramId(null);
+      await loadData();
+    } catch (err: any) {
+      setEditModalError(err.message || 'Erreur lors de la modification de la filière');
+      throw err;
+    }
   };
+
+  const editingFiliere = programs.find(p => p.id === editingProgramId);
 
   return (
     <div className="space-y-6">
@@ -143,102 +174,58 @@ export default function ProgramsPage() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Code
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Nom
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Département
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Niveau
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Durée
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Options
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Option</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredPrograms.map((program: Filiere) => (
-                <tr key={program.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {program.code}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div>
-                      <div className="font-medium">{program.nom}</div>
-                      {program.description && (
-                        <div className="text-gray-500 text-xs mt-1 line-clamp-2">
-                          {program.description}
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {program.departement || '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">
-                      {program.niveau || '-'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {program.duree ? `${program.duree} an(s)` : '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div className="flex flex-wrap gap-1">
-                      {getOptionsByFiliere(program.id).map((option: Option) => (
-                        <span
-                          key={option.id}
-                          className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded"
-                          title={option.nom}
-                        >
-                          {option.code}
+              {loading ? (
+                <tr>
+                  <td colSpan={4} className="px-6 py-8 text-center text-gray-500 text-sm">Chargement...</td>
+                </tr>
+              ) : (
+                filteredPrograms.map((program: Filiere) => (
+                  <tr key={program.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      {program.code}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {program.nom}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {program.option ? (
+                        <span className="px-2 py-1 text-xs bg-purple-100 text-purple-800 rounded" title={program.option.nom}>
+                          {program.option.code} — {program.option.nom}
                         </span>
-                      ))}
-                      {getOptionsByFiliere(program.id).length === 0 && (
+                      ) : (
                         <span className="text-gray-400 text-xs">Aucune option</span>
                       )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => handleEditProgram(program.id)}
-                        className="text-yellow-600 hover:text-yellow-900"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(program.id)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex items-center space-x-2">
+                        <button onClick={() => handleEditProgram(program.id)} className="text-yellow-600 hover:text-yellow-900">
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button onClick={() => handleDelete(program.id)} className="text-red-600 hover:text-red-900">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
 
-        {filteredPrograms.length === 0 && (
+        {!loading && filteredPrograms.length === 0 && (
           <div className="text-center py-12">
             <GraduationCap className="mx-auto h-12 w-12 text-gray-400" />
             <h3 className="mt-2 text-sm font-medium text-gray-900">Aucune filière trouvée</h3>
             <p className="mt-1 text-sm text-gray-500">
-              {searchTerm
-                ? 'Essayez de modifier votre recherche'
-                : 'Commencez par ajouter des filières'}
+              {searchTerm ? 'Essayez de modifier votre recherche' : 'Commencez par ajouter des filières'}
             </p>
             {!searchTerm && (
               <button
@@ -252,17 +239,38 @@ export default function ProgramsPage() {
         )}
       </div>
 
-      {/* Add Program Modal */}
+      {/* Modal Ajout */}
       <Modal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         title="Ajouter une filière"
       >
         <AddProgramForm
+          existingOptions={options}
+          submitError={addModalError}
           onSubmit={handleAddProgramSubmit}
           onCancel={() => setShowAddModal(false)}
         />
       </Modal>
+
+      {/* Modal Modification */}
+      {editingProgramId && editingFiliere && (
+        <Modal
+          isOpen={true}
+          onClose={() => setEditingProgramId(null)}
+          title="Modifier une filière"
+        >
+          <EditFiliereForm
+            filiereId={editingProgramId}
+            initialFiliere={{ nom: editingFiliere.nom, code: editingFiliere.code }}
+            initialOption={editingFiliere.option ?? null}
+            existingOptions={options}
+            submitError={editModalError}
+            onSubmit={handleEditProgramSubmit}
+            onCancel={() => setEditingProgramId(null)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

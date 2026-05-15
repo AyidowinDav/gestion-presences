@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { AlertCircle, BookOpen, User, Award } from 'lucide-react';
 
 interface AddCourseFormProps {
   onSubmit: (data: any) => void;
@@ -8,332 +9,295 @@ interface AddCourseFormProps {
   teachers?: any[];
 }
 
-interface CourseFormData {
-  code: string;
-  intitule: string;
-  credits: string;
-  heures: string;
-  semestre: string;
-  niveau: string;
-  filiere_id: string;
-  option_id: string;
-  enseignant_id: string;
-}
+const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
+const semestres = [1, 2, 3, 4, 5, 6];
 
-const AddCourseForm: React.FC<AddCourseFormProps> = ({
+export default function AddCourseForm({
   onSubmit,
   onCancel,
   filieres = [],
   options = [],
   teachers = []
-}) => {
-  const [formData, setFormData] = useState<CourseFormData>({
+}: AddCourseFormProps) {
+  const [formData, setFormData] = useState({
     code: '',
     intitule: '',
-    credits: '3',
-    heures: '24',
-    semestre: '1',
-    niveau: 'L1',
-    filiere_id: '',
-    option_id: '',
-    enseignant_id: ''
+    niveau: '',
+    semestre: 1,
+    credits: 3,
+    nbHeures: 24,
+    filiere: null as any,
+    option: null as any,
+    enseignant: null as any,
   });
-  const [errors, setErrors] = useState<Partial<CourseFormData>>({});
-  const [filteredOptions, setFilteredOptions] = useState<any[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (formData.filiere_id) {
-      const filtered = options.filter((option: any) =>
-        option.filiere_id === Number(formData.filiere_id)
-      );
-      setFilteredOptions(filtered);
-    } else {
-      setFilteredOptions([]);
+  const handleChange = (field: string, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
     }
-  }, [formData.filiere_id, options]);
+  };
 
-  const validateForm = (): boolean => {
-    const newErrors: Partial<CourseFormData> = {};
+  const handleFiliereChange = (filiereId: string) => {
+    const selectedFiliere = filieres.find((f: any) => f.id.toString() === filiereId) || null;
+    setFormData(prev => ({
+      ...prev,
+      filiere: selectedFiliere,
+      option: selectedFiliere?.option || null
+    }));
+  };
 
-    if (!formData.code.trim()) {
-      newErrors.code = 'Le code est obligatoire';
-    }
+  const filteredOptions = formData.filiere?.id
+    ? options.filter((o: any) => o.filieres?.some((f: any) => f.id === formData.filiere.id))
+    : options;
 
-    if (!formData.intitule.trim()) {
-      newErrors.intitule = 'L\'intitulé est obligatoire';
-    }
-
-    if (!formData.filiere_id) {
-      newErrors.filiere_id = 'La filière est obligatoire';
-    }
-
-    if (!formData.niveau) {
-      newErrors.niveau = 'Le niveau est obligatoire';
-    }
-
-    if (!formData.credits.trim()) {
-      newErrors.credits = 'Les crédits sont obligatoires';
-    } else if (isNaN(Number(formData.credits)) || Number(formData.credits) <= 0) {
-      newErrors.credits = 'Les crédits doivent être un nombre positif';
-    }
-
-    if (!formData.heures.trim()) {
-      newErrors.heures = 'Le nombre d\'heures est obligatoire';
-    } else if (isNaN(Number(formData.heures)) || Number(formData.heures) <= 0) {
-      newErrors.heures = 'Le nombre d\'heures doit être un nombre positif';
-    }
-
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    if (!formData.code.trim()) newErrors.code = 'Le code du cours est requis';
+    if (!formData.intitule.trim()) newErrors.intitule = "L'intitulé du cours est requis";
+    if (!formData.niveau) newErrors.niveau = 'Le niveau est requis';
+    if (!formData.semestre) newErrors.semestre = 'Le semestre est requis';
+    if (formData.credits < 0 || formData.credits > 30) newErrors.credits = 'Les crédits doivent être entre 0 et 30';
+    if (formData.nbHeures < 0 || formData.nbHeures > 200) newErrors.nbHeures = "Le nombre d'heures doit être entre 0 et 200";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (validateForm()) {
-      onSubmit({
+    if (!validateForm()) return;
+    try {
+      setLoading(true);
+      await onSubmit({
         code: formData.code.trim(),
         intitule: formData.intitule.trim(),
-        credits: Number(formData.credits),
-        heures: Number(formData.heures),
-        semestre: formData.semestre,
         niveau: formData.niveau,
-        filiere_id: Number(formData.filiere_id),
-        option_id: formData.option_id ? Number(formData.option_id) : null,
-        enseignant_id: formData.enseignant_id ? Number(formData.enseignant_id) : null
+        semestre: formData.semestre,
+        credits: formData.credits,
+        nbHeures: formData.nbHeures,
+        filiere_id: formData.filiere?.id || undefined,
+        option_id: formData.option?.id || undefined,
+        enseignant_id: formData.enseignant?.id || undefined,
       });
-    }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-
-    if (errors[name as keyof CourseFormData]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
-    }
-
-    if (name === 'filiere_id') {
-      setFormData(prev => ({ ...prev, option_id: '' }));
+    } catch (err: any) {
+      setErrors({ general: err.message || 'Erreur lors de la création' });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="code" className="block text-sm font-medium text-gray-700 mb-1">
-            Code *
-          </label>
-          <input
-            type="text"
-            id="code"
-            name="code"
-            value={formData.code}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.code ? 'border-red-500' : 'border-gray-300'
-              }`}
-            placeholder="Ex: INF101"
-          />
-          {errors.code && (
-            <p className="mt-1 text-sm text-red-600">{errors.code}</p>
-          )}
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Informations de base */}
+      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <BookOpen className="w-5 h-5 mr-2 text-purple-600" />
+          Informations de base
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Code du cours <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.code}
+              onChange={(e) => handleChange('code', e.target.value)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              placeholder="Ex: INF101"
+            />
+            {errors.code && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.code}
+              </div>
+            )}
+          </div>
 
-        <div>
-          <label htmlFor="intitule" className="block text-sm font-medium text-gray-700 mb-1">
-            Intitulé *
-          </label>
-          <input
-            type="text"
-            id="intitule"
-            name="intitule"
-            value={formData.intitule}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.intitule ? 'border-red-500' : 'border-gray-300'
-              }`}
-            placeholder="Ex: Introduction à l'informatique"
-          />
-          {errors.intitule && (
-            <p className="mt-1 text-sm text-red-600">{errors.intitule}</p>
-          )}
-        </div>
-      </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Intitulé du cours <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.intitule}
+              onChange={(e) => handleChange('intitule', e.target.value)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.intitule ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              placeholder="Ex: Introduction à l'informatique"
+            />
+            {errors.intitule && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.intitule}
+              </div>
+            )}
+          </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div>
-          <label htmlFor="credits" className="block text-sm font-medium text-gray-700 mb-1">
-            Crédits *
-          </label>
-          <input
-            type="number"
-            id="credits"
-            name="credits"
-            value={formData.credits}
-            onChange={handleChange}
-            min="1"
-            max="10"
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.credits ? 'border-red-500' : 'border-gray-300'
-              }`}
-            placeholder="Ex: 3"
-          />
-          {errors.credits && (
-            <p className="mt-1 text-sm text-red-600">{errors.credits}</p>
-          )}
-        </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Niveau <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.niveau}
+              onChange={(e) => handleChange('niveau', e.target.value)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.niveau ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+            >
+              <option value="">Sélectionner un niveau</option>
+              {niveaux.map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+            {errors.niveau && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.niveau}
+              </div>
+            )}
+          </div>
 
-        <div>
-          <label htmlFor="heures" className="block text-sm font-medium text-gray-700 mb-1">
-            Heures *
-          </label>
-          <input
-            type="number"
-            id="heures"
-            name="heures"
-            value={formData.heures}
-            onChange={handleChange}
-            min="1"
-            max="200"
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.heures ? 'border-red-500' : 'border-gray-300'
-              }`}
-            placeholder="Ex: 24"
-          />
-          {errors.heures && (
-            <p className="mt-1 text-sm text-red-600">{errors.heures}</p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="semestre" className="block text-sm font-medium text-gray-700 mb-1">
-            Semestre
-          </label>
-          <select
-            id="semestre"
-            name="semestre"
-            value={formData.semestre}
-            onChange={handleChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          >
-            <option value="1">Semestre 1</option>
-            <option value="2">Semestre 2</option>
-            <option value="3">Semestre 3</option>
-            <option value="4">Semestre 4</option>
-            <option value="5">Semestre 5</option>
-            <option value="6">Semestre 6</option>
-          </select>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Semestre <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.semestre}
+              onChange={(e) => handleChange('semestre', parseInt(e.target.value))}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.semestre ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+            >
+              <option value="">Sélectionner un semestre</option>
+              {semestres.map(s => <option key={s} value={s}>Semestre {s}</option>)}
+            </select>
+            {errors.semestre && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.semestre}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="filiere_id" className="block text-sm font-medium text-gray-700 mb-1">
-            Filière *
-          </label>
-          <select
-            id="filiere_id"
-            name="filiere_id"
-            value={formData.filiere_id}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.filiere_id ? 'border-red-500' : 'border-gray-300'
-              }`}
-          >
-            <option value="">Sélectionner une filière</option>
-            {filieres.map((filiere: any) => (
-              <option key={filiere.id} value={filiere.id}>
-                {filiere.code} - {filiere.nom}
-              </option>
-            ))}
-          </select>
-          {errors.filiere_id && (
-            <p className="mt-1 text-sm text-red-600">{errors.filiere_id}</p>
-          )}
-        </div>
+      {/* Crédits et volume horaire */}
+      <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <Award className="w-5 h-5 mr-2 text-purple-600" />
+          Crédits et volume horaire
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Crédits</label>
+            <input
+              type="number"
+              value={formData.credits}
+              onChange={(e) => handleChange('credits', parseInt(e.target.value) || 0)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.credits ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              placeholder="3"
+              min="0"
+              max="30"
+            />
+            {errors.credits && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.credits}
+              </div>
+            )}
+          </div>
 
-        <div>
-          <label htmlFor="option_id" className="block text-sm font-medium text-gray-700 mb-1">
-            Option
-          </label>
-          <select
-            id="option_id"
-            name="option_id"
-            value={formData.option_id}
-            onChange={handleChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            disabled={!formData.filiere_id}
-          >
-            <option value="">Sélectionner une option (optionnel)</option>
-            {filteredOptions.map((option: any) => (
-              <option key={option.id} value={option.id}>
-                {option.code} - {option.nom}
-              </option>
-            ))}
-          </select>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Heures</label>
+            <input
+              type="number"
+              value={formData.nbHeures}
+              onChange={(e) => handleChange('nbHeures', parseInt(e.target.value) || 0)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.nbHeures ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              placeholder="24"
+              min="0"
+              max="200"
+            />
+            {errors.nbHeures && (
+              <div className="flex items-center mt-1 text-red-600 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.nbHeures}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="niveau" className="block text-sm font-medium text-gray-700 mb-1">
-            Niveau *
-          </label>
-          <select
-            id="niveau"
-            name="niveau"
-            value={formData.niveau}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.niveau ? 'border-red-500' : 'border-gray-300'
-              }`}
-          >
-            <option value="">Sélectionner un niveau</option>
-            <option value="L1">Licence 1</option>
-            <option value="L2">Licence 2</option>
-            <option value="L3">Licence 3</option>
-            <option value="M1">Master 1</option>
-            <option value="M2">Master 2</option>
-          </select>
-          {errors.niveau && (
-            <p className="mt-1 text-sm text-red-600">{errors.niveau}</p>
-          )}
-        </div>
+      {/* Programme */}
+      <div className="bg-purple-50 p-6 rounded-lg border border-purple-200">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <User className="w-5 h-5 mr-2 text-purple-600" />
+          Programme
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Filière</label>
+            <select
+              value={formData.filiere?.id?.toString() || ''}
+              onChange={(e) => handleFiliereChange(e.target.value)}
+              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
+            >
+              <option value="">Sélectionner une filière</option>
+              {filieres.map((f: any) => (
+                <option key={f.id} value={f.id.toString()}>{f.nom} ({f.code})</option>
+              ))}
+            </select>
+          </div>
 
-        <div>
-          <label htmlFor="enseignant_id" className="block text-sm font-medium text-gray-700 mb-1">
-            Enseignant
-          </label>
-          <select
-            id="enseignant_id"
-            name="enseignant_id"
-            value={formData.enseignant_id}
-            onChange={handleChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          >
-            <option value="">Sélectionner un enseignant (optionnel)</option>
-            {teachers.map((teacher: any) => (
-              <option key={teacher.id} value={teacher.id}>
-                {teacher.prenom} {teacher.nom} - {teacher.grade}
-              </option>
-            ))}
-          </select>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Option</label>
+            <select
+              value={formData.option?.id?.toString() || ''}
+              onChange={(e) => handleChange('option', options.find((o: any) => o.id.toString() === e.target.value) || null)}
+              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
+              disabled={!formData.filiere}
+            >
+              <option value="">Sélectionner une option</option>
+              {filteredOptions.map((o: any) => (
+                <option key={o.id} value={o.id.toString()}>{o.nom} ({o.code})</option>
+              ))}
+            </select>
+            {formData.filiere && filteredOptions.length === 0 && (
+              <p className="text-sm text-gray-500 mt-1">Aucune option disponible</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Enseignant</label>
+            <select
+              value={formData.enseignant?.id?.toString() || ''}
+              onChange={(e) => handleChange('enseignant', teachers.find((t: any) => t.id.toString() === e.target.value) || null)}
+              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
+            >
+              <option value="">Sélectionner un enseignant</option>
+              {teachers.map((t: any) => (
+                <option key={t.id} value={t.id.toString()}>{t.prenom} {t.nom} - {t.grade}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
-      <div className="flex justify-end space-x-3 pt-4 border-t">
+      {errors.general && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-center">
+            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
+            <p className="text-red-700">{errors.general}</p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-3 pt-6 border-t border-gray-200">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+          className="px-6 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
         >
           Annuler
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          disabled={loading}
+          className="px-6 py-2.5 text-white bg-purple-600 border border-transparent rounded-lg hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-colors shadow-lg shadow-purple-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Ajouter le cours
+          {loading ? 'Enregistrement...' : 'Ajouter le cours'}
         </button>
       </div>
     </form>
   );
-};
-
-export default AddCourseForm;
+}
