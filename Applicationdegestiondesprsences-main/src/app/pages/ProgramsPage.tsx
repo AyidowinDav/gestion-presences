@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, GraduationCap, AlertCircle } from 'lucide-react';
 import apiService, { Option } from '../services/api';
 import Modal from '../components/Modal';
@@ -129,12 +129,12 @@ export default function ProgramsPage() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center justify-between">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2 flex-shrink-0" />
-            <p className="text-red-700 text-sm">{error}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2 flex-shrink-0" />
+            <p className="text-slate-700 text-sm">{error}</p>
           </div>
-          <button onClick={loadData} className="ml-4 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700">
+          <button onClick={loadData} className="ml-4 px-3 py-1 bg-slate-900 text-white text-sm rounded hover:bg-slate-800">
             Réessayer
           </button>
         </div>
@@ -147,7 +147,7 @@ export default function ProgramsPage() {
         </div>
         <button
           onClick={handleAddProgram}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
+          className="flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20"
         >
           <Plus className="w-5 h-5 mr-2" />
           Ajouter une filière
@@ -163,7 +163,7 @@ export default function ProgramsPage() {
             placeholder="Rechercher une filière..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
           />
         </div>
       </div>
@@ -196,7 +196,7 @@ export default function ProgramsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {program.option ? (
-                        <span className="px-2 py-1 text-xs bg-purple-100 text-purple-800 rounded" title={program.option.nom}>
+                        <span className="px-2 py-1 text-xs bg-gray-100 text-slate-800 rounded" title={program.option.nom}>
                           {program.option.code} — {program.option.nom}
                         </span>
                       ) : (
@@ -205,10 +205,10 @@ export default function ProgramsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center space-x-2">
-                        <button onClick={() => handleEditProgram(program.id)} className="text-yellow-600 hover:text-yellow-900">
+                        <button onClick={() => handleEditProgram(program.id)} className="text-slate-700 hover:text-slate-900">
                           <Edit className="w-4 h-4" />
                         </button>
-                        <button onClick={() => handleDelete(program.id)} className="text-red-600 hover:text-red-900">
+                        <button onClick={() => handleDelete(program.id)} className="text-slate-700 hover:text-slate-900">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -230,7 +230,7 @@ export default function ProgramsPage() {
             {!searchTerm && (
               <button
                 onClick={handleAddProgram}
-                className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
+                className="mt-4 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20"
               >
                 Ajouter la première filière
               </button>
@@ -274,3 +274,8 @@ export default function ProgramsPage() {
     </div>
   );
 }
+
+
+
+
+

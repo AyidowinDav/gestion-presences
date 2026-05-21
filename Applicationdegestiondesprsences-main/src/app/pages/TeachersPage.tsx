@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Users, BookOpen, AlertCircle, Search, Filter, Eye } from 'lucide-react';
 import apiService, { Enseignant } from '../services/api';
 import Modal from '../components/Modal';
@@ -89,19 +89,29 @@ export default function TeachersPage() {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          className="flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800"
         >
           <Plus className="w-5 h-5 mr-2" />
           Ajouter un enseignant
         </button>
       </div>
 
+      {error && (
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center justify-between">
+          <div className="flex items-center">
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2 flex-shrink-0" />
+            <p className="text-slate-700 text-sm">{error}</p>
+          </div>
+          <button onClick={() => setLocalError('')} className="ml-4 text-slate-500 hover:text-slate-700 text-lg font-bold">×</button>
+        </div>
+      )}
+
       {/* Statistiques */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-blue-50 rounded-lg">
-              <Users className="w-6 h-6 text-blue-600" />
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <Users className="w-6 h-6 text-slate-700" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Total Enseignants</p>
@@ -112,8 +122,8 @@ export default function TeachersPage() {
 
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-purple-50 rounded-lg">
-              <BookOpen className="w-6 h-6 text-purple-600" />
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <BookOpen className="w-6 h-6 text-slate-700" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Cours assignés</p>
@@ -145,7 +155,7 @@ export default function TeachersPage() {
               <select
                 value={selectedGrade}
                 onChange={(e) => setSelectedGrade(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
               >
                 <option value="">Tous les grades</option>
                 {allGrades.map((grade: string) => (
@@ -166,7 +176,7 @@ export default function TeachersPage() {
             placeholder="Rechercher un enseignant..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
           />
         </div>
       </div>
@@ -197,20 +207,20 @@ export default function TeachersPage() {
                     <div className="flex space-x-2">
                       <button
                         onClick={() => setSelectedTeacherId(teacher.id)}
-                        className="text-blue-600 hover:text-blue-900"
+                        className="text-slate-700 hover:text-slate-900"
                         title="Visualiser"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => setEditingTeacherId(teacher.id)}
-                        className="text-green-600 hover:text-green-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(teacher.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -267,16 +277,11 @@ export default function TeachersPage() {
           onClose={() => setSelectedTeacherId(null)}
         />
       )}
-
-      {/* Message d'erreur */}
-      {error && (
-        <div className="fixed bottom-4 right-4 bg-red-50 border border-red-200 rounded-lg p-4 max-w-sm">
-          <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-            <p className="text-red-700">{error}</p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
+
+
+
+
+

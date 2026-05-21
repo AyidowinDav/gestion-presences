@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { AlertCircle, Calendar } from 'lucide-react';
 
 interface Seance {
@@ -154,18 +154,18 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <Calendar className="w-5 h-5 mr-2 text-green-600" />
+          <Calendar className="w-5 h-5 mr-2 text-slate-700" />
           Informations générales
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Cours <span className="text-red-500">*</span>
+              Cours <span className="text-slate-500">*</span>
             </label>
             <select
               value={formData.cours?.id || ''}
               onChange={(e) => handleChange('cours', courses.find(c => c.id.toString() === e.target.value))}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.cours ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.cours ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
             >
               <option value="">Sélectionner un cours</option>
@@ -176,7 +176,7 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
               ))}
             </select>
             {errors.cours && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.cours}
               </div>
@@ -185,12 +185,12 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Type de séance <span className="text-red-500">*</span>
+              Type de séance <span className="text-slate-500">*</span>
             </label>
             <select
               value={formData.type || ''}
               onChange={(e) => handleChange('type', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.type ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.type ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
             >
               {typesSeance.map(type => (
@@ -200,7 +200,7 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
               ))}
             </select>
             {errors.type && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.type}
               </div>
@@ -209,12 +209,12 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Salle <span className="text-red-500">*</span>
+              Salle <span className="text-slate-500">*</span>
             </label>
             <select
               value={formData.salle?.id || ''}
               onChange={(e) => handleChange('salle', rooms.find(r => r.id.toString() === e.target.value))}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.salle ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.salle ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
             >
               <option value="">Sélectionner une salle</option>
@@ -225,7 +225,7 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
               ))}
             </select>
             {errors.salle && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.salle}
               </div>
@@ -234,17 +234,17 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Date <span className="text-red-500">*</span>
+              Date <span className="text-slate-500">*</span>
             </label>
             <input
               type="date"
               value={formData.date || ''}
               onChange={(e) => handleChange('date', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.date ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.date ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
             />
             {errors.date && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.date}
               </div>
@@ -253,17 +253,17 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Heure de début <span className="text-red-500">*</span>
+              Heure de début <span className="text-slate-500">*</span>
             </label>
             <input
               type="time"
               value={formData.heureDebut || ''}
               onChange={(e) => handleChange('heureDebut', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.heureDebut ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.heureDebut ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
             />
             {errors.heureDebut && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.heureDebut}
               </div>
@@ -272,17 +272,17 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Heure de fin <span className="text-red-500">*</span>
+              Heure de fin <span className="text-slate-500">*</span>
             </label>
             <input
               type="time"
               value={formData.heureFin || ''}
               onChange={(e) => handleChange('heureFin', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.heureFin ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.heureFin ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
             />
             {errors.heureFin && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.heureFin}
               </div>
@@ -292,10 +292,10 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
       </div>
 
       {errors.general && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-            <p className="text-red-700">{errors.general}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2" />
+            <p className="text-slate-700">{errors.general}</p>
           </div>
         </div>
       )}
@@ -311,7 +311,7 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
         <button
           type="submit"
           disabled={loading}
-          className="px-6 py-2.5 text-white bg-green-600 border border-transparent rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors shadow-lg shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-6 py-2.5 text-white bg-slate-700 border border-transparent rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors shadow-lg shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? 'Mise à jour...' : 'Mettre à jour'}
         </button>
@@ -319,3 +319,6 @@ export default function EditSessionForm({ sessionId: _sessionId, initialSession,
     </form>
   );
 }
+
+
+

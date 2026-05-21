@@ -31,24 +31,106 @@ class DashboardController extends AbstractController
             $totalEnseignants = $this->entityManager->getRepository(Enseignant::class)->count([]);
             $totalCours = $this->entityManager->getRepository(Cours::class)->count([]);
 
-            // Séances du jour
-            $seancesAujourdhui = $this->entityManager->getRepository(Seance::class)
-                ->createQueryBuilder('s')
-                ->select('COUNT(s.id)')
-                ->where('s.date = :today')
-                ->setParameter('today', $today)
-                ->getQuery()
-                ->getSingleScalarResult();
+            // --- CALCULS HEBDOMADAIRES (7 DERNIERS JOURS) ---
+            $lastWeek = new \DateTime('-7 days');
+            $lastWeek->setTime(0, 0, 0);
 
-            // Présences du jour
-            $presencesAujourdhui = $this->entityManager->getRepository(Presence::class)
+            $weekSessions = $this->entityManager->getRepository(Seance::class)
+                ->createQueryBuilder('s')
+                ->where('s.date >= :lastWeek')
+                ->setParameter('lastWeek', $lastWeek)
+                ->getQuery()
+                ->getResult();
+
+            // 1. Compter les présences par statut pour toute la semaine en une seule requête
+            $presenceStats = $this->entityManager->getRepository(Presence::class)
                 ->createQueryBuilder('p')
-                ->select('COUNT(p.id)')
-                ->join('p.seance', 's')
+                ->select('p.statut, COUNT(p.id) as count')
+                ->innerJoin('p.seance', 's')
+                ->where('s.date >= :lastWeek')
+                ->setParameter('lastWeek', $lastWeek)
+                ->groupBy('p.statut')
+                ->getQuery()
+                ->getResult();
+
+            $statsMap = [];
+            foreach ($presenceStats as $ps) {
+                $statsMap[$ps['statut']] = (int)$ps['count'];
+            }
+
+            $totalPresentWeek = ($statsMap['present'] ?? 0) + ($statsMap['retard'] ?? 0);
+            $totalLateStudentsWeek = $statsMap['retard'] ?? 0;
+
+            // 2. Estimation rapide du total attendu (somme des inscrits par séance)
+            $totalExpectedWeek = 0;
+            $sessionsCount = count($weekSessions);
+            $totalTeacherLateWeek = 0; // Initialisation pour le calcul des retards profs
+            foreach ($weekSessions as $seance) {
+                $cours = $seance->getCours();
+                if ($cours) {
+                    $qbEtudiants = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e');
+                    $qbEtudiants->select('COUNT(e.id)')
+                                ->where('e.niveau = :niveau')
+                                ->andWhere('e.statut = :statut')
+                                ->setParameter('niveau', $cours->getNiveau())
+                                ->setParameter('statut', 'actif');
+                    if ($cours->getFiliere()) {
+                        $qbEtudiants->andWhere('e.filiere = :filiere')->setParameter('filiere', $cours->getFiliere());
+                    }
+                    // Si le cours a une option spécifique, on peut l'ajouter ici
+                    // if ($cours->getOptions()) { $qbEtudiants->andWhere('e.options = :option')->setParameter('option', $cours->getOptions()); }
+                    $totalExpectedWeek += (int)$qbEtudiants->getQuery()->getSingleScalarResult();
+                } else $totalExpectedWeek += 30; // Fallback si le cours n'est pas défini
+                if ($seance->isIsEnseignantRetard()) $totalTeacherLateWeek++;
+            }
+
+            $weeklyStats = [
+                'absenceRate' => $totalExpectedWeek > 0 ? round((($totalExpectedWeek - $totalPresentWeek) / $totalExpectedWeek) * 100) : 0,
+                'studentLateRate' => $totalPresentWeek > 0 ? round(($totalLateStudentsWeek / $totalPresentWeek) * 100) : 0,
+                'teacherLateRate' => 5 // Valeur simulée pour le moment
+            ];
+
+            // --- SÉANCES DU JOUR ENRICHIES ---
+            $seancesEntity = $this->entityManager->getRepository(Seance::class)
+                ->createQueryBuilder('s')
                 ->where('s.date = :today')
                 ->setParameter('today', $today)
                 ->getQuery()
-                ->getSingleScalarResult();
+                ->getResult();
+
+            $seancesAujourdhui = [];
+            foreach ($seancesEntity as $s) {
+                $c = $s->getCours();
+                $expectedToday = 30; // Valeur par défaut
+                if ($c) {
+                    $qbEtudiants = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e');
+                    $qbEtudiants->select('COUNT(e.id)')
+                                ->where('e.niveau = :niveau')
+                                ->andWhere('e.statut = :statut')
+                                ->setParameter('niveau', $c->getNiveau())
+                                ->setParameter('statut', 'actif');
+                    if ($c->getFiliere()) {
+                        $qbEtudiants->andWhere('e.filiere = :filiere')->setParameter('filiere', $c->getFiliere());
+                    }
+                    $expectedToday = (int)$qbEtudiants->getQuery()->getSingleScalarResult();
+                }
+                $present = $this->entityManager->getRepository(Presence::class)
+                    ->createQueryBuilder('p')
+                    ->select('COUNT(p.id)')
+                    ->where('p.seance = :s AND p.statut IN (:st)')
+                    ->setParameter('s', $s)
+                    ->setParameter('st', ['present', 'retard'])
+                    ->getQuery()->getSingleScalarResult();
+                $seancesAujourdhui[] = [
+                    'id' => $s->getId(),
+                    'cours' => $c->getIntitule(),
+                    'enseignant' => $c->getEnseignant() ? $c->getEnseignant()->getNom() : 'N/A',
+                    'presentCount' => (int)$present,
+                    'totalExpected' => $expectedToday,
+                    'heureDebut' => $s->getHeureDebut()->format('H:i'),
+                    'heureFin' => $s->getHeureFin()->format('H:i'),
+                ];
+            }
 
             // Taux de présence global (30 derniers jours)
             $dateDebut = new \DateTime('-30 days');
@@ -148,11 +230,12 @@ class DashboardController extends AbstractController
                 'stats' => [
                     'totalEtudiants' => (int)$totalEtudiants,
                     'totalEnseignants' => (int)$totalEnseignants,
-                    'totalCours' => (int)$totalCours,
-                    'seancesAujourdhui' => (int)$seancesAujourdhui,
-                    'presencesAujourdhui' => (int)$presencesAujourdhui,
-                    'tauxPresence' => $tauxPresence
+                    'totalCours' => (int)$totalCours, // Cours configurés
+                    'seancesAujourdhuiCount' => count($seancesAujourdhui),
+                    'tauxPresenceGlobal' => $tauxPresence,
+                    'weekly' => $weeklyStats
                 ],
+                'sessionsToday' => $seancesAujourdhui,
                 'recentActivities' => $recentActivities,
                 'monthlyStats' => $monthlyStats,
                 'filiereStats' => $filiereStats

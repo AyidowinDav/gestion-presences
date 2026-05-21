@@ -1,8 +1,16 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import { AlertCircle } from 'lucide-react';
+
+interface Salle {
+  id: number;
+  nom: string;
+  capacite: number;
+}
 
 interface AddRoomFormProps {
-  onSubmit: (data: any) => void;
+  onSubmit: (data: { nom: string; capacite: number }) => void;
   onCancel: () => void;
+  existingRooms?: Salle[];
 }
 
 interface RoomFormData {
@@ -10,25 +18,31 @@ interface RoomFormData {
   capacite: string;
 }
 
-const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel }) => {
-  const [formData, setFormData] = useState<RoomFormData>({
-    nom: '',
-    capacite: ''
-  });
+const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel, existingRooms = [] }) => {
+  const [formData, setFormData] = useState<RoomFormData>({ nom: '', capacite: '' });
   const [errors, setErrors] = useState<{ nom?: string; capacite?: string }>({});
-
 
   const validateForm = (): boolean => {
     const newErrors: { nom?: string; capacite?: string } = {};
+    const nomTrimmed = formData.nom.trim();
 
-    if (!formData.nom.trim()) {
+    if (!nomTrimmed) {
       newErrors.nom = 'Le nom est obligatoire';
+    } else {
+      const duplicate = existingRooms.find(
+        r => r.nom.trim().toLowerCase() === nomTrimmed.toLowerCase()
+      );
+      if (duplicate) {
+        newErrors.nom = `Une salle nommée "${duplicate.nom}" existe déjà`;
+      }
     }
 
     if (!formData.capacite.trim()) {
       newErrors.capacite = 'La capacité est obligatoire';
     } else if (isNaN(Number(formData.capacite)) || Number(formData.capacite) <= 0) {
       newErrors.capacite = 'La capacité doit être un nombre positif';
+    } else if (Number(formData.capacite) > 500) {
+      newErrors.capacite = 'La capacité ne peut pas dépasser 500 places';
     }
 
     setErrors(newErrors);
@@ -37,20 +51,17 @@ const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel }) => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
     if (validateForm()) {
       onSubmit({
         nom: formData.nom.trim(),
-        capacite: Number(formData.capacite)
+        capacite: Number(formData.capacite),
       });
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name as keyof RoomFormData]: value }));
-
-    // Clear error when user starts typing
+    setFormData(prev => ({ ...prev, [name]: value }));
     if (errors[name as keyof typeof errors]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
@@ -60,7 +71,7 @@ const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel }) => {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label htmlFor="nom" className="block text-sm font-medium text-gray-700 mb-1">
-          Nom *
+          Nom <span className="text-slate-500">*</span>
         </label>
         <input
           type="text"
@@ -68,17 +79,22 @@ const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel }) => {
           name="nom"
           value={formData.nom}
           onChange={handleChange}
-          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none ${
+            errors.nom ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
+          }`}
           placeholder="Ex: Salle 101"
         />
         {errors.nom && (
-          <p className="mt-1 text-sm text-red-600">{errors.nom}</p>
+          <div className="flex items-center mt-1 text-slate-700 text-sm">
+            <AlertCircle className="w-4 h-4 mr-1 flex-shrink-0" />
+            {errors.nom}
+          </div>
         )}
       </div>
 
       <div>
         <label htmlFor="capacite" className="block text-sm font-medium text-gray-700 mb-1">
-          Capacité *
+          Capacité <span className="text-slate-500">*</span>
         </label>
         <input
           type="number"
@@ -87,17 +103,21 @@ const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel }) => {
           value={formData.capacite}
           onChange={handleChange}
           min="1"
-          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          max="500"
+          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none ${
+            errors.capacite ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
+          }`}
           placeholder="Ex: 30"
         />
         {errors.capacite && (
-          <p className="mt-1 text-sm text-red-600">{errors.capacite}</p>
+          <div className="flex items-center mt-1 text-slate-700 text-sm">
+            <AlertCircle className="w-4 h-4 mr-1 flex-shrink-0" />
+            {errors.capacite}
+          </div>
         )}
       </div>
 
-
-
-      <div className="flex justify-end space-x-3 pt-4 border-t">
+      <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
         <button
           type="button"
           onClick={onCancel}
@@ -107,7 +127,7 @@ const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel }) => {
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors"
         >
           Ajouter la salle
         </button>

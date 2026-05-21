@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, CreditCard, QrCode, BookOpen, Users, Clock, Calendar } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
 
@@ -98,7 +98,7 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-hidden">
           <div className="text-center">
             <p className="text-gray-600">Enseignant non trouvé</p>
-            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">Fermer</button>
           </div>
         </div>
       </div>
@@ -112,14 +112,14 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-                <Users className="w-8 h-8 text-blue-600" />
+                <Users className="w-8 h-8 text-slate-700" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold">{teacher.prenom} {teacher.nom}</h2>
-                <p className="text-blue-100">{teacher.grade}</p>
+                <p className="text-slate-200">{teacher.grade}</p>
               </div>
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-blue-800 rounded-lg transition-colors">
+            <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
               <X className="w-6 h-6" />
             </button>
           </div>
@@ -133,7 +133,7 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as 'info' | 'courses' | 'seances')}
-                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id ? 'border-slate-600 text-slate-700' : 'border-transparent text-gray-500 hover:text-gray-700'
                     }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -213,7 +213,7 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
                             )}
                           </div>
                         </div>
-                        <BookOpen className="w-5 h-5 text-blue-600" />
+                        <BookOpen className="w-5 h-5 text-slate-700" />
                       </div>
                     </div>
                   ))}
@@ -285,3 +285,6 @@ export default function TeacherDetailView({ teacherId, onClose }: TeacherDetailV
     </div>
   )
 }
+
+
+

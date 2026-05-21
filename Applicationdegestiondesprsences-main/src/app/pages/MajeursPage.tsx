@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Plus, Edit, Trash2, ChevronRight, AlertCircle, FolderTree } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
@@ -159,22 +159,32 @@ export default function MajeursPage() {
           </div>
           <button
             onClick={() => setShowAddOptionModal(true)}
-            className="flex items-center px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
+            className="flex items-center px-4 py-2 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20"
           >
             <Plus className="w-5 h-5 mr-2" />
             Ajouter une option
           </button>
         </div>
 
+        {error && (
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center justify-between">
+            <div className="flex items-center">
+              <AlertCircle className="w-5 h-5 text-slate-500 mr-2 flex-shrink-0" />
+              <p className="text-slate-700 text-sm">{error}</p>
+            </div>
+            <button onClick={() => setLocalError('')} className="ml-4 text-slate-500 hover:text-slate-700 text-lg font-bold">×</button>
+          </div>
+        )}
+
         {/* Statistiques */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
-            <p className="text-sm font-medium text-purple-600 mb-1">Total Options</p>
-            <p className="text-3xl font-bold text-purple-900">{options.length}</p>
+          <div className="bg-white rounded-xl p-6 border border-gray-200">
+            <p className="text-sm font-medium text-gray-600 mb-1">Total Options</p>
+            <p className="text-3xl font-bold text-gray-900">{options.length}</p>
           </div>
-          <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
-            <p className="text-sm font-medium text-blue-600 mb-1">Total Filières</p>
-            <p className="text-3xl font-bold text-blue-900">{filieres.length}</p>
+          <div className="bg-white rounded-xl p-6 border border-gray-200">
+            <p className="text-sm font-medium text-gray-600 mb-1">Total Filières</p>
+            <p className="text-3xl font-bold text-gray-900">{filieres.length}</p>
           </div>
         </div>
 
@@ -194,19 +204,19 @@ export default function MajeursPage() {
               return (
                 <div key={option.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                   {/* En-tête de l'option */}
-                  <div className="p-6 bg-gradient-to-r from-purple-50 to-white border-b border-gray-200">
+                  <div className="p-6 bg-gray-50 border-b border-gray-200">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-4 flex-1">
-                        <div className="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center">
+                        <div className="w-12 h-12 bg-slate-900 rounded-lg flex items-center justify-center">
                           <FolderTree className="w-6 h-6 text-white" />
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center gap-3">
                             <h3 className="text-lg font-semibold text-gray-900">{option.nom}</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-slate-800">
                               {option.code}
                             </span>
-                            <span className={`text-sm ${optionFilieres.length > 0 ? 'text-green-600 font-semibold' : 'text-gray-500'}`}>
+                            <span className={`text-sm ${optionFilieres.length > 0 ? 'text-slate-700 font-semibold' : 'text-gray-500'}`}>
                               {optionFilieres.length} filière{optionFilieres.length !== 1 ? 's' : ''}
                               {optionFilieres.length > 0 && ' ✓'}
                             </span>
@@ -216,13 +226,13 @@ export default function MajeursPage() {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => { setEditingOption({ id: option.id, nom: option.nom, code: option.code }); setEditOptionErrors({}); }}
-                          className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                          className="text-slate-700 hover:text-slate-900"
                         >
                           <Edit className="w-5 h-5" />
                         </button>
                         <button
                           onClick={() => handleDeleteOption(option.id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          className="p-2 text-slate-700 hover:bg-gray-50 rounded-lg transition-colors"
                         >
                           <Trash2 className="w-5 h-5" />
                         </button>
@@ -245,7 +255,7 @@ export default function MajeursPage() {
                         </h4>
                         <button
                           onClick={() => setAddingFiliereOptionId(option.id)}
-                          className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                          className="flex items-center px-3 py-1.5 text-sm bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition-colors"
                         >
                           <Plus className="w-4 h-4 mr-1" />
                           Ajouter une filière
@@ -253,7 +263,7 @@ export default function MajeursPage() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {optionFilieres.map((filiere) => (
-                          <div key={filiere.id} className="bg-white rounded-lg border border-gray-200 p-4 hover:border-blue-300 hover:shadow-md transition-all">
+                          <div key={filiere.id} className="bg-white rounded-lg border border-gray-200 p-4 hover:border-slate-300 hover:shadow-md transition-all">
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
                                 <h5 className="font-semibold text-gray-900">{filiere.nom}</h5>
@@ -262,13 +272,13 @@ export default function MajeursPage() {
                               <div className="flex gap-1">
                                 <button
                                   onClick={() => { setEditingFiliere({ id: filiere.id, nom: filiere.nom, code: filiere.code }); setEditFiliereErrors({}); }}
-                                  className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors"
+                                  className="p-1.5 text-slate-700 hover:bg-gray-50 rounded transition-colors"
                                 >
                                   <Edit className="w-4 h-4" />
                                 </button>
                                 <button
                                   onClick={() => handleDeleteFiliere(filiere.id)}
-                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
+                                  className="p-1.5 text-slate-700 hover:bg-gray-50 rounded transition-colors"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -307,35 +317,35 @@ export default function MajeursPage() {
           {editingOption && (
             <div className="space-y-5">
               {/* Champs de l'option */}
-              <div className="bg-purple-50 p-4 rounded-lg border border-purple-200 space-y-3">
+              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3">
                 <h4 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Option</h4>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom <span className="text-red-500">*</span></label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom <span className="text-slate-500">*</span></label>
                     <input
                       type="text"
                       value={editingOption.nom}
                       onChange={(e) => setEditingOption(prev => prev ? { ...prev, nom: e.target.value } : prev)}
-                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none ${editOptionErrors.nom ? 'border-red-500' : 'border-gray-300'}`}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none ${editOptionErrors.nom ? 'border-slate-400' : 'border-gray-300'}`}
                     />
-                    {editOptionErrors.nom && <p className="text-red-600 text-xs mt-1">{editOptionErrors.nom}</p>}
+                    {editOptionErrors.nom && <p className="text-slate-700 text-xs mt-1">{editOptionErrors.nom}</p>}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Code <span className="text-red-500">*</span></label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Code <span className="text-slate-500">*</span></label>
                     <input
                       type="text"
                       value={editingOption.code}
                       onChange={(e) => setEditingOption(prev => prev ? { ...prev, code: e.target.value.toUpperCase() } : prev)}
-                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none uppercase ${editOptionErrors.code ? 'border-red-500' : 'border-gray-300'}`}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none uppercase ${editOptionErrors.code ? 'border-slate-400' : 'border-gray-300'}`}
                       maxLength={15}
                     />
-                    {editOptionErrors.code && <p className="text-red-600 text-xs mt-1">{editOptionErrors.code}</p>}
+                    {editOptionErrors.code && <p className="text-slate-700 text-xs mt-1">{editOptionErrors.code}</p>}
                   </div>
                 </div>
               </div>
 
               {/* Filières liées */}
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                 <div className="flex items-center justify-between mb-3">
                   <h4 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
                     Filières ({getFilieresForOption(editingOption.id).length})
@@ -343,7 +353,7 @@ export default function MajeursPage() {
                   <button
                     type="button"
                     onClick={() => { setShowInlineAddFiliere(true); setInlineFiliereData({ nom: '', code: '' }); setInlineFiliereErrors({}); }}
-                    className="flex items-center px-2.5 py-1 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                    className="flex items-center px-2.5 py-1 text-xs bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" />
                     Ajouter
@@ -355,33 +365,33 @@ export default function MajeursPage() {
                     <div key={f.id}>
                       {editingFiliere?.id === f.id ? (
                         /* Édition inline d'une filière */
-                        <div className="bg-white p-3 rounded-lg border border-blue-300 space-y-2">
+                        <div className="bg-white p-3 rounded-lg border border-slate-300 space-y-2">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
                               <input
                                 type="text"
                                 value={editingFiliere.nom}
                                 onChange={(e) => setEditingFiliere(prev => prev ? { ...prev, nom: e.target.value } : prev)}
-                                className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${editFiliereErrors.nom ? 'border-red-500' : 'border-gray-300'}`}
+                                className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none ${editFiliereErrors.nom ? 'border-slate-400' : 'border-gray-300'}`}
                                 placeholder="Nom"
                               />
-                              {editFiliereErrors.nom && <p className="text-red-600 text-xs mt-0.5">{editFiliereErrors.nom}</p>}
+                              {editFiliereErrors.nom && <p className="text-slate-700 text-xs mt-0.5">{editFiliereErrors.nom}</p>}
                             </div>
                             <div>
                               <input
                                 type="text"
                                 value={editingFiliere.code}
                                 onChange={(e) => setEditingFiliere(prev => prev ? { ...prev, code: e.target.value.toUpperCase() } : prev)}
-                                className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase ${editFiliereErrors.code ? 'border-red-500' : 'border-gray-300'}`}
+                                className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none uppercase ${editFiliereErrors.code ? 'border-slate-400' : 'border-gray-300'}`}
                                 placeholder="Code"
                                 maxLength={15}
                               />
-                              {editFiliereErrors.code && <p className="text-red-600 text-xs mt-0.5">{editFiliereErrors.code}</p>}
+                              {editFiliereErrors.code && <p className="text-slate-700 text-xs mt-0.5">{editFiliereErrors.code}</p>}
                             </div>
                           </div>
                           <div className="flex justify-end gap-2">
                             <button onClick={() => { setEditingFiliere(null); setEditFiliereErrors({}); }} className="px-2.5 py-1 text-xs text-gray-600 border border-gray-300 rounded hover:bg-gray-50">Annuler</button>
-                            <button onClick={handleInlineEditFiliereSubmit} className="px-2.5 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700">Enregistrer</button>
+                            <button onClick={handleInlineEditFiliereSubmit} className="px-2.5 py-1 text-xs bg-slate-900 text-white rounded hover:bg-slate-800">Enregistrer</button>
                           </div>
                         </div>
                       ) : (
@@ -394,13 +404,13 @@ export default function MajeursPage() {
                           <div className="flex gap-1">
                             <button
                               onClick={() => { setEditingFiliere({ id: f.id, nom: f.nom, code: f.code }); setEditFiliereErrors({}); setShowInlineAddFiliere(false); }}
-                              className="p-1 text-green-600 hover:bg-green-50 rounded transition-colors"
+                              className="p-1 text-slate-700 hover:bg-gray-50 rounded transition-colors"
                             >
                               <Edit className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleDeleteFiliere(f.id)}
-                              className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
+                              className="p-1 text-slate-700 hover:bg-gray-50 rounded transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -412,34 +422,34 @@ export default function MajeursPage() {
 
                   {/* Formulaire inline ajout filière */}
                   {showInlineAddFiliere && (
-                    <div className="bg-white p-3 rounded-lg border border-blue-300 space-y-2">
-                      <p className="text-xs font-medium text-blue-700">Nouvelle filière</p>
+                    <div className="bg-white p-3 rounded-lg border border-slate-300 space-y-2">
+                      <p className="text-xs font-medium text-slate-700">Nouvelle filière</p>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <input
                             type="text"
                             value={inlineFiliereData.nom}
                             onChange={(e) => { setInlineFiliereData(p => ({ ...p, nom: e.target.value })); setInlineFiliereErrors(p => ({ ...p, nom: '' })); }}
-                            className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${inlineFiliereErrors.nom ? 'border-red-500' : 'border-gray-300'}`}
+                            className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none ${inlineFiliereErrors.nom ? 'border-slate-400' : 'border-gray-300'}`}
                             placeholder="Nom"
                           />
-                          {inlineFiliereErrors.nom && <p className="text-red-600 text-xs mt-0.5">{inlineFiliereErrors.nom}</p>}
+                          {inlineFiliereErrors.nom && <p className="text-slate-700 text-xs mt-0.5">{inlineFiliereErrors.nom}</p>}
                         </div>
                         <div>
                           <input
                             type="text"
                             value={inlineFiliereData.code}
                             onChange={(e) => { setInlineFiliereData(p => ({ ...p, code: e.target.value.toUpperCase() })); setInlineFiliereErrors(p => ({ ...p, code: '' })); }}
-                            className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase ${inlineFiliereErrors.code ? 'border-red-500' : 'border-gray-300'}`}
+                            className={`w-full px-2 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none uppercase ${inlineFiliereErrors.code ? 'border-slate-400' : 'border-gray-300'}`}
                             placeholder="Code"
                             maxLength={15}
                           />
-                          {inlineFiliereErrors.code && <p className="text-red-600 text-xs mt-0.5">{inlineFiliereErrors.code}</p>}
+                          {inlineFiliereErrors.code && <p className="text-slate-700 text-xs mt-0.5">{inlineFiliereErrors.code}</p>}
                         </div>
                       </div>
                       <div className="flex justify-end gap-2">
                         <button onClick={() => { setShowInlineAddFiliere(false); setInlineFiliereData({ nom: '', code: '' }); }} className="px-2.5 py-1 text-xs text-gray-600 border border-gray-300 rounded hover:bg-gray-50">Annuler</button>
-                        <button onClick={handleInlineAddFiliere} className="px-2.5 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700">Ajouter</button>
+                        <button onClick={handleInlineAddFiliere} className="px-2.5 py-1 text-xs bg-slate-900 text-white rounded hover:bg-slate-800">Ajouter</button>
                       </div>
                     </div>
                   )}
@@ -457,7 +467,7 @@ export default function MajeursPage() {
                 >
                   Fermer
                 </button>
-                <button onClick={handleEditOptionSubmit} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                <button onClick={handleEditOptionSubmit} className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">
                   Enregistrer l'option
                 </button>
               </div>
@@ -473,18 +483,12 @@ export default function MajeursPage() {
             onCancel={() => setAddingFiliereOptionId(null)}
           />
         </Modal>
-
-
-        {/* Message d'erreur */}
-        {error && (
-          <div className="fixed bottom-4 right-4 bg-red-50 border border-red-200 rounded-lg p-4 max-w-sm">
-            <div className="flex items-center">
-              <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-              <p className="text-red-700">{error}</p>
-            </div>
-          </div>
-        )}
       </div>
     </>
   );
 }
+
+
+
+
+

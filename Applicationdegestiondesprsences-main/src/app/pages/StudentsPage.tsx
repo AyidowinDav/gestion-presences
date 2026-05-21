@@ -1,47 +1,11 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Search, Plus, Edit, Trash2, Filter, Eye, AlertCircle, Users } from 'lucide-react';
-import apiService from '../services/api';
+import apiService, { Etudiant, Filiere, Option } from '../services/api';
 import Modal from '../components/Modal';
 import AddStudentForm from '../components/forms/AddStudentForm';
 import StudentDetailView from '../components/StudentDetailView';
 import EditStudentForm from '../components/forms/EditStudentForm';
 import { useAppData } from '../context/AppDataContext';
-
-interface Etudiant {
-  id: number;
-  matricule: string;
-  nom: string;
-  prenom: string;
-  niveau: string;
-  statut: string;
-  uid_rfid?: string;
-  qr_code_data?: string;
-  filiere?: {
-    id: number;
-    nom: string;
-    code: string;
-  };
-  options?: {
-    id: number;
-    nom: string;
-    code: string;
-    filiere_id?: number;
-  };
-}
-
-interface Filiere {
-  id: number;
-  nom: string;
-  code: string;
-}
-
-interface Option {
-  id: number;
-  nom: string;
-  code: string;
-  filiere_id?: number;
-  filiere?: Filiere;
-}
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 
@@ -67,13 +31,13 @@ export default function StudentsPage() {
     await refreshFilieres();
   };
 
-  const filteredStudents = students.filter((student: Etudiant) => {
+  const filteredStudents = (students as any[]).filter((student: any) => {
     const matchesSearch = (student.nom || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (student.prenom || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (student.matricule || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFiliere = !selectedFiliere || (student as any).filiere?.nom === selectedFiliere;
-    const matchesOption = !selectedOption || (student as any).options?.nom === selectedOption;
-    const matchesNiveau = !selectedNiveau || (student as any).niveau === selectedNiveau;
+    const matchesOption = !selectedOption || student.options?.nom === selectedOption;
+    const matchesNiveau = !selectedNiveau || student.niveau === selectedNiveau;
 
     return matchesSearch && matchesFiliere && matchesOption && matchesNiveau;
   });
@@ -125,12 +89,12 @@ export default function StudentsPage() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center justify-between">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2 flex-shrink-0" />
-            <p className="text-red-700 text-sm">{error}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2 flex-shrink-0" />
+            <p className="text-slate-700 text-sm">{error}</p>
           </div>
-          <button onClick={loadData} className="ml-4 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700">
+          <button onClick={loadData} className="ml-4 px-3 py-1 bg-slate-900 text-white text-sm rounded hover:bg-slate-800">
             Réessayer
           </button>
         </div>
@@ -143,7 +107,7 @@ export default function StudentsPage() {
         </div>
         <button
           onClick={handleAddStudent}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          className="flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">
           <Plus className="w-5 h-5 mr-2" />
           Ajouter un étudiant
         </button>
@@ -153,8 +117,8 @@ export default function StudentsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-blue-50 rounded-lg">
-              <Users className="w-6 h-6 text-blue-600" />
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <Users className="w-6 h-6 text-slate-700" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Total Étudiants</p>
@@ -165,13 +129,13 @@ export default function StudentsPage() {
 
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-green-50 rounded-lg">
-              <Users className="w-6 h-6 text-green-600" />
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <Users className="w-6 h-6 text-slate-700" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Étudiants Actifs</p>
               <p className="text-2xl font-bold text-gray-900">
-                {students.filter((s: Etudiant) => s.statut === 'actif').length}
+                {(students as any[]).filter((s) => s.statut === 'actif').length}
               </p>
             </div>
           </div>
@@ -200,7 +164,7 @@ export default function StudentsPage() {
               <select
                 value={selectedFiliere}
                 onChange={(e) => setSelectedFiliere(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
               >
                 <option value="">Toutes les filières</option>
                 {filieres.map((filiere: Filiere) => (
@@ -218,15 +182,15 @@ export default function StudentsPage() {
               <select
                 value={selectedOption}
                 onChange={(e) => setSelectedOption(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
                 disabled={!selectedFiliere}
               >
                 <option value="">Toutes les options</option>
                 {options
-                  .filter((option: any) => !selectedFiliere || option.filiere?.nom === selectedFiliere || option.filieres?.some((f: any) => f.nom === selectedFiliere))
+                  .filter((option: any) => !selectedFiliere || (option as any).filiere?.nom === selectedFiliere || (option as any).filieres?.some((f: any) => f.nom === selectedFiliere))
                   .map((option: any) => (
-                    <option key={option.id} value={option.nom}>
-                      {option.nom}
+                    <option key={option.id} value={(option as any).nom}>
+                      {(option as any).nom}
                     </option>
                   ))}
               </select>
@@ -239,7 +203,7 @@ export default function StudentsPage() {
               <select
                 value={selectedNiveau}
                 onChange={(e) => setSelectedNiveau(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
               >
                 <option value="">Tous les niveaux</option>
                 {niveaux.map((niveau: string) => (
@@ -261,7 +225,7 @@ export default function StudentsPage() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Rechercher par nom, prénom ou matricule..."
-                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
                 />
               </div>
             </div>
@@ -299,7 +263,7 @@ export default function StudentsPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredStudents.map((student: Etudiant) => (
+              {(filteredStudents as any[]).map((student: Etudiant) => (
                 <tr key={student.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {student.matricule}
@@ -318,8 +282,8 @@ export default function StudentsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${student.statut === 'actif'
-                      ? 'bg-green-100 text-green-800'
-                      : 'bg-red-100 text-red-800'
+                      ? 'bg-gray-100 text-slate-800'
+                      : 'bg-gray-100 text-slate-800'
                       }`}>
                       {student.statut}
                     </span>
@@ -328,19 +292,19 @@ export default function StudentsPage() {
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => handleViewStudent(student.id)}
-                        className="text-blue-600 hover:text-blue-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleEditStudent(student.id)}
-                        className="text-yellow-600 hover:text-yellow-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(student.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -407,3 +371,8 @@ export default function StudentsPage() {
     </div>
   );
 }
+
+
+
+
+

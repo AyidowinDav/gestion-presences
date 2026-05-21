@@ -1,6 +1,6 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Search, Plus, Edit, Trash2, Filter, BookOpen, Eye, AlertCircle } from 'lucide-react';
-import apiService from '../services/api';
+import apiService, { Option } from '../services/api';
 import Modal from '../components/Modal';
 import AddCourseForm from '../components/forms/AddCourseForm';
 import CourseDetailView from '../components/CourseDetailView';
@@ -78,12 +78,12 @@ export default function CoursesPage() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center justify-between">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2 flex-shrink-0" />
-            <p className="text-red-700 text-sm">{error}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2 flex-shrink-0" />
+            <p className="text-slate-700 text-sm">{error}</p>
           </div>
-          <button onClick={loadData} className="ml-4 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700">
+          <button onClick={loadData} className="ml-4 px-3 py-1 bg-slate-900 text-white text-sm rounded hover:bg-slate-800">
             Réessayer
           </button>
         </div>
@@ -96,7 +96,7 @@ export default function CoursesPage() {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          className="flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800"
         >
           <Plus className="w-5 h-5 mr-2" />
           Ajouter un cours
@@ -107,8 +107,8 @@ export default function CoursesPage() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-blue-50 rounded-lg">
-              <BookOpen className="w-6 h-6 text-blue-600" />
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <BookOpen className="w-6 h-6 text-slate-700" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Total Cours</p>
@@ -121,8 +121,8 @@ export default function CoursesPage() {
 
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-purple-50 rounded-lg">
-              <BookOpen className="w-6 h-6 text-purple-600" />
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <BookOpen className="w-6 h-6 text-slate-700" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Enseignants</p>
@@ -154,7 +154,7 @@ export default function CoursesPage() {
               <select
                 value={selectedFiliere}
                 onChange={(e) => setSelectedFiliere(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
               >
                 <option value="">Toutes les filières</option>
                 {filieres.map(filiere => (
@@ -172,7 +172,7 @@ export default function CoursesPage() {
               <select
                 value={selectedOption}
                 onChange={(e) => setSelectedOption(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
                 disabled={!selectedFiliere}
               >
                 <option value="">Toutes les options</option>
@@ -193,7 +193,7 @@ export default function CoursesPage() {
               <select
                 value={selectedNiveau}
                 onChange={(e) => setSelectedNiveau(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
               >
                 <option value="">Tous les niveaux</option>
                 {niveaux.map(niveau => (
@@ -211,7 +211,7 @@ export default function CoursesPage() {
               <select
                 value={selectedSemestre}
                 onChange={(e) => setSelectedSemestre(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
               >
                 <option value="">Tous les semestres</option>
                 {semestres.map(semestre => (
@@ -233,7 +233,7 @@ export default function CoursesPage() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Rechercher par code, intitulé ou enseignant..."
-                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
                 />
               </div>
             </div>
@@ -294,12 +294,12 @@ export default function CoursesPage() {
                     {course.options?.nom || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-slate-800">
                       {course.niveau}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-slate-800">
                       S{course.semestre}
                     </span>
                   </td>
@@ -307,19 +307,19 @@ export default function CoursesPage() {
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => setSelectedCourseId(course.id)}
-                        className="text-blue-600 hover:text-blue-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => setEditingCourseId(course.id)}
-                        className="text-yellow-600 hover:text-yellow-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(course.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -388,3 +388,8 @@ export default function CoursesPage() {
     </div>
   );
 }
+
+
+
+
+

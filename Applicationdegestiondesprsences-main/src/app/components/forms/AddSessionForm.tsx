@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 
 interface AddSessionFormProps {
   onSubmit: (data: any) => void;
@@ -125,7 +125,7 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="cours_id"
             value={formData.cours_id}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.cours_id ? 'border-red-500' : 'border-gray-300'
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 ${errors.cours_id ? 'border-slate-400' : 'border-gray-300'
               }`}
           >
             <option value="">Sélectionner un cours</option>
@@ -136,7 +136,7 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             ))}
           </select>
           {errors.cours_id && (
-            <p className="mt-1 text-sm text-red-600">{errors.cours_id}</p>
+            <p className="mt-1 text-sm text-slate-700">{errors.cours_id}</p>
           )}
           {formData.cours_id && (
             <p className="mt-1 text-sm text-gray-500">
@@ -154,7 +154,7 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="salle_id"
             value={formData.salle_id}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.salle_id ? 'border-red-500' : 'border-gray-300'
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 ${errors.salle_id ? 'border-slate-400' : 'border-gray-300'
               }`}
           >
             <option value="">Sélectionner une salle</option>
@@ -165,7 +165,7 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             ))}
           </select>
           {errors.salle_id && (
-            <p className="mt-1 text-sm text-red-600">{errors.salle_id}</p>
+            <p className="mt-1 text-sm text-slate-700">{errors.salle_id}</p>
           )}
           {formData.salle_id && (
             <p className="mt-1 text-sm text-gray-500">
@@ -187,11 +187,11 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             value={formData.date}
             onChange={handleChange}
             min={new Date().toISOString().split('T')[0]}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.date ? 'border-red-500' : 'border-gray-300'
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 ${errors.date ? 'border-slate-400' : 'border-gray-300'
               }`}
           />
           {errors.date && (
-            <p className="mt-1 text-sm text-red-600">{errors.date}</p>
+            <p className="mt-1 text-sm text-slate-700">{errors.date}</p>
           )}
         </div>
 
@@ -205,11 +205,11 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="heure_debut"
             value={formData.heure_debut}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.heure_debut ? 'border-red-500' : 'border-gray-300'
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 ${errors.heure_debut ? 'border-slate-400' : 'border-gray-300'
               }`}
           />
           {errors.heure_debut && (
-            <p className="mt-1 text-sm text-red-600">{errors.heure_debut}</p>
+            <p className="mt-1 text-sm text-slate-700">{errors.heure_debut}</p>
           )}
         </div>
 
@@ -223,11 +223,11 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="heure_fin"
             value={formData.heure_fin}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.heure_fin ? 'border-red-500' : 'border-gray-300'
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 ${errors.heure_fin ? 'border-slate-400' : 'border-gray-300'
               }`}
           />
           {errors.heure_fin && (
-            <p className="mt-1 text-sm text-red-600">{errors.heure_fin}</p>
+            <p className="mt-1 text-sm text-slate-700">{errors.heure_fin}</p>
           )}
         </div>
       </div>
@@ -242,7 +242,7 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="type"
             value={formData.type}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.type ? 'border-red-500' : 'border-gray-300'
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 ${errors.type ? 'border-slate-400' : 'border-gray-300'
               }`}
           >
             <option value="">Sélectionner un type</option>
@@ -255,13 +255,13 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             <option value="autre">Autre</option>
           </select>
           {errors.type && (
-            <p className="mt-1 text-sm text-red-600">{errors.type}</p>
+            <p className="mt-1 text-sm text-slate-700">{errors.type}</p>
           )}
         </div>
 
         <div className="flex items-end">
-          <div className="bg-blue-50 p-3 rounded-lg border border-blue-200 flex-1">
-            <p className="text-sm text-blue-700">
+          <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 flex-1">
+            <p className="text-sm text-slate-700">
               <span className="font-medium">Durée :</span>
               {formData.heure_debut && formData.heure_fin ? (
                 (() => {
@@ -288,7 +288,7 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
         </button>
         <button
           type="submit"
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors"
         >
           Ajouter la séance
         </button>
@@ -298,3 +298,6 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
 };
 
 export default AddSessionForm;
+
+
+

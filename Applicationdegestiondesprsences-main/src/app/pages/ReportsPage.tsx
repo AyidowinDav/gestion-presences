@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { FileText, Download, Filter, TrendingUp, Calendar, Users, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 
@@ -160,12 +160,12 @@ export default function ReportsPage() {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center justify-between">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2 flex-shrink-0" />
-            <p className="text-red-700 text-sm">{error}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2 flex-shrink-0" />
+            <p className="text-slate-700 text-sm">{error}</p>
           </div>
-          <button onClick={() => setError('')} className="ml-4 text-red-500 hover:text-red-700 text-lg font-bold">×</button>
+          <button onClick={() => setError('')} className="ml-4 text-slate-500 hover:text-slate-700 text-lg font-bold">×</button>
         </div>
       )}
 
@@ -174,22 +174,22 @@ export default function ReportsPage() {
         {reportTypes.map((report) => {
           const Icon = report.icon;
           const bgColor = {
-            blue: 'bg-blue-50',
-            green: 'bg-green-50',
-            purple: 'bg-purple-50',
-            orange: 'bg-orange-50',
+            blue: 'bg-gray-50',
+            green: 'bg-gray-50',
+            purple: 'bg-gray-50',
+            orange: 'bg-gray-50',
           }[report.color];
           const iconColor = {
-            blue: 'text-blue-600',
-            green: 'text-green-600',
-            purple: 'text-purple-600',
-            orange: 'text-orange-600',
+            blue: 'text-slate-700',
+            green: 'text-slate-700',
+            purple: 'text-slate-700',
+            orange: 'text-slate-700',
           }[report.color];
           const borderColor = {
-            blue: 'border-blue-200',
-            green: 'border-green-200',
-            purple: 'border-purple-200',
-            orange: 'border-orange-200',
+            blue: 'border-gray-200',
+            green: 'border-gray-200',
+            purple: 'border-gray-200',
+            orange: 'border-gray-200',
           }[report.color];
 
           return (
@@ -210,7 +210,7 @@ export default function ReportsPage() {
                   <p className="text-sm text-gray-600">{report.description}</p>
                 </div>
                 {selectedReport === report.id && (
-                  <div className="w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center">
+                  <div className="w-6 h-6 bg-slate-900 rounded-full flex items-center justify-center">
                     <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                       <path
                         fillRule="evenodd"
@@ -230,7 +230,7 @@ export default function ReportsPage() {
       {selectedReport && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
           <div className="flex items-center gap-2 mb-6">
-            <Filter className="w-5 h-5 text-blue-600" />
+            <Filter className="w-5 h-5 text-slate-700" />
             <h2 className="text-lg font-semibold text-gray-900">Paramètres du rapport</h2>
           </div>
 
@@ -247,7 +247,7 @@ export default function ReportsPage() {
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
                   />
                 </div>
                 <div>
@@ -258,7 +258,7 @@ export default function ReportsPage() {
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
                   />
                 </div>
               </div>
@@ -270,7 +270,7 @@ export default function ReportsPage() {
               <select
                 value={selectedFiliere}
                 onChange={(e) => setSelectedFiliere(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
               >
                 <option value="">Toutes les filières</option>
                 {filieres.map((filiere) => (
@@ -287,7 +287,7 @@ export default function ReportsPage() {
               <select
                 value={selectedNiveau}
                 onChange={(e) => setSelectedNiveau(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
               >
                 <option value="">Tous les niveaux</option>
                 {niveaux.map((niveau) => (
@@ -312,7 +312,7 @@ export default function ReportsPage() {
                       value={fmt}
                       checked={selectedFormat === fmt}
                       onChange={() => setSelectedFormat(fmt)}
-                      className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                      className="w-4 h-4 text-slate-700 focus:ring-slate-400 border-gray-300"
                     />
                     <span className="ml-2 text-sm text-gray-700">{fmt.toUpperCase()}</span>
                   </label>
@@ -325,7 +325,7 @@ export default function ReportsPage() {
             <button
               onClick={handleGenerateReport}
               disabled={generating}
-              className="flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center px-6 py-3 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-5 h-5 mr-2" />
               {generating ? 'Génération en cours...' : 'Générer le rapport'}
@@ -359,8 +359,8 @@ export default function ReportsPage() {
                 className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-blue-600" />
+                  <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-slate-700" />
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-900">{report.name}</p>
@@ -378,7 +378,7 @@ export default function ReportsPage() {
                     link.click();
                     document.body.removeChild(link);
                   }}
-                  className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex items-center px-3 py-1.5 text-sm bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   <Download className="w-4 h-4 mr-1" />
                   Télécharger
@@ -399,27 +399,27 @@ export default function ReportsPage() {
 
       {/* Statistiques globales */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
-          <p className="text-sm font-medium text-blue-600 mb-1">Rapports générés</p>
-          <p className="text-3xl font-bold text-blue-900">
+        <div className="bg-white rounded-xl p-6 border border-gray-200">
+          <p className="text-sm font-medium text-gray-600 mb-1">Rapports générés</p>
+          <p className="text-3xl font-bold text-gray-900">
             {reportStats?.totalReports || 0}
           </p>
         </div>
-        <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
-          <p className="text-sm font-medium text-green-600 mb-1">Ce mois-ci</p>
-          <p className="text-3xl font-bold text-green-900">
+        <div className="bg-white rounded-xl p-6 border border-gray-200">
+          <p className="text-sm font-medium text-gray-600 mb-1">Ce mois-ci</p>
+          <p className="text-3xl font-bold text-gray-900">
             {reportStats?.thisMonth || 0}
           </p>
         </div>
-        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
-          <p className="text-sm font-medium text-purple-600 mb-1">Taux moyen</p>
-          <p className="text-3xl font-bold text-purple-900">
+        <div className="bg-white rounded-xl p-6 border border-gray-200">
+          <p className="text-sm font-medium text-gray-600 mb-1">Taux moyen</p>
+          <p className="text-3xl font-bold text-gray-900">
             {reportStats ? `${reportStats.averageRate}%` : '0%'}
           </p>
         </div>
-        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 border border-orange-200">
-          <p className="text-sm font-medium text-orange-600 mb-1">Format préféré</p>
-          <p className="text-3xl font-bold text-orange-900">
+        <div className="bg-white rounded-xl p-6 border border-gray-200">
+          <p className="text-sm font-medium text-gray-600 mb-1">Format préféré</p>
+          <p className="text-3xl font-bold text-gray-900">
             {reportStats?.preferredFormat || 'PDF'}
           </p>
         </div>
@@ -427,3 +427,8 @@ export default function ReportsPage() {
     </div>
   );
 }
+
+
+
+
+

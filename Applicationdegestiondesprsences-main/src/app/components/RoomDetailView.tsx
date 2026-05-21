@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { X, DoorOpen, Users, Calendar, Clock, MapPin, CreditCard, QrCode, Monitor, Activity, TrendingUp } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
 
@@ -58,8 +58,8 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
-            <p className="text-red-600">Salle non trouvée</p>
-            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
+            <p className="text-slate-700">Salle non trouvée</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">Fermer</button>
           </div>
         </div>
       </div>
@@ -83,16 +83,16 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-                <DoorOpen className="w-8 h-8 text-blue-600" />
+                <DoorOpen className="w-8 h-8 text-slate-700" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold">{room.nom}</h2>
-                <p className="text-blue-100">Capacité: {room.capacite} places | {room.type}</p>
+                <p className="text-slate-200">Capacité: {room.capacite} places | {room.type}</p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-blue-800 rounded-lg transition-colors"
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -109,7 +109,7 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
-                    ? 'border-blue-600 text-blue-600'
+                    ? 'border-slate-600 text-slate-700'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                     }`}
                 >
@@ -165,7 +165,7 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
                   {room.equipements?.map((equipement, index) => (
                     <span
                       key={index}
-                      className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium"
+                      className="px-3 py-1 bg-gray-100 text-slate-800 rounded-full text-sm font-medium"
                     >
                       {equipement}
                     </span>
@@ -216,8 +216,8 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
                                 <td key={heureIndex} className="px-2 py-1 text-center">
                                   <div
                                     className={`w-4 h-4 rounded ${disponible
-                                      ? 'bg-green-500'
-                                      : 'bg-red-300'
+                                      ? 'bg-slate-500'
+                                      : 'bg-slate-200'
                                       }`}
                                   />
                                 </td>
@@ -230,11 +230,11 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
                   </div>
                   <div className="mt-3 flex items-center space-x-4 text-sm">
                     <div className="flex items-center">
-                      <div className="w-3 h-3 bg-green-500 rounded mr-2"></div>
+                      <div className="w-3 h-3 bg-slate-500 rounded mr-2"></div>
                       <span className="text-gray-600">Disponible</span>
                     </div>
                     <div className="flex items-center">
-                      <div className="w-3 h-3 bg-red-300 rounded mr-2"></div>
+                      <div className="w-3 h-3 bg-slate-200 rounded mr-2"></div>
                       <span className="text-gray-600">Occupé</span>
                     </div>
                   </div>
@@ -254,9 +254,9 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
                         <div>
                           <div className="font-medium text-gray-900">{seance.cours}</div>
                           <div className="text-sm text-gray-600 mt-1">
-                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-blue-100 text-blue-800' :
-                              seance.type === 'tp' ? 'bg-green-100 text-green-800' :
-                                'bg-purple-100 text-purple-800'
+                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-gray-100 text-slate-800' :
+                              seance.type === 'tp' ? 'bg-gray-100 text-slate-800' :
+                                'bg-gray-100 text-slate-800'
                               }`}>
                               {seance.type}
                             </span>
@@ -287,39 +287,39 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
             <div className="space-y-6">
               <h3 className="font-semibold text-gray-900">Statistiques d'utilisation</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Calendar className="w-8 h-8 text-blue-600" />
+                    <Calendar className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-blue-600">Total séances</p>
-                      <p className="text-2xl font-bold text-blue-900">{room.statistiques.totalSeances}</p>
+                      <p className="text-sm text-slate-700">Total séances</p>
+                      <p className="text-2xl font-bold text-slate-900">{room.statistiques.totalSeances}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-green-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Activity className="w-8 h-8 text-green-600" />
+                    <Activity className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-green-600">Taux d'utilisation</p>
-                      <p className="text-2xl font-bold text-green-900">{room.statistiques.tauxUtilisation}%</p>
+                      <p className="text-sm text-slate-700">Taux d'utilisation</p>
+                      <p className="text-2xl font-bold text-slate-900">{room.statistiques.tauxUtilisation}%</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-purple-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Clock className="w-8 h-8 text-purple-600" />
+                    <Clock className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-purple-600">Heures utilisées</p>
-                      <p className="text-2xl font-bold text-purple-900">{room.statistiques.heuresUtilisees}</p>
+                      <p className="text-sm text-slate-700">Heures utilisées</p>
+                      <p className="text-2xl font-bold text-slate-900">{room.statistiques.heuresUtilisees}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-orange-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Users className="w-8 h-8 text-orange-600" />
+                    <Users className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-orange-600">Capacité moyenne</p>
-                      <p className="text-2xl font-bold text-orange-900">{room.statistiques.capaciteMoyenneUtilisee}</p>
+                      <p className="text-sm text-slate-700">Capacité moyenne</p>
+                      <p className="text-2xl font-bold text-slate-900">{room.statistiques.capaciteMoyenneUtilisee}</p>
                     </div>
                   </div>
                 </div>
@@ -347,3 +347,6 @@ export default function RoomDetailView({ roomId, onClose }: RoomDetailViewProps)
     </div>
   );
 }
+
+
+

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Radio, CheckCircle, XCircle, Clock, User, BookOpen, MapPin, LogIn, LogOut, AlertTriangle, Info, RefreshCw } from 'lucide-react';
-import apiService from '../services/api';
+import apiService, { Etudiant, Enseignant } from '../services/api';
 import { useAppData } from '../context/AppDataContext';
 
 interface ScanResult {
@@ -49,19 +49,19 @@ export default function RFIDSimulatorPage() {
   const [history, setHistory] = useState<ScanResult[]>([]);
 
   const usersWithRfid = [
-    ...data.students.filter(e => (e as any).uidRfid).map(e => ({
-      uid: (e as any).uidRfid as string,
+    ...data.students.filter(e => e.uidRfid).map(e => ({
+      uid: e.uidRfid as string,
       label: `${e.prenom} ${e.nom}`,
-      sub: `${(e as any).niveau || ''} — ${(e as any).filiere?.nom || ''}`,
+      sub: `${e.niveau || ''} — ${e.filiere?.nom || ''}`,
       type: 'Étudiant',
     })),
-    ...data.teachers.filter(e => (e as any).uidRfid).map(e => ({
-      uid: (e as any).uidRfid as string,
+    ...data.teachers.filter(e => e.uidRfid).map(e => ({
+      uid: e.uidRfid as string,
       label: `${e.prenom} ${e.nom}`,
       sub: e.grade || '',
       type: 'Enseignant',
     })),
-  ].slice(0, 6);
+  ];
 
   const handleScan = async () => {
     if (!uid.trim()) return;
@@ -89,10 +89,10 @@ export default function RFIDSimulatorPage() {
   };
 
   const statutColor: Record<string, string> = {
-    present:  'text-green-700 bg-green-100',
-    retard:   'text-yellow-700 bg-yellow-100',
-    sortie:   'text-blue-700 bg-blue-100',
-    absent:   'text-red-700 bg-red-100',
+    present:  'text-slate-700 bg-gray-100',
+    retard:   'text-slate-700 bg-slate-100',
+    sortie:   'text-gray-700 bg-gray-100',
+    absent:   'text-slate-700 bg-gray-100',
   };
 
   return (
@@ -106,8 +106,8 @@ export default function RFIDSimulatorPage() {
         {/* Formulaire */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Radio className="w-6 h-6 text-blue-600" />
+            <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+              <Radio className="w-6 h-6 text-slate-700" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Simulation de badge</h2>
@@ -118,7 +118,7 @@ export default function RFIDSimulatorPage() {
           {/* UID Input */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              UID RFID <span className="text-red-500">*</span>
+              UID RFID <span className="text-slate-500">*</span>
             </label>
             <div className="flex gap-2">
               <input
@@ -127,13 +127,13 @@ export default function RFIDSimulatorPage() {
                 onChange={e => setUid(e.target.value.toUpperCase())}
                 onKeyDown={handleKeyDown}
                 placeholder="Ex: A1B2C3D4"
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-mono text-sm"
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none font-mono text-sm"
                 autoFocus
               />
               <button
                 onClick={handleScan}
                 disabled={loading || !uid.trim()}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
               >
                 <Radio className="w-4 h-4" />
                 {loading ? 'Scan...' : 'Scanner'}
@@ -144,19 +144,22 @@ export default function RFIDSimulatorPage() {
           {/* Remplissage rapide */}
           {usersWithRfid.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-gray-500 mb-2">Utilisateurs avec badge :</p>
-              <div className="grid grid-cols-1 gap-2">
+              <p className="text-xs font-medium text-gray-500 mb-2">
+                Utilisateurs avec badge :
+                <span className="ml-1 text-gray-400">({usersWithRfid.length})</span>
+              </p>
+              <div className="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto pr-1">
                 {usersWithRfid.map((u, i) => (
                   <button
                     key={i}
                     onClick={() => { setUid(u.uid); setResult(null); }}
-                    className={`flex items-center justify-between px-3 py-2 rounded-lg border text-left transition-colors hover:bg-gray-50 ${uid === u.uid ? 'border-blue-400 bg-blue-50' : 'border-gray-200'}`}
+                    className={`flex items-center justify-between px-3 py-2 rounded-lg border text-left transition-colors hover:bg-gray-50 ${uid === u.uid ? 'border-slate-400 bg-gray-50' : 'border-gray-200'}`}
                   >
                     <div>
                       <span className="text-sm font-medium text-gray-900">{u.label}</span>
                       <span className="text-xs text-gray-500 block">{u.sub}</span>
                     </div>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${u.type === 'Étudiant' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${u.type === 'Étudiant' ? 'bg-gray-100 text-slate-700' : 'bg-slate-100 text-slate-700'}`}>
                       {u.uid}
                     </span>
                   </button>
@@ -166,9 +169,9 @@ export default function RFIDSimulatorPage() {
           )}
 
           {usersWithRfid.length === 0 && (
-            <div className="flex items-start gap-2 p-3 bg-yellow-50 rounded-lg border border-yellow-200">
-              <Info className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" />
-              <p className="text-xs text-yellow-700">Aucun utilisateur avec badge RFID. Assignez des UIDs depuis les pages Étudiants ou Enseignants.</p>
+            <div className="flex items-start gap-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
+              <Info className="w-4 h-4 text-slate-700 mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-slate-700">Aucun utilisateur avec badge RFID. Assignez des UIDs depuis les pages Étudiants ou Enseignants.</p>
             </div>
           )}
 
@@ -183,10 +186,10 @@ export default function RFIDSimulatorPage() {
           <div className="bg-gray-50 rounded-lg p-4">
             <h3 className="text-sm font-semibold text-gray-700 mb-2">Fonctionnement</h3>
             <ol className="text-xs text-gray-600 space-y-1 list-decimal list-inside">
-              <li>L'UID identifie l'étudiant <span className="text-blue-600">ou l'enseignant</span> dans la base</li>
+              <li>L'UID identifie l'étudiant <span className="text-slate-700">ou l'enseignant</span> dans la base</li>
               <li>La séance active du moment est détectée (date + heure)</li>
-              <li><span className="text-green-700">Étudiant :</span> vérification filière / option / niveau</li>
-              <li><span className="text-blue-700">Enseignant :</span> vérification du cours assigné</li>
+              <li><span className="text-slate-700">Étudiant :</span> vérification filière / option / niveau</li>
+              <li><span className="text-slate-700">Enseignant :</span> vérification du cours assigné</li>
               <li>Pas de présence → entrée enregistrée (présent ou retard)</li>
               <li>Présence sans sortie → sortie enregistrée</li>
               <li>Présence avec sortie → ré-entrée enregistrée</li>
@@ -210,20 +213,20 @@ export default function RFIDSimulatorPage() {
           {result && !result.success && (
             <div className="space-y-4">
               <div className="flex items-center justify-center">
-                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-                  <XCircle className="w-9 h-9 text-red-500" />
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                  <XCircle className="w-9 h-9 text-slate-500" />
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-lg font-bold text-red-800">{result.message}</p>
-                {result.details && <p className="text-sm text-red-600 mt-1">{result.details}</p>}
+                <p className="text-lg font-bold text-slate-800">{result.message}</p>
+                {result.details && <p className="text-sm text-slate-700 mt-1">{result.details}</p>}
               </div>
               {result.etudiant && (
-                <div className="bg-red-50 rounded-lg p-3 flex items-center gap-3">
-                  <User className="w-4 h-4 text-red-400" />
+                <div className="bg-gray-50 rounded-lg p-3 flex items-center gap-3">
+                  <User className="w-4 h-4 text-slate-400" />
                   <div>
-                    <p className="text-sm font-medium text-red-800">{result.etudiant.prenom} {result.etudiant.nom}</p>
-                    <p className="text-xs text-red-600">{result.etudiant.matricule}</p>
+                    <p className="text-sm font-medium text-slate-800">{result.etudiant.prenom} {result.etudiant.nom}</p>
+                    <p className="text-xs text-slate-700">{result.etudiant.matricule}</p>
                   </div>
                 </div>
               )}
@@ -234,9 +237,9 @@ export default function RFIDSimulatorPage() {
                 </div>
               )}
               {(result as any).debug && (
-                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-xs">
-                  <p className="font-semibold text-yellow-800 mb-2">Diagnostic</p>
-                  <div className="space-y-1 text-yellow-700">
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs">
+                  <p className="font-semibold text-slate-800 mb-2">Diagnostic</p>
+                  <div className="space-y-1 text-slate-700">
                     <div className="flex justify-between"><span>Heure actuelle</span><span className="font-mono">{(result as any).debug.now}</span></div>
                     <div className="flex justify-between"><span>Date</span><span className="font-mono">{(result as any).debug.today}</span></div>
                     <div className="flex justify-between"><span>Séances aujourd'hui</span><span className="font-mono">{(result as any).debug.seances_today}</span></div>
@@ -245,9 +248,9 @@ export default function RFIDSimulatorPage() {
                     <div className="flex justify-between"><span>Niveau</span><span>{(result as any).debug.etud_niveau || 'N/A'}</span></div>
                     {(result as any).debug.checks?.length > 0 && (
                       <div className="mt-2 space-y-1">
-                        <p className="font-semibold text-yellow-800">Vérifications séances :</p>
+                        <p className="font-semibold text-slate-800">Vérifications séances :</p>
                         {(result as any).debug.checks.map((c: any, i: number) => (
-                          <div key={i} className="p-1 bg-yellow-100 rounded font-mono">
+                          <div key={i} className="p-1 bg-gray-100 rounded font-mono">
                             Séance #{c.seance_id}: {c.skip}
                             {c.now && ` (now=${c.now}, debut_tol=${c.debut_tolerance}, fin=${c.fin})`}
                             {c.cours_filiere && ` (cours=${c.cours_filiere}, étud=${c.etud_filiere})`}
@@ -268,20 +271,20 @@ export default function RFIDSimulatorPage() {
               {/* Icône action */}
               <div className="flex items-center justify-center">
                 <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
-                  result.action === 'entree'  ? 'bg-green-100' :
-                  result.action === 'rentree' ? 'bg-teal-100'  : 'bg-blue-100'
+                  result.action === 'entree'  ? 'bg-gray-100' :
+                  result.action === 'rentree' ? 'bg-slate-100'  : 'bg-gray-100'
                 }`}>
-                  {result.action === 'entree'  && <LogIn     className="w-9 h-9 text-green-600" />}
-                  {result.action === 'rentree' && <RefreshCw  className="w-9 h-9 text-teal-600" />}
-                  {result.action === 'sortie'  && <LogOut     className="w-9 h-9 text-blue-600" />}
+                  {result.action === 'entree'  && <LogIn     className="w-9 h-9 text-slate-700" />}
+                  {result.action === 'rentree' && <RefreshCw  className="w-9 h-9 text-slate-600" />}
+                  {result.action === 'sortie'  && <LogOut     className="w-9 h-9 text-gray-600" />}
                 </div>
               </div>
 
               {/* Message principal */}
               <div className="text-center">
                 <p className={`text-lg font-bold ${
-                  result.action === 'entree'  ? 'text-green-800' :
-                  result.action === 'rentree' ? 'text-teal-800'  : 'text-blue-800'
+                  result.action === 'entree'  ? 'text-slate-800' :
+                  result.action === 'rentree' ? 'text-slate-800'  : 'text-gray-800'
                 }`}>
                   {result.message}
                 </p>
@@ -292,7 +295,7 @@ export default function RFIDSimulatorPage() {
                     </span>
                   )}
                   {result.sortieAnticipee && (
-                    <span className="px-2 py-1 rounded-full text-xs font-semibold text-orange-700 bg-orange-100 flex items-center gap-1">
+                    <span className="px-2 py-1 rounded-full text-xs font-semibold text-slate-700 bg-gray-100 flex items-center gap-1">
                       <AlertTriangle className="w-3 h-3" /> Sortie anticipée
                     </span>
                   )}
@@ -313,10 +316,10 @@ export default function RFIDSimulatorPage() {
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2 text-xs">
-                    {result.etudiant?.niveau && <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">{result.etudiant.niveau}</span>}
-                    {result.etudiant?.filiere && <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded">{result.etudiant.filiere}</span>}
-                    {result.etudiant?.option && <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded">{result.etudiant.option}</span>}
-                    {result.enseignant?.uidRfid && <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">UID {result.enseignant.uidRfid}</span>}
+                    {result.etudiant?.niveau && <span className="bg-gray-100 text-slate-700 px-2 py-0.5 rounded">{result.etudiant.niveau}</span>}
+                    {result.etudiant?.filiere && <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded">{result.etudiant.filiere}</span>}
+                    {result.etudiant?.option && <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded">{result.etudiant.option}</span>}
+                    {result.enseignant?.uidRfid && <span className="bg-gray-100 text-slate-700 px-2 py-0.5 rounded">UID {result.enseignant.uidRfid}</span>}
                   </div>
                 </div>
               )}
@@ -348,13 +351,13 @@ export default function RFIDSimulatorPage() {
               <div className="border border-gray-200 rounded-lg p-3 text-xs text-gray-600 space-y-1">
                 {result.heureEntree && (
                   <div className="flex justify-between">
-                    <span className="flex items-center gap-1"><LogIn className="w-3 h-3 text-green-500" /> Entrée</span>
+                    <span className="flex items-center gap-1"><LogIn className="w-3 h-3 text-slate-500" /> Entrée</span>
                     <span className="font-mono font-semibold">{result.heureEntree}</span>
                   </div>
                 )}
                 {result.heureSortie && (
                   <div className="flex justify-between">
-                    <span className="flex items-center gap-1"><LogOut className="w-3 h-3 text-blue-500" /> Sortie</span>
+                    <span className="flex items-center gap-1"><LogOut className="w-3 h-3 text-slate-600" /> Sortie</span>
                     <span className="font-mono font-semibold">{result.heureSortie}</span>
                   </div>
                 )}
@@ -382,8 +385,8 @@ export default function RFIDSimulatorPage() {
               <div key={i} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg text-sm">
                 <div className="flex items-center gap-3">
                   {h.action === 'entree'
-                    ? <LogIn className="w-4 h-4 text-green-500" />
-                    : <LogOut className="w-4 h-4 text-blue-500" />}
+                    ? <LogIn className="w-4 h-4 text-slate-500" />
+                    : <LogOut className="w-4 h-4 text-slate-600" />}
                   <span className="font-medium text-gray-900">
                     {h.enseignant ? `${h.enseignant.prenom} ${h.enseignant.nom}` : `${h.etudiant?.prenom} ${h.etudiant?.nom}`}
                   </span>
@@ -407,3 +410,8 @@ export default function RFIDSimulatorPage() {
     </div>
   );
 }
+
+
+
+
+

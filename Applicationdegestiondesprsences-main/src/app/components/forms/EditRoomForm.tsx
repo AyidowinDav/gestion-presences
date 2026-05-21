@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { AlertCircle, DoorOpen, Users } from 'lucide-react';
 
 interface Salle {
@@ -10,11 +10,12 @@ interface Salle {
 interface EditRoomFormProps {
   roomId: number;
   initialRoom?: { nom: string; capacite: number };
+  existingRooms?: Salle[];
   onSubmit: (data: Partial<Salle>) => void;
   onCancel: () => void;
 }
 
-export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRoomFormProps) {
+export default function EditRoomForm({ roomId, initialRoom, existingRooms = [], onSubmit, onCancel }: EditRoomFormProps) {
   const [formData, setFormData] = useState<Partial<Salle>>({
     nom: initialRoom?.nom || '',
     capacite: initialRoom?.capacite || 0,
@@ -38,10 +39,20 @@ export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRo
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
+    const nomTrimmed = formData.nom?.trim() ?? '';
 
-    if (!formData.nom?.trim()) {
+    if (!nomTrimmed) {
       newErrors.nom = 'Le nom de la salle est requis';
+    } else {
+      // Exclure la salle en cours d'édition de la vérification
+      const duplicate = existingRooms.find(
+        r => r.id !== roomId && r.nom.trim().toLowerCase() === nomTrimmed.toLowerCase()
+      );
+      if (duplicate) {
+        newErrors.nom = `Une salle nommée "${duplicate.nom}" existe déjà`;
+      }
     }
+
     if (!formData.capacite || formData.capacite <= 0) {
       newErrors.capacite = 'La capacité doit être un nombre positif';
     }
@@ -79,24 +90,24 @@ export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRo
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <DoorOpen className="w-5 h-5 mr-2 text-blue-600" />
+          <DoorOpen className="w-5 h-5 mr-2 text-slate-700" />
           Modifier une salle
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Nom de la salle <span className="text-red-500">*</span>
+              Nom de la salle <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
               value={formData.nom || ''}
               onChange={(e) => handleChange('nom', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${errors.nom ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none ${errors.nom ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
               placeholder="Ex: Salle A104"
             />
             {errors.nom && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.nom}
               </div>
@@ -105,20 +116,20 @@ export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRo
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Capacité <span className="text-red-500">*</span>
+              Capacité <span className="text-slate-500">*</span>
             </label>
             <input
               type="number"
               value={formData.capacite || ''}
               onChange={(e) => handleChange('capacite', parseInt(e.target.value) || 0)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${errors.capacite ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none ${errors.capacite ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
               placeholder="30"
               min="1"
               max="500"
             />
             {errors.capacite && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.capacite}
               </div>
@@ -128,7 +139,7 @@ export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRo
       </div>
 
       {(formData.capacite || 0) > 0 && (
-        <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
           <div className="flex items-center text-sm text-gray-600">
             <Users className="w-4 h-4 mr-2" />
             Capacité: {formData.capacite} places
@@ -137,10 +148,10 @@ export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRo
       )}
 
       {errors.general && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-            <p className="text-red-700">{errors.general}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2" />
+            <p className="text-slate-700">{errors.general}</p>
           </div>
         </div>
       )}
@@ -156,7 +167,7 @@ export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRo
         <button
           type="submit"
           disabled={loading}
-          className="px-6 py-2.5 text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-6 py-2.5 text-white bg-slate-900 border border-transparent rounded-lg hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? 'Mise à jour...' : 'Mettre à jour'}
         </button>
@@ -164,3 +175,6 @@ export default function EditRoomForm({ initialRoom, onSubmit, onCancel }: EditRo
     </form>
   );
 }
+
+
+
