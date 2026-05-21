@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Search, Filter, Download, Eye } from 'lucide-react';
 import PresenceDetailView from '../components/PresenceDetailView';
 import apiService from '../services/api';
@@ -96,9 +96,9 @@ export default function AttendancePage() {
 
   const getStatutColor = (statut: string) => {
     switch (statut) {
-      case 'present':  return 'bg-green-100 text-green-800';
-      case 'retard':   return 'bg-orange-100 text-orange-800';
-      case 'absent':   return 'bg-red-100 text-red-800';
+      case 'present':  return 'bg-gray-100 text-slate-800';
+      case 'retard':   return 'bg-slate-100 text-slate-800';
+      case 'absent':   return 'bg-gray-100 text-slate-800';
       default:         return 'bg-gray-100 text-gray-800';
     }
   };
@@ -130,13 +130,13 @@ export default function AttendancePage() {
       {/* Filtres */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
         <div className="flex items-center gap-2 mb-4">
-          <Filter className="w-5 h-5 text-blue-600" />
+          <Filter className="w-5 h-5 text-slate-700" />
           <h2 className="text-lg font-semibold text-gray-900">Filtres de recherche</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Filière <span className="text-red-500">*</span>
+              Filière <span className="text-slate-500">*</span>
             </label>
             <select
               value={selectedFiliere}
@@ -145,7 +145,7 @@ export default function AttendancePage() {
                 setSelectedOption('');
                 setShowTable(false);
               }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
             >
               <option value="">Sélectionner une filière</option>
               {filieres.map((filiere) => (
@@ -165,7 +165,7 @@ export default function AttendancePage() {
                 setShowTable(false);
               }}
               disabled={!selectedFiliere || availableOptions.length === 0}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
               <option value="">
                 {availableOptions.length === 0 ? 'Aucune option' : 'Toutes les options'}
@@ -180,7 +180,7 @@ export default function AttendancePage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Niveau <span className="text-red-500">*</span>
+              Niveau <span className="text-slate-500">*</span>
             </label>
             <select
               value={selectedNiveau}
@@ -188,7 +188,7 @@ export default function AttendancePage() {
                 setSelectedNiveau(e.target.value);
                 setShowTable(false);
               }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
             >
               <option value="">Sélectionner un niveau</option>
               {niveaux.map((niveau) => (
@@ -201,7 +201,7 @@ export default function AttendancePage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Cours <span className="text-red-500">*</span>
+              Cours <span className="text-slate-500">*</span>
             </label>
             <select
               value={selectedCours}
@@ -209,7 +209,7 @@ export default function AttendancePage() {
                 setSelectedCours(e.target.value);
                 setShowTable(false);
               }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
             >
               <option value="">Sélectionner un cours</option>
               {courses.map((course) => (
@@ -225,7 +225,7 @@ export default function AttendancePage() {
             <select
               value={selectedStatut}
               onChange={(e) => setSelectedStatut(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
             >
               <option value="">Tous les statuts</option>
               {statuts.map((statut) => (
@@ -241,7 +241,7 @@ export default function AttendancePage() {
           <button
             onClick={handleFilter}
             disabled={!selectedFiliere || !selectedNiveau || !selectedCours || loadingPresences}
-            className="px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed shadow-lg shadow-blue-500/30 disabled:shadow-none"
+            className="px-6 py-2 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed shadow-lg shadow-slate-900/20 disabled:shadow-none"
           >
             {loadingPresences
               ? <span className="inline-flex items-center gap-2"><span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full inline-block" /> Chargement…</span>
@@ -263,10 +263,10 @@ export default function AttendancePage() {
                   placeholder="Rechercher un étudiant..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
                 />
               </div>
-              <button className="flex items-center px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors shadow-lg shadow-green-500/30">
+              <button className="flex items-center px-4 py-2 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20">
                 <Download className="w-5 h-5 mr-2" />
                 Exporter (Excel)
               </button>
@@ -282,19 +282,19 @@ export default function AttendancePage() {
                 </div>
                 <div className="text-center">
                   <p className="text-sm text-gray-600">Présents</p>
-                  <p className="text-2xl font-bold text-green-600">
+                  <p className="text-2xl font-bold text-slate-700">
                     {filteredAttendance.filter((r) => r.statut === 'present').length}
                   </p>
                 </div>
                 <div className="text-center">
                   <p className="text-sm text-gray-600">Retards</p>
-                  <p className="text-2xl font-bold text-orange-600">
+                  <p className="text-2xl font-bold text-slate-600">
                     {filteredAttendance.filter((r) => r.statut === 'retard').length}
                   </p>
                 </div>
                 <div className="text-center">
                   <p className="text-sm text-gray-600">Sorties anticipées</p>
-                  <p className="text-2xl font-bold text-yellow-600">
+                  <p className="text-2xl font-bold text-slate-700">
                     {filteredAttendance.filter((r) => r.sortieAnticipee).length}
                   </p>
                 </div>
@@ -391,7 +391,7 @@ export default function AttendancePage() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <button
                         onClick={() => handleViewPresence(record.id)}
-                        className="text-blue-600 hover:text-blue-900 transition-colors"
+                        className="text-slate-700 hover:text-slate-900 transition-colors"
                       >
                         <Eye className="w-5 h-5" />
                       </button>
@@ -413,8 +413,8 @@ export default function AttendancePage() {
       )}
 
       {!showTable && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-8 text-center">
-          <Filter className="w-12 h-12 text-blue-600 mx-auto mb-3" />
+        <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center">
+          <Filter className="w-12 h-12 text-slate-700 mx-auto mb-3" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">
             Sélectionnez les filtres pour afficher les présences
           </h3>
@@ -434,3 +434,8 @@ export default function AttendancePage() {
     </div>
   );
 }
+
+
+
+
+

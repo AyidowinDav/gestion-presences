@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { AlertCircle, Plus, Trash2 } from 'lucide-react';
 
 interface AddFiliereOptionFormProps {
@@ -58,40 +58,40 @@ export default function AddFiliereOptionForm({ onSubmit, onCancel }: AddFiliereO
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Section Option */}
-      <div className="bg-purple-50 p-6 rounded-lg border border-purple-200">
+      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4">Option</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Nom de l'option <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Nom de l'option <span className="text-slate-500">*</span></label>
             <input
               type="text"
               value={optionData.nom}
               onChange={(e) => handleOptionChange('nom', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none ${errors.nom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none ${errors.nom ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
               placeholder="Ex: Informatique"
             />
-            {errors.nom && <div className="flex items-center mt-1 text-red-600 text-sm"><AlertCircle className="w-4 h-4 mr-1" />{errors.nom}</div>}
+            {errors.nom && <div className="flex items-center mt-1 text-slate-700 text-sm"><AlertCircle className="w-4 h-4 mr-1" />{errors.nom}</div>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Code <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Code <span className="text-slate-500">*</span></label>
             <input
               type="text"
               value={optionData.code}
               onChange={(e) => handleOptionChange('code', e.target.value.toUpperCase())}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none uppercase ${errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none uppercase ${errors.code ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
               placeholder="Ex: INFO"
               maxLength={15}
             />
-            {errors.code && <div className="flex items-center mt-1 text-red-600 text-sm"><AlertCircle className="w-4 h-4 mr-1" />{errors.code}</div>}
+            {errors.code && <div className="flex items-center mt-1 text-slate-700 text-sm"><AlertCircle className="w-4 h-4 mr-1" />{errors.code}</div>}
           </div>
         </div>
       </div>
 
       {/* Section Filières */}
-      <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
+      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-gray-900">Filières <span className="text-sm font-normal text-gray-500">(optionnel)</span></h3>
-          <button type="button" onClick={addFiliere} className="flex items-center px-3 py-1.5 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
+          <button type="button" onClick={addFiliere} className="flex items-center px-3 py-1.5 text-sm bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition-colors">
             <Plus className="w-4 h-4 mr-1" />
             Ajouter une filière
           </button>
@@ -107,33 +107,33 @@ export default function AddFiliereOptionForm({ onSubmit, onCancel }: AddFiliereO
               <div key={filiere.id} className="bg-white p-4 rounded-lg border border-gray-200">
                 <div className="flex items-center justify-between mb-3">
                   <h4 className="font-medium text-gray-900 text-sm">Filière {index + 1}</h4>
-                  <button type="button" onClick={() => removeFiliere(index)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                  <button type="button" onClick={() => removeFiliere(index)} className="p-2 text-slate-700 hover:bg-gray-50 rounded-lg transition-colors">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom <span className="text-red-500">*</span></label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom <span className="text-slate-500">*</span></label>
                     <input
                       type="text"
                       value={filiere.nom}
                       onChange={(e) => handleFiliereChange(index, 'nom', e.target.value)}
-                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${errors[`filiere_${index}_nom`] ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none ${errors[`filiere_${index}_nom`] ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
                       placeholder="Ex: Système Informatique et Logiciel"
                     />
-                    {errors[`filiere_${index}_nom`] && <div className="flex items-center mt-1 text-red-600 text-sm"><AlertCircle className="w-4 h-4 mr-1" />{errors[`filiere_${index}_nom`]}</div>}
+                    {errors[`filiere_${index}_nom`] && <div className="flex items-center mt-1 text-slate-700 text-sm"><AlertCircle className="w-4 h-4 mr-1" />{errors[`filiere_${index}_nom`]}</div>}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Code <span className="text-red-500">*</span></label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Code <span className="text-slate-500">*</span></label>
                     <input
                       type="text"
                       value={filiere.code}
                       onChange={(e) => handleFiliereChange(index, 'code', e.target.value.toUpperCase())}
-                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase ${errors[`filiere_${index}_code`] ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none uppercase ${errors[`filiere_${index}_code`] ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
                       placeholder="Ex: SIL"
                       maxLength={15}
                     />
-                    {errors[`filiere_${index}_code`] && <div className="flex items-center mt-1 text-red-600 text-sm"><AlertCircle className="w-4 h-4 mr-1" />{errors[`filiere_${index}_code`]}</div>}
+                    {errors[`filiere_${index}_code`] && <div className="flex items-center mt-1 text-slate-700 text-sm"><AlertCircle className="w-4 h-4 mr-1" />{errors[`filiere_${index}_code`]}</div>}
                   </div>
                 </div>
               </div>
@@ -144,8 +144,11 @@ export default function AddFiliereOptionForm({ onSubmit, onCancel }: AddFiliereO
 
       <div className="flex items-center justify-end gap-3 pt-6 border-t border-gray-200">
         <button type="button" onClick={onCancel} className="px-6 py-2.5 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Annuler</button>
-        <button type="submit" className="px-6 py-2.5 text-white bg-purple-600 border border-transparent rounded-lg hover:bg-purple-700 transition-colors shadow-lg shadow-purple-500/30">Enregistrer</button>
+        <button type="submit" className="px-6 py-2.5 text-white bg-slate-900 border border-transparent rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20">Enregistrer</button>
       </div>
     </form>
   );
 }
+
+
+

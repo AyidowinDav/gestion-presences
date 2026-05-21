@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { X, BookOpen, User, Calendar, Clock, Users, MapPin, TrendingUp, Award, Target, BarChart3, Activity } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
 
@@ -73,8 +73,8 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
-            <p className="text-red-600">Cours non trouvé</p>
-            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
+            <p className="text-slate-700">Cours non trouvé</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">Fermer</button>
           </div>
         </div>
       </div>
@@ -95,17 +95,17 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-                <BookOpen className="w-8 h-8 text-purple-600" />
+                <BookOpen className="w-8 h-8 text-slate-700" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold">{course.intitule}</h2>
-                <p className="text-purple-100">{course.code} | {course.niveau} - Semestre {course.semestre}</p>
-                <p className="text-purple-100 text-sm">{course.credits} crédits</p>
+                <p className="text-slate-200">{course.code} | {course.niveau} - Semestre {course.semestre}</p>
+                <p className="text-slate-200 text-sm">{course.credits} crédits</p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-purple-800 rounded-lg transition-colors"
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -122,7 +122,7 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
-                    ? 'border-purple-600 text-purple-600'
+                    ? 'border-slate-900 text-slate-700'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                     }`}
                 >
@@ -177,19 +177,19 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
                   <h3 className="font-semibold text-gray-900 mb-3">Volume horaire</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-purple-600">{course.volumeHoraire.cm}</div>
+                      <div className="text-2xl font-bold text-slate-700">{course.volumeHoraire.cm}</div>
                       <div className="text-sm text-gray-600">CM</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-purple-600">{course.volumeHoraire.td}</div>
+                      <div className="text-2xl font-bold text-slate-700">{course.volumeHoraire.td}</div>
                       <div className="text-sm text-gray-600">TD</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-purple-600">{course.volumeHoraire.tp}</div>
+                      <div className="text-2xl font-bold text-slate-700">{course.volumeHoraire.tp}</div>
                       <div className="text-sm text-gray-600">TP</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-purple-700">{course.volumeHoraire.total}</div>
+                      <div className="text-2xl font-bold text-slate-700">{course.volumeHoraire.total}</div>
                       <div className="text-sm text-gray-600">Total (h)</div>
                     </div>
                   </div>
@@ -201,8 +201,8 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
                 <div className="bg-gray-50 p-4 rounded-lg">
                   <h3 className="font-semibold text-gray-900 mb-3">Enseignant responsable</h3>
                   <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                      <User className="w-6 h-6 text-purple-600" />
+                    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                      <User className="w-6 h-6 text-slate-700" />
                     </div>
                     <div className="flex-1">
                       <div className="font-medium text-gray-900">
@@ -264,9 +264,9 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
                               seance.type === 'td' ? 'Travaux Dirigés' : 'Travaux Pratiques'}
                           </div>
                           <div className="text-sm text-gray-600 mt-1">
-                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-purple-100 text-purple-800' :
-                              seance.type === 'td' ? 'bg-blue-100 text-blue-800' :
-                                'bg-green-100 text-green-800'
+                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-gray-100 text-slate-800' :
+                              seance.type === 'td' ? 'bg-gray-100 text-slate-800' :
+                                'bg-gray-100 text-slate-800'
                               }`}>
                               {seance.type.toUpperCase()}
                             </span>
@@ -300,39 +300,39 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
             <div className="space-y-6">
               <h3 className="font-semibold text-gray-900">Statistiques du cours</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-purple-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Calendar className="w-8 h-8 text-purple-600" />
+                    <Calendar className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-purple-600">Total séances</p>
-                      <p className="text-2xl font-bold text-purple-900">{course.statistiques.totalSeances}</p>
+                      <p className="text-sm text-slate-700">Total séances</p>
+                      <p className="text-2xl font-bold text-slate-900">{course.statistiques.totalSeances}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Clock className="w-8 h-8 text-blue-600" />
+                    <Clock className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-blue-600">Heures enseignées</p>
-                      <p className="text-2xl font-bold text-blue-900">{course.statistiques.heuresEnseignees}</p>
+                      <p className="text-sm text-slate-700">Heures enseignées</p>
+                      <p className="text-2xl font-bold text-slate-900">{course.statistiques.heuresEnseignees}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-green-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Users className="w-8 h-8 text-green-600" />
+                    <Users className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-green-600">Étudiants inscrits</p>
-                      <p className="text-2xl font-bold text-green-900">{course.statistiques.nombreEtudiantsInscrits}</p>
+                      <p className="text-sm text-slate-700">Étudiants inscrits</p>
+                      <p className="text-2xl font-bold text-slate-900">{course.statistiques.nombreEtudiantsInscrits}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-orange-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Activity className="w-8 h-8 text-orange-600" />
+                    <Activity className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-orange-600">Taux de présence</p>
-                      <p className="text-2xl font-bold text-orange-900">{course.statistiques.tauxMoyenPresence}%</p>
+                      <p className="text-sm text-slate-700">Taux de présence</p>
+                      <p className="text-2xl font-bold text-slate-900">{course.statistiques.tauxMoyenPresence}%</p>
                     </div>
                   </div>
                 </div>
@@ -357,7 +357,7 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
                 <div className="bg-gray-50 p-4 rounded-lg">
                   <h4 className="font-medium text-gray-900 mb-2">Évolution présence</h4>
                   <p className="text-lg font-semibold text-gray-700 flex items-center">
-                    <TrendingUp className="w-4 h-4 mr-1 text-green-500" />
+                    <TrendingUp className="w-4 h-4 mr-1 text-slate-500" />
                     +{course.statistiques.evolutionPresence}%
                   </p>
                 </div>
@@ -377,3 +377,6 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
     </div>
   );
 }
+
+
+

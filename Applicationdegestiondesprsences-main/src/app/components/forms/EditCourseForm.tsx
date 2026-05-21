@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { AlertCircle, BookOpen, User, Award } from 'lucide-react';
 
 interface Cours {
@@ -167,24 +167,24 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <BookOpen className="w-5 h-5 mr-2 text-purple-600" />
+          <BookOpen className="w-5 h-5 mr-2 text-slate-700" />
           Informations de base
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Code du cours <span className="text-red-500">*</span>
+              Code du cours <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
               value={formData.code || ''}
               onChange={(e) => handleChange('code', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none ${errors.code ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
               placeholder="Ex: INF301"
             />
             {errors.code && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.code}
               </div>
@@ -193,18 +193,18 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Intitulé du cours <span className="text-red-500">*</span>
+              Intitulé du cours <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
               value={formData.intitule || ''}
               onChange={(e) => handleChange('intitule', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.intitule ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none ${errors.intitule ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
               placeholder="Ex: Algorithmique et Structures de Données"
             />
             {errors.intitule && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.intitule}
               </div>
@@ -213,12 +213,12 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Niveau <span className="text-red-500">*</span>
+              Niveau <span className="text-slate-500">*</span>
             </label>
             <select
               value={formData.niveau || ''}
               onChange={(e) => handleChange('niveau', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.niveau ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none ${errors.niveau ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
             >
               <option value="">Sélectionner un niveau</option>
@@ -229,7 +229,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
               ))}
             </select>
             {errors.niveau && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.niveau}
               </div>
@@ -238,12 +238,12 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Semestre <span className="text-red-500">*</span>
+              Semestre <span className="text-slate-500">*</span>
             </label>
             <select
               value={formData.semestre || ''}
               onChange={(e) => handleChange('semestre', parseInt(e.target.value))}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.semestre ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none ${errors.semestre ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
             >
               <option value="">Sélectionner un semestre</option>
@@ -254,7 +254,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
               ))}
             </select>
             {errors.semestre && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.semestre}
               </div>
@@ -263,9 +263,9 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
         </div>
       </div>
 
-      <div className="bg-blue-50 p-6 rounded-lg border border-blue-200">
+      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <Award className="w-5 h-5 mr-2 text-purple-600" />
+          <Award className="w-5 h-5 mr-2 text-slate-700" />
           Crédits et volume horaire
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -277,14 +277,14 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
               type="number"
               value={formData.credits || ''}
               onChange={(e) => handleChange('credits', parseInt(e.target.value) || 0)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.credits ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none ${errors.credits ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
               placeholder="6"
               min="0"
               max="30"
             />
             {errors.credits && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.credits}
               </div>
@@ -299,14 +299,14 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
               type="number"
               value={formData.nbHeures || ''}
               onChange={(e) => handleChange('nbHeures', parseInt(e.target.value) || 0)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none ${errors.nbHeures ? 'border-red-500 bg-red-50' : 'border-gray-300'
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none ${errors.nbHeures ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
                 }`}
               placeholder="48"
               min="0"
               max="200"
             />
             {errors.nbHeures && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />
                 {errors.nbHeures}
               </div>
@@ -315,9 +315,9 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
         </div>
       </div>
 
-      <div className="bg-purple-50 p-6 rounded-lg border border-purple-200">
+      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <User className="w-5 h-5 mr-2 text-purple-600" />
+          <User className="w-5 h-5 mr-2 text-slate-700" />
           Programme
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -328,7 +328,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
             <select
               value={formData.filiere?.id?.toString() || ''}
               onChange={(e) => handleFiliereChange(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
+              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none border-gray-300"
             >
               <option value="">Sélectionner une filière</option>
               {filieres.map(filiere => (
@@ -346,7 +346,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
             <select
               value={formData.option?.id?.toString() || ''}
               onChange={(e) => handleChange('option', options.find(o => o.id.toString() === e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
+              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none border-gray-300"
               disabled={!formData.filiere}
             >
               <option value="">Sélectionner une option</option>
@@ -368,7 +368,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
             <select
               value={formData.enseignant?.id?.toString() || ''}
               onChange={(e) => handleChange('enseignant', teachers.find(t => t.id.toString() === e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none border-gray-300"
+              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none border-gray-300"
             >
               <option value="">Sélectionner un enseignant</option>
               {teachers.map(teacher => (
@@ -382,10 +382,10 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
       </div>
 
       {errors.general && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-            <p className="text-red-700">{errors.general}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2" />
+            <p className="text-slate-700">{errors.general}</p>
           </div>
         </div>
       )}
@@ -401,7 +401,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
         <button
           type="submit"
           disabled={loading}
-          className="px-6 py-2.5 text-white bg-purple-600 border border-transparent rounded-lg hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-colors shadow-lg shadow-purple-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-6 py-2.5 text-white bg-slate-900 border border-transparent rounded-lg hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 transition-colors shadow-lg shadow-slate-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? 'Mise à jour...' : 'Mettre à jour'}
         </button>
@@ -409,3 +409,6 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
     </form>
   );
 }
+
+
+

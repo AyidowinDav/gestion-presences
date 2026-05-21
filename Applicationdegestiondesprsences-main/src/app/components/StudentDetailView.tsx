@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { X, Mail, Phone, Calendar, BookOpen, Users, Clock, MapPin, Award, User, QrCode, CreditCard, GraduationCap } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
 
@@ -72,8 +72,8 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
-            <p className="text-red-600">Étudiant non trouvé</p>
-            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
+            <p className="text-slate-700">Étudiant non trouvé</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">Fermer</button>
           </div>
         </div>
       </div>
@@ -95,16 +95,16 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-                <GraduationCap className="w-8 h-8 text-green-600" />
+                <GraduationCap className="w-8 h-8 text-slate-700" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold">{student.prenom} {student.nom}</h2>
-                <p className="text-green-100">Matricule: {student.matricule} | {student.niveau} | {student.statut}</p>
+                <p className="text-gray-100">Matricule: {student.matricule} | {student.niveau} | {student.statut}</p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-green-800 rounded-lg transition-colors"
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -121,7 +121,7 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
-                    ? 'border-green-600 text-green-600'
+                    ? 'border-slate-600 text-slate-700'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                     }`}
                 >
@@ -161,8 +161,8 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                     <span className="text-gray-600">Statut:</span>
                     <span className="ml-2">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${student.statut === 'Actif'
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-red-100 text-red-800'
+                        ? 'bg-gray-100 text-slate-800'
+                        : 'bg-gray-100 text-slate-800'
                         }`}>
                         {student.statut}
                       </span>
@@ -226,7 +226,7 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                             )}
                           </div>
                         </div>
-                        <BookOpen className="w-5 h-5 text-green-600" />
+                        <BookOpen className="w-5 h-5 text-slate-700" />
                       </div>
                     </div>
                   ))}
@@ -248,9 +248,9 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                         <div>
                           <div className="font-medium text-gray-900">{seance.cours}</div>
                           <div className="text-sm text-gray-600 mt-1">
-                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-blue-100 text-blue-800' :
-                              seance.type === 'tp' ? 'bg-green-100 text-green-800' :
-                                'bg-purple-100 text-purple-800'
+                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-gray-100 text-slate-800' :
+                              seance.type === 'tp' ? 'bg-gray-100 text-slate-800' :
+                                'bg-gray-100 text-slate-800'
                               }`}>
                               {seance.type}
                             </span>
@@ -263,8 +263,8 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
                           {seance.presence !== undefined && (
                             <div className="mt-1">
                               <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.presence
-                                ? 'bg-green-100 text-green-800'
-                                : 'bg-red-100 text-red-800'
+                                ? 'bg-gray-100 text-slate-800'
+                                : 'bg-gray-100 text-slate-800'
                                 }`}>
                                 {seance.presence ? 'Présent' : 'Absent'}
                               </span>
@@ -285,39 +285,39 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
             <div className="space-y-6">
               <h3 className="font-semibold text-gray-900">Statistiques</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-green-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <BookOpen className="w-8 h-8 text-green-600" />
+                    <BookOpen className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-green-600">Total cours</p>
-                      <p className="text-2xl font-bold text-green-900">{student.statistiques.totalCours}</p>
+                      <p className="text-sm text-slate-700">Total cours</p>
+                      <p className="text-2xl font-bold text-slate-900">{student.statistiques.totalCours}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Calendar className="w-8 h-8 text-blue-600" />
+                    <Calendar className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-blue-600">Total séances</p>
-                      <p className="text-2xl font-bold text-blue-900">{student.statistiques.totalSeances}</p>
+                      <p className="text-sm text-slate-700">Total séances</p>
+                      <p className="text-2xl font-bold text-slate-900">{student.statistiques.totalSeances}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-purple-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Clock className="w-8 h-8 text-purple-600" />
+                    <Clock className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-purple-600">Total heures</p>
-                      <p className="text-2xl font-bold text-purple-900">{student.statistiques.totalHeures}</p>
+                      <p className="text-sm text-slate-700">Total heures</p>
+                      <p className="text-2xl font-bold text-slate-900">{student.statistiques.totalHeures}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-orange-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Users className="w-8 h-8 text-orange-600" />
+                    <Users className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-orange-600">Présence moyenne</p>
-                      <p className="text-2xl font-bold text-orange-900">
+                      <p className="text-sm text-slate-700">Présence moyenne</p>
+                      <p className="text-2xl font-bold text-slate-900">
                         {student.statistiques.presenceMoyenne ? `${student.statistiques.presenceMoyenne}%` : 'N/A'}
                       </p>
                     </div>
@@ -327,21 +327,21 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
 
               {/* Statistiques détaillées */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-red-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <X className="w-8 h-8 text-red-600" />
+                    <X className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-red-600">Absences</p>
-                      <p className="text-2xl font-bold text-red-900">{student.statistiques.absences || 0}</p>
+                      <p className="text-sm text-slate-700">Absences</p>
+                      <p className="text-2xl font-bold text-slate-900">{student.statistiques.absences || 0}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-yellow-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Clock className="w-8 h-8 text-yellow-600" />
+                    <Clock className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-yellow-600">Retard moyen</p>
-                      <p className="text-2xl font-bold text-yellow-900">
+                      <p className="text-sm text-slate-700">Retard moyen</p>
+                      <p className="text-2xl font-bold text-slate-900">
                         {student.statistiques.retardMoyenne ? `${student.statistiques.retardMoyenne}%` : 'N/A'}
                       </p>
                     </div>
@@ -355,3 +355,6 @@ export default function StudentDetailView({ studentId, onClose }: StudentDetailV
     </div>
   );
 }
+
+
+

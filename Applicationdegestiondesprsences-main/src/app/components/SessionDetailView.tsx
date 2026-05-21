@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { X, Calendar, Clock, MapPin, Users, BookOpen, User, AlertCircle, CheckCircle, XCircle, TrendingUp, Activity, Target } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
 
@@ -87,8 +87,8 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
           <div className="text-center">
-            <p className="text-red-600">Séance non trouvée</p>
-            <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Fermer</button>
+            <p className="text-slate-700">Séance non trouvée</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">Fermer</button>
           </div>
         </div>
       </div>
@@ -104,9 +104,9 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
 
   const getTypeColor = (type: string) => {
     switch (type) {
-      case 'cours': return 'bg-blue-100 text-blue-800';
-      case 'td': return 'bg-green-100 text-green-800';
-      case 'tp': return 'bg-orange-100 text-orange-800';
+      case 'cours': return 'bg-gray-100 text-slate-800';
+      case 'td': return 'bg-gray-100 text-slate-800';
+      case 'tp': return 'bg-gray-100 text-slate-800';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
@@ -128,17 +128,17 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
-                <Calendar className="w-8 h-8 text-green-600" />
+                <Calendar className="w-8 h-8 text-slate-700" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold">{session.cours.intitule}</h2>
-                <p className="text-green-100">{session.cours.code} | {session.cours.niveau}</p>
-                <p className="text-green-100 text-sm">{session.date} | {session.heureDebut} - {session.heureFin}</p>
+                <p className="text-gray-100">{session.cours.code} | {session.cours.niveau}</p>
+                <p className="text-gray-100 text-sm">{session.date} | {session.heureDebut} - {session.heureFin}</p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-green-800 rounded-lg transition-colors"
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -155,7 +155,7 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
-                    ? 'border-green-600 text-green-600'
+                    ? 'border-slate-600 text-slate-700'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                     }`}
                 >
@@ -214,8 +214,8 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
               <div className="bg-gray-50 p-4 rounded-lg">
                 <h3 className="font-semibold text-gray-900 mb-3">Cours</h3>
                 <div className="flex items-start space-x-4">
-                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                    <BookOpen className="w-6 h-6 text-green-600" />
+                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                    <BookOpen className="w-6 h-6 text-slate-700" />
                   </div>
                   <div className="flex-1">
                     <div className="font-medium text-gray-900">{session.cours.intitule}</div>
@@ -233,8 +233,8 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
               <div className="bg-gray-50 p-4 rounded-lg">
                 <h3 className="font-semibold text-gray-900 mb-3">Salle</h3>
                 <div className="flex items-start space-x-4">
-                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                    <MapPin className="w-6 h-6 text-green-600" />
+                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                    <MapPin className="w-6 h-6 text-slate-700" />
                   </div>
                   <div className="flex-1">
                     <div className="font-medium text-gray-900">{session.salle.nom}</div>
@@ -249,7 +249,7 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
                         <div className="text-sm text-gray-600">Équipements:</div>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {session.salle.equipements.map((equipement, index) => (
-                            <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-green-100 text-green-800">
+                            <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-slate-800">
                               {equipement}
                             </span>
                           ))}
@@ -271,12 +271,12 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
                     <div key={presence.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-4">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${presence.present ? 'bg-green-100' : 'bg-red-100'
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${presence.present ? 'bg-gray-100' : 'bg-gray-100'
                             }`}>
                             {presence.present ? (
-                              <CheckCircle className="w-4 h-4 text-green-600" />
+                              <CheckCircle className="w-4 h-4 text-slate-700" />
                             ) : (
-                              <XCircle className="w-4 h-4 text-red-600" />
+                              <XCircle className="w-4 h-4 text-slate-700" />
                             )}
                           </div>
                           <div>
@@ -292,7 +292,7 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
                           </div>
                         </div>
                         <div className="text-right">
-                          <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${presence.present ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                          <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${presence.present ? 'bg-gray-100 text-slate-800' : 'bg-gray-100 text-slate-800'
                             }`}>
                             {presence.present ? 'Présent' : 'Absent'}
                           </span>
@@ -314,39 +314,39 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
             <div className="space-y-6">
               <h3 className="font-semibold text-gray-900">Statistiques de la séance</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-green-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Users className="w-8 h-8 text-green-600" />
+                    <Users className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-green-600">Total étudiants</p>
-                      <p className="text-2xl font-bold text-green-900">{session.statistiques.totalEtudiants}</p>
+                      <p className="text-sm text-slate-700">Total étudiants</p>
+                      <p className="text-2xl font-bold text-slate-900">{session.statistiques.totalEtudiants}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <CheckCircle className="w-8 h-8 text-blue-600" />
+                    <CheckCircle className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-blue-600">Présents</p>
-                      <p className="text-2xl font-bold text-blue-900">{session.statistiques.presents}</p>
+                      <p className="text-sm text-slate-700">Présents</p>
+                      <p className="text-2xl font-bold text-slate-900">{session.statistiques.presents}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-red-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <XCircle className="w-8 h-8 text-red-600" />
+                    <XCircle className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-red-600">Absents</p>
-                      <p className="text-2xl font-bold text-red-900">{session.statistiques.absents}</p>
+                      <p className="text-sm text-slate-700">Absents</p>
+                      <p className="text-2xl font-bold text-slate-900">{session.statistiques.absents}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-orange-50 p-4 rounded-lg">
+                <div className="bg-gray-50 p-4 rounded-lg">
                   <div className="flex items-center">
-                    <Clock className="w-8 h-8 text-orange-600" />
+                    <Clock className="w-8 h-8 text-slate-700" />
                     <div className="ml-3">
-                      <p className="text-sm text-orange-600">Taux de présence</p>
-                      <p className="text-2xl font-bold text-orange-900">{session.statistiques.tauxPresence}%</p>
+                      <p className="text-sm text-slate-700">Taux de présence</p>
+                      <p className="text-2xl font-bold text-slate-900">{session.statistiques.tauxPresence}%</p>
                     </div>
                   </div>
                 </div>
@@ -405,7 +405,7 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
                     <div className="text-sm text-gray-600 mb-1">Équipements utilisés:</div>
                     <div className="flex flex-wrap gap-1">
                       {session.details.ressources.equipementsUtilises.map((equipement, index) => (
-                        <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-green-100 text-green-800">
+                        <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-slate-800">
                           {equipement}
                         </span>
                       ))}
@@ -415,7 +415,7 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
                     <div className="text-sm text-gray-600 mb-1">Matériels requis:</div>
                     <div className="flex flex-wrap gap-1">
                       {session.details.ressources.materielsRequis.map((materiel, index) => (
-                        <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">
+                        <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-slate-800">
                           {materiel}
                         </span>
                       ))}
@@ -436,7 +436,7 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
                 <div className="space-y-3">
                   <div className="flex items-center text-sm">
                     <span className="text-gray-600 w-32">Rapport effectué:</span>
-                    <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${session.details.suivi.rapportEffectue ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${session.details.suivi.rapportEffectue ? 'bg-gray-100 text-slate-800' : 'bg-gray-100 text-slate-800'
                       }`}>
                       {session.details.suivi.rapportEffectue ? 'Oui' : 'Non'}
                     </span>
@@ -466,3 +466,6 @@ export default function SessionDetailView({ sessionId, onClose }: SessionDetailV
     </div>
   );
 }
+
+
+

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 
 interface Option {
@@ -66,35 +66,35 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Nom <span className="text-red-500">*</span>
+            Nom <span className="text-slate-500">*</span>
           </label>
           <input
             type="text"
             value={nom}
             onChange={(e) => { setNom(e.target.value); if (errors.nom) setErrors(p => ({ ...p, nom: '' })); }}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none ${errors.nom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none ${errors.nom ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
             placeholder="Ex: Systèmes Informatiques"
           />
           {errors.nom && (
-            <p className="mt-1 text-sm text-red-600 flex items-center">
+            <p className="mt-1 text-sm text-slate-700 flex items-center">
               <AlertCircle className="w-4 h-4 mr-1" />{errors.nom}
             </p>
           )}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Code <span className="text-red-500">*</span>
+            Code <span className="text-slate-500">*</span>
           </label>
           <input
             type="text"
             value={code}
             onChange={(e) => { setCode(e.target.value.toUpperCase()); if (errors.code) setErrors(p => ({ ...p, code: '' })); }}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none uppercase ${errors.code ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none uppercase ${errors.code ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
             placeholder="Ex: SI"
             maxLength={15}
           />
           {errors.code && (
-            <p className="mt-1 text-sm text-red-600 flex items-center">
+            <p className="mt-1 text-sm text-slate-700 flex items-center">
               <AlertCircle className="w-4 h-4 mr-1" />{errors.code}
             </p>
           )}
@@ -102,7 +102,7 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
       </div>
 
       {/* Option */}
-      <div className="bg-purple-50 p-5 rounded-lg border border-purple-200">
+      <div className="bg-gray-50 p-5 rounded-lg border border-gray-200">
         <h3 className="text-sm font-semibold text-gray-900 mb-3">
           Option <span className="text-gray-500 font-normal">(optionnel)</span>
         </h3>
@@ -117,14 +117,14 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
           <button
             type="button"
             onClick={() => { setOptionMode('existing'); setSelectedOptionId(''); }}
-            className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${optionMode === 'existing' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${optionMode === 'existing' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
           >
             Option existante
           </button>
           <button
             type="button"
             onClick={() => { setOptionMode('new'); setNewOptionNom(''); setNewOptionCode(''); }}
-            className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${optionMode === 'new' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${optionMode === 'new' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
           >
             Nouvelle option
           </button>
@@ -133,7 +133,7 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
         {optionMode === 'existing' && (
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Sélectionner une option <span className="text-red-500">*</span>
+              Sélectionner une option <span className="text-slate-500">*</span>
             </label>
             {existingOptions.length === 0 ? (
               <p className="text-sm text-gray-500 italic">Aucune option disponible. Utilisez "Nouvelle option".</p>
@@ -144,7 +144,7 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
                   setSelectedOptionId(e.target.value === '' ? '' : Number(e.target.value));
                   if (errors.option) setErrors(p => ({ ...p, option: '' }));
                 }}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none ${errors.option ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none ${errors.option ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
               >
                 <option value="">-- Choisir une option --</option>
                 {existingOptions.map(o => (
@@ -153,7 +153,7 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
               </select>
             )}
             {errors.option && (
-              <p className="mt-1 text-sm text-red-600 flex items-center">
+              <p className="mt-1 text-sm text-slate-700 flex items-center">
                 <AlertCircle className="w-4 h-4 mr-1" />{errors.option}
               </p>
             )}
@@ -164,35 +164,35 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nom de l'option <span className="text-red-500">*</span>
+                Nom de l'option <span className="text-slate-500">*</span>
               </label>
               <input
                 type="text"
                 value={newOptionNom}
                 onChange={(e) => { setNewOptionNom(e.target.value); if (errors.newOptionNom) setErrors(p => ({ ...p, newOptionNom: '' })); }}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none ${errors.newOptionNom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none ${errors.newOptionNom ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
                 placeholder="Ex: Informatique"
               />
               {errors.newOptionNom && (
-                <p className="mt-1 text-sm text-red-600 flex items-center">
+                <p className="mt-1 text-sm text-slate-700 flex items-center">
                   <AlertCircle className="w-4 h-4 mr-1" />{errors.newOptionNom}
                 </p>
               )}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Code de l'option <span className="text-red-500">*</span>
+                Code de l'option <span className="text-slate-500">*</span>
               </label>
               <input
                 type="text"
                 value={newOptionCode}
                 onChange={(e) => { setNewOptionCode(e.target.value.toUpperCase()); if (errors.newOptionCode) setErrors(p => ({ ...p, newOptionCode: '' })); }}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none uppercase ${errors.newOptionCode ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 outline-none uppercase ${errors.newOptionCode ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
                 placeholder="Ex: INFO"
                 maxLength={15}
               />
               {errors.newOptionCode && (
-                <p className="mt-1 text-sm text-red-600 flex items-center">
+                <p className="mt-1 text-sm text-slate-700 flex items-center">
                   <AlertCircle className="w-4 h-4 mr-1" />{errors.newOptionCode}
                 </p>
               )}
@@ -206,7 +206,7 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
       </div>
 
       {submitError && (
-        <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+        <div className="flex items-center gap-2 p-3 bg-gray-50 border border-gray-200 rounded-lg text-slate-700 text-sm">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           {submitError}
         </div>
@@ -224,7 +224,7 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
         <button
           type="submit"
           disabled={loading}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? 'Enregistrement...' : 'Enregistrer'}
         </button>
@@ -234,3 +234,6 @@ const AddProgramForm: React.FC<AddProgramFormProps> = ({ existingOptions, submit
 };
 
 export default AddProgramForm;
+
+
+

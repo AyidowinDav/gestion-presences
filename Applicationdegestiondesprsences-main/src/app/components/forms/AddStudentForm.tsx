@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { AlertCircle, User, GraduationCap, CreditCard } from 'lucide-react';
 
 interface AddStudentFormProps {
@@ -90,23 +90,23 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <User className="w-5 h-5 mr-2 text-green-600" />
+          <User className="w-5 h-5 mr-2 text-slate-700" />
           Informations de base
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Matricule <span className="text-red-500">*</span>
+              Matricule <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
               value={formData.matricule}
               onChange={(e) => handleChange('matricule', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.matricule ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.matricule ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
               placeholder="Ex: ETU2024001"
             />
             {errors.matricule && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />{errors.matricule}
               </div>
             )}
@@ -114,18 +114,18 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Niveau <span className="text-red-500">*</span>
+              Niveau <span className="text-slate-500">*</span>
             </label>
             <select
               value={formData.niveau}
               onChange={(e) => handleChange('niveau', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.niveau ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.niveau ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
             >
               <option value="">Sélectionner un niveau</option>
               {niveaux.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
             {errors.niveau && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />{errors.niveau}
               </div>
             )}
@@ -133,17 +133,17 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Nom <span className="text-red-500">*</span>
+              Nom <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
               value={formData.nom}
               onChange={(e) => handleChange('nom', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.nom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.nom ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
               placeholder="Nom de l'étudiant"
             />
             {errors.nom && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />{errors.nom}
               </div>
             )}
@@ -151,17 +151,17 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Prénom <span className="text-red-500">*</span>
+              Prénom <span className="text-slate-500">*</span>
             </label>
             <input
               type="text"
               value={formData.prenom}
               onChange={(e) => handleChange('prenom', e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.prenom ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.prenom ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
               placeholder="Prénom de l'étudiant"
             />
             {errors.prenom && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />{errors.prenom}
               </div>
             )}
@@ -169,20 +169,20 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
         </div>
       </div>
 
-      <div className="bg-green-50 p-6 rounded-lg border border-green-200">
+      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <GraduationCap className="w-5 h-5 mr-2 text-green-600" />
+          <GraduationCap className="w-5 h-5 mr-2 text-slate-700" />
           Informations académiques
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Filière <span className="text-red-500">*</span>
+              Filière <span className="text-slate-500">*</span>
             </label>
             <select
               value={formData.filiereId}
               onChange={(e) => handleFiliereChange(e.target.value)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none ${errors.filiereId ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.filiereId ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
             >
               <option value={0}>Sélectionner une filière</option>
               {filieres.map(f => (
@@ -190,7 +190,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
               ))}
             </select>
             {errors.filiereId && (
-              <div className="flex items-center mt-1 text-red-600 text-sm">
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
                 <AlertCircle className="w-4 h-4 mr-1" />{errors.filiereId}
               </div>
             )}
@@ -201,7 +201,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
             <select
               value={formData.optionId}
               onChange={(e) => handleChange('optionId', parseInt(e.target.value) || 0)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none"
               disabled={!formData.filiereId}
             >
               <option value={0}>Sélectionner une option</option>
@@ -216,9 +216,9 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
         </div>
       </div>
 
-      <div className="bg-orange-50 p-6 rounded-lg border border-orange-200">
+      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <CreditCard className="w-5 h-5 mr-2 text-green-600" />
+          <CreditCard className="w-5 h-5 mr-2 text-slate-700" />
           Identification
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -228,7 +228,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
               type="text"
               value={formData.uid_rfid}
               onChange={(e) => handleChange('uid_rfid', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none font-mono"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none font-mono"
               placeholder="ID de la carte RFID"
             />
           </div>
@@ -238,7 +238,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
               type="text"
               value={formData.qr_code_data}
               onChange={(e) => handleChange('qr_code_data', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none font-mono"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none font-mono"
               placeholder="Données du QR code"
             />
           </div>
@@ -246,10 +246,10 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
       </div>
 
       {errors.general && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-            <p className="text-red-700">{errors.general}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2" />
+            <p className="text-slate-700">{errors.general}</p>
           </div>
         </div>
       )}
@@ -265,7 +265,7 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
         <button
           type="submit"
           disabled={loading}
-          className="px-6 py-2.5 text-white bg-green-600 border border-transparent rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors shadow-lg shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-6 py-2.5 text-white bg-slate-700 border border-transparent rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors shadow-lg shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? (
             <span className="flex items-center">
@@ -278,3 +278,6 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
     </form>
   );
 }
+
+
+

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+﻿import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import apiService, { Etudiant, Enseignant, Salle, Cours, Seance, Filiere, Option } from '../services/api';
 
 interface AppData {
@@ -155,3 +155,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 export function useAppData() {
   return useContext(AppDataContext);
 }
+
+
+

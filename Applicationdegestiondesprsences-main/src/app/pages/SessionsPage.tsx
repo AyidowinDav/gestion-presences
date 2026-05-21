@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Search, Plus, Edit, Trash2, Filter, Calendar, Eye, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
@@ -69,12 +69,12 @@ export default function SessionsPage() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center justify-between">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2 flex-shrink-0" />
-            <p className="text-red-700 text-sm">{error}</p>
+            <AlertCircle className="w-5 h-5 text-slate-500 mr-2 flex-shrink-0" />
+            <p className="text-slate-700 text-sm">{error}</p>
           </div>
-          <button onClick={loadData} className="ml-4 px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700">
+          <button onClick={loadData} className="ml-4 px-3 py-1 bg-slate-900 text-white text-sm rounded hover:bg-slate-800">
             Réessayer
           </button>
         </div>
@@ -87,7 +87,7 @@ export default function SessionsPage() {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30"
+          className="flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20"
         >
           <Plus className="w-5 h-5 mr-2" />
           Ajouter une séance
@@ -96,19 +96,19 @@ export default function SessionsPage() {
 
       {/* Statistiques */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-blue-200">
-          <p className="text-sm font-medium text-blue-600 mb-1">Total Séances</p>
-          <p className="text-2xl font-bold text-blue-900">{sessions.length}</p>
+        <div className="bg-white rounded-xl p-6 border border-gray-200">
+          <p className="text-sm font-medium text-gray-600 mb-1">Total Séances</p>
+          <p className="text-2xl font-bold text-gray-900">{sessions.length}</p>
         </div>
-        <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-green-200">
-          <p className="text-sm font-medium text-green-600 mb-1">Aujourd'hui</p>
-          <p className="text-2xl font-bold text-green-900">
+        <div className="bg-white rounded-xl p-6 border border-gray-200">
+          <p className="text-sm font-medium text-gray-600 mb-1">Aujourd'hui</p>
+          <p className="text-2xl font-bold text-gray-900">
             {sessions.filter(s => s.date === new Date().toISOString().split('T')[0]).length}
           </p>
         </div>
-        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
-          <p className="text-sm font-medium text-purple-600 mb-1">Cette semaine</p>
-          <p className="text-2xl font-bold text-purple-900">
+        <div className="bg-white rounded-xl p-6 border border-gray-200">
+          <p className="text-sm font-medium text-gray-600 mb-1">Cette semaine</p>
+          <p className="text-2xl font-bold text-gray-900">
             {sessions.filter(s => {
               const sessionDate = new Date(s.date);
               const today = new Date();
@@ -118,9 +118,9 @@ export default function SessionsPage() {
             }).length}
           </p>
         </div>
-        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 border border-orange-200">
-          <p className="text-sm font-medium text-orange-600 mb-1">Salles utilisées</p>
-          <p className="text-2xl font-bold text-orange-900">
+        <div className="bg-white rounded-xl p-6 border border-gray-200">
+          <p className="text-sm font-medium text-gray-600 mb-1">Salles utilisées</p>
+          <p className="text-2xl font-bold text-gray-900">
             {new Set(sessions.filter(s => s.salle).map(s => s.salle!.id)).size}
           </p>
         </div>
@@ -135,7 +135,7 @@ export default function SessionsPage() {
             placeholder="Rechercher une séance..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
           />
         </div>
         <button
@@ -156,7 +156,7 @@ export default function SessionsPage() {
               <select
                 value={selectedNiveau}
                 onChange={(e) => setSelectedNiveau(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
               >
                 <option value="">Tous les niveaux</option>
                 {niveaux.map(niveau => (
@@ -221,7 +221,7 @@ export default function SessionsPage() {
                     {session.heureDebut} - {session.heureFin}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">
+                    <span className="px-2 py-1 text-xs bg-gray-100 text-slate-800 rounded">
                       {session.type}
                     </span>
                   </td>
@@ -229,19 +229,19 @@ export default function SessionsPage() {
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => setSelectedSessionId(session.id)}
-                        className="text-blue-600 hover:text-blue-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => setEditingSessionId(session.id)}
-                        className="text-yellow-600 hover:text-yellow-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(session.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="text-slate-700 hover:text-slate-900"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -308,3 +308,8 @@ export default function SessionsPage() {
     </div>
   );
 }
+
+
+
+
+

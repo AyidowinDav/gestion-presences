@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { X, User, Calendar, Clock, MapPin, BookOpen, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 
@@ -42,9 +42,9 @@ interface PresenceDetailViewProps {
 }
 
 const statutConfig: Record<string, { label: string; color: string; icon: JSX.Element }> = {
-  present: { label: 'Présent',  color: 'bg-green-100 text-green-800',  icon: <CheckCircle className="w-4 h-4" /> },
-  retard:  { label: 'En retard', color: 'bg-orange-100 text-orange-800', icon: <Clock className="w-4 h-4" /> },
-  absent:  { label: 'Absent',   color: 'bg-red-100 text-red-800',     icon: <XCircle className="w-4 h-4" /> },
+  present: { label: 'Présent',  color: 'bg-gray-100 text-slate-800',  icon: <CheckCircle className="w-4 h-4" /> },
+  retard:  { label: 'En retard', color: 'bg-gray-100 text-slate-800', icon: <Clock className="w-4 h-4" /> },
+  absent:  { label: 'Absent',   color: 'bg-gray-100 text-slate-800',     icon: <XCircle className="w-4 h-4" /> },
 };
 
 const typeLabels: Record<string, string> = {
@@ -77,7 +77,7 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full">
           <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-green-200 border-t-green-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-green-600"></div>
             <span className="ml-3 text-gray-600">Chargement…</span>
           </div>
         </div>
@@ -89,9 +89,9 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
     return (
       <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
         <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full text-center">
-          <AlertCircle className="mx-auto w-10 h-10 text-red-500 mb-3" />
-          <p className="text-red-600">{error || 'Présence non trouvée'}</p>
-          <button onClick={onClose} className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          <AlertCircle className="mx-auto w-10 h-10 text-slate-500 mb-3" />
+          <p className="text-slate-700">{error || 'Présence non trouvée'}</p>
+          <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">
             Fermer
           </button>
         </div>
@@ -112,15 +112,15 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
           <div className="flex items-start justify-between">
             <div className="flex items-center space-x-4">
               <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center">
-                <User className="w-7 h-7 text-green-600" />
+                <User className="w-7 h-7 text-slate-700" />
               </div>
               <div>
                 <h2 className="text-xl font-bold">{presence.etudiant.prenom} {presence.etudiant.nom}</h2>
-                <p className="text-green-100 text-sm">{presence.etudiant.matricule}</p>
-                <p className="text-green-100 text-sm">{presence.seance.cours.intitule}</p>
+                <p className="text-gray-100 text-sm">{presence.etudiant.matricule}</p>
+                <p className="text-gray-100 text-sm">{presence.seance.cours.intitule}</p>
               </div>
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-green-800 rounded-lg transition-colors">
+            <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -156,7 +156,7 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
               </div>
             </div>
             {presence.sortieAnticipee && (
-              <p className="mt-2 text-xs text-orange-600 font-medium">⚠ Sortie anticipée</p>
+              <p className="mt-2 text-xs text-slate-700 font-medium">⚠ Sortie anticipée</p>
             )}
           </div>
 
@@ -223,3 +223,6 @@ export default function PresenceDetailView({ presenceId, onClose }: PresenceDeta
     </div>
   );
 }
+
+
+

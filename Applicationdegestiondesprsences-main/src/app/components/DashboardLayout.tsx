@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router';
 import {
   LayoutDashboard,
@@ -16,6 +16,7 @@ import {
   FolderTree
 } from 'lucide-react';
 import { AppDataProvider } from '../context/AppDataContext';
+import apiService from '../services/api';
 
 const navItems = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -35,7 +36,16 @@ export default function DashboardLayout() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Guard d'authentification — redirige vers /login si aucun token présent
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (!token) {
+      navigate('/login', { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
   const handleLogout = () => {
+    apiService.logout();
     navigate('/login');
   };
 
@@ -46,7 +56,7 @@ export default function DashboardLayout() {
         <div className="flex flex-col flex-1 min-h-0">
           {/* Logo */}
           <div className="flex items-center h-16 px-6 bg-slate-950 border-b border-slate-800">
-            <ClipboardList className="w-8 h-8 text-blue-500" />
+            <ClipboardList className="w-8 h-8 text-white" />
             <span className="ml-3 text-xl font-semibold text-white">UniPresence</span>
           </div>
 
@@ -61,7 +71,7 @@ export default function DashboardLayout() {
                   key={item.path}
                   to={item.path}
                   className={`flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${isActive
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30'
+                    ? 'bg-slate-700 text-white shadow-lg shadow-slate-900/20'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                 >
@@ -75,7 +85,7 @@ export default function DashboardLayout() {
           {/* User Section */}
           <div className="p-4 border-t border-slate-800">
             <div className="flex items-center mb-3">
-              <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+              <div className="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center">
                 <span className="text-sm font-semibold text-white">AD</span>
               </div>
               <div className="ml-3">
@@ -85,7 +95,7 @@ export default function DashboardLayout() {
             </div>
             <button
               onClick={handleLogout}
-              className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors"
+              className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors"
             >
               <LogOut className="w-4 h-4 mr-2" />
               Déconnexion
@@ -103,7 +113,7 @@ export default function DashboardLayout() {
               {/* Logo */}
               <div className="flex items-center justify-between h-16 px-6 bg-slate-950 border-b border-slate-800">
                 <div className="flex items-center">
-                  <ClipboardList className="w-8 h-8 text-blue-500" />
+                  <ClipboardList className="w-8 h-8 text-white" />
                   <span className="ml-3 text-xl font-semibold text-white">UniPresence</span>
                 </div>
                 <button onClick={() => setSidebarOpen(false)} className="text-slate-400 hover:text-white">
@@ -123,7 +133,7 @@ export default function DashboardLayout() {
                       to={item.path}
                       onClick={() => setSidebarOpen(false)}
                       className={`flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${isActive
-                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30'
+                        ? 'bg-slate-700 text-white shadow-lg shadow-slate-900/20'
                         : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                         }`}
                     >
@@ -137,7 +147,7 @@ export default function DashboardLayout() {
               {/* User Section */}
               <div className="p-4 border-t border-slate-800">
                 <div className="flex items-center mb-3">
-                  <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                  <div className="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center">
                     <span className="text-sm font-semibold text-white">AD</span>
                   </div>
                   <div className="ml-3">
@@ -147,7 +157,7 @@ export default function DashboardLayout() {
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors"
+                  className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   <LogOut className="w-4 h-4 mr-2" />
                   Déconnexion
@@ -169,7 +179,7 @@ export default function DashboardLayout() {
             <Menu className="w-6 h-6" />
           </button>
           <div className="flex items-center ml-4">
-            <ClipboardList className="w-6 h-6 text-blue-600" />
+            <ClipboardList className="w-6 h-6 text-slate-900" />
             <span className="ml-2 text-lg font-semibold text-gray-900">UniPresence</span>
           </div>
         </div>
@@ -184,3 +194,8 @@ export default function DashboardLayout() {
     </div>
   );
 }
+
+
+
+
+
