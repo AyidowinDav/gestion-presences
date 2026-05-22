@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿﻿import { useState } from 'react';
 import { Search, Plus, Edit, Trash2, Filter, Calendar, Eye, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 import Modal from '../components/Modal';
@@ -24,6 +24,17 @@ export default function SessionsPage() {
   const [editingSessionId, setEditingSessionId] = useState<number | null>(null);
 
   const loadData = () => { setLocalError(''); refreshSessions(); };
+
+  const calculateDuration = (start: string | null | undefined, end: string | null | undefined) => {
+    if (!start || !end) return null;
+    const [h1, m1] = start.split(':').map(Number);
+    const [h2, m2] = end.split(':').map(Number);
+    const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+    if (diff <= 0) return "0 min";
+    const hours = Math.floor(diff / 60);
+    const mins = diff % 60;
+    return hours > 0 ? `${hours}h${mins > 0 ? mins : ''}` : `${mins}min`;
+  };
 
   const filteredSessions = sessions.filter(session => {
     if (!session.cours) return false;
@@ -218,7 +229,17 @@ export default function SessionsPage() {
                     {new Date(session.date).toLocaleDateString('fr-FR')}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {session.heureDebut} - {session.heureFin}
+                    <div className="flex flex-col">
+                      <span className="font-medium text-gray-500 text-[10px] uppercase">Prévu</span>
+                      <span>{session.heureDebut} - {session.heureFin}</span>
+                      {(session as any).profHeureEntree && (
+                        <div className="mt-1 flex flex-col text-blue-700 bg-blue-50 px-2 py-1 rounded border border-blue-100">
+                          <span className="text-[10px] font-bold uppercase">Réel (Prof)</span>
+                          <span className="text-xs">{(session as any).profHeureEntree.slice(0, 5)} - {(session as any).profHeureSortie?.slice(0, 5) || '...'}</span>
+                          {(session as any).profHeureSortie && <span className="text-[10px] font-bold">Effectué : {calculateDuration((session as any).profHeureEntree, (session as any).profHeureSortie)}</span>}
+                        </div>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <span className="px-2 py-1 text-xs bg-gray-100 text-slate-800 rounded">
@@ -308,8 +329,3 @@ export default function SessionsPage() {
     </div>
   );
 }
-
-
-
-
-

@@ -24,6 +24,9 @@ interface Presence {
     date: string;
     heureDebut: string;
     heureFin: string;
+    profHeureEntree?: string | null;
+    profHeureSortie?: string | null;
+    statut?: string;
     cours: {
       id: number;
       intitule: string;
@@ -35,7 +38,7 @@ interface Presence {
 }
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
-const statuts = ['Présent', 'Absent', 'Retard', 'Sortie anticipée'];
+const statuts = ['Présent', 'Absent', 'Retard', 'Sortie anticipée', 'Annulée'];
 
 export default function AttendancePage() {
   const { data } = useAppData();
@@ -78,16 +81,18 @@ export default function AttendancePage() {
     'Présent': 'present',
     'Absent': 'absent',
     'Retard': 'retard',
+    'Annulée': 'annulee',
   };
 
   const filteredAttendance = attendance.filter((record) => {
     const matchesSearch =
-      record.etudiant.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.etudiant.prenom.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.etudiant.matricule.toLowerCase().includes(searchTerm.toLowerCase());
+      (record.etudiant?.nom || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (record.etudiant?.prenom || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (record.etudiant?.matricule || '').toLowerCase().includes(searchTerm.toLowerCase());
     let matchesStatut = true;
     if (selectedStatut) {
       if (selectedStatut === 'Sortie anticipée') matchesStatut = record.sortieAnticipee;
+      else if (selectedStatut === 'Annulée') matchesStatut = record.seance?.statut === 'annulee';
       else matchesStatut = record.statut === (statutMap[selectedStatut] ?? selectedStatut);
     }
     return matchesSearch && matchesStatut;
@@ -99,7 +104,21 @@ export default function AttendancePage() {
     return filiere && (filiere.option_id === opt.id || (filiere as any).option?.id === opt.id);
   });
 
-  const getStatutColor = (statut: string, sortieAnticipee: boolean) => {
+  const calculateDuration = (start: string | null | undefined, end: string | null | undefined) => {
+    if (!start || !end) return null;
+    try {
+      const [h1, m1] = start.slice(0, 5).split(':').map(Number);
+      const [h2, m2] = end.slice(0, 5).split(':').map(Number);
+      const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+      if (diff <= 0) return "0 min";
+      const hours = Math.floor(diff / 60);
+      const mins = diff % 60;
+      return hours > 0 ? `${hours}h${mins > 0 ? mins : ''}` : `${mins}min`;
+    } catch { return null; }
+  };
+
+  const getStatutColor = (statut: string, sortieAnticipee: boolean, sessionStatut?: string) => {
+    if (sessionStatut === 'annulee') return 'bg-slate-100 text-slate-600 border border-slate-200';
     if (sortieAnticipee) return 'bg-orange-100 text-orange-800';
     switch (statut) {
       case 'present':  return 'bg-green-100 text-green-800';
@@ -109,7 +128,8 @@ export default function AttendancePage() {
     }
   };
 
-  const getStatutLabel = (statut: string, sortieAnticipee: boolean) => {
+  const getStatutLabel = (statut: string, sortieAnticipee: boolean, sessionStatut?: string) => {
+    if (sessionStatut === 'annulee') return 'Annulée (Prof. Absent)';
     if (sortieAnticipee) return 'Sortie anticipée';
     switch (statut) {
       case 'present': return 'Présent';
@@ -366,13 +386,23 @@ export default function AttendancePage() {
                       <div className="text-xs text-gray-500">{record.seance?.cours?.code}</div>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-900">
-                      {record.seance?.cours?.enseignant
-                        ? <div>
-                            <div className="font-medium">{record.seance.cours.enseignant.prenom} {record.seance.cours.enseignant.nom}</div>
-                            <div className="text-xs text-gray-500">{record.seance.cours.enseignant.grade}</div>
+                      {record.seance?.cours?.enseignant ? (
+                        <div className="space-y-1">
+                          <div className="font-medium truncate max-w-[150px]">
+                            {record.seance.cours.enseignant.prenom} {record.seance.cours.enseignant.nom}
                           </div>
-                        : <span className="text-gray-400">—</span>
-                      }
+                          {record.seance.profHeureEntree ? (
+                            <div className="inline-flex flex-col text-[10px] leading-tight text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">
+                              <span>Pointage : {record.seance.profHeureEntree.slice(0, 5)} {record.seance.profHeureSortie ? `→ ${record.seance.profHeureSortie.slice(0, 5)}` : ''}</span>
+                              {record.seance.profHeureSortie && (
+                                <span className="font-bold">Durée réelle : {calculateDuration(record.seance.profHeureEntree, record.seance.profHeureSortie)}</span>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="text-[10px] text-red-500 font-medium italic">Non pointé (Prof)</div>
+                          )}
+                        </div>
+                      ) : <span className="text-gray-400">—</span>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       <span>{record.seance?.date ? new Date(record.seance.date).toLocaleDateString('fr-FR') : '—'}</span>
@@ -398,10 +428,10 @@ export default function AttendancePage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatutColor(
-                          record.statut, record.sortieAnticipee
+                          record.statut, record.sortieAnticipee, record.seance?.statut
                         )}`}
                       >
-                        {getStatutLabel(record.statut, record.sortieAnticipee)}
+                        {getStatutLabel(record.statut, record.sortieAnticipee, record.seance?.statut)}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">

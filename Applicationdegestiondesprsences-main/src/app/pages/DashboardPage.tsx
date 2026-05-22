@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, useEffect } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { Users, GraduationCap, BookOpen, Calendar, TrendingUp, Clock, AlertCircle, Filter, PieChart, Activity, UserCheck, Timer, UserX } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
 
@@ -10,6 +10,13 @@ export default function DashboardPage() {
   const today = new Date().toISOString().split('T')[0];
   const now = new Date();
   const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+  const getHours = (start: string, end: string) => {
+    if (!start || !end) return 0;
+    const [h1, m1] = start.split(':').map(Number);
+    const [h2, m2] = end.split(':').map(Number);
+    return (h2 * 60 + m2 - (h1 * 60 + m1)) / 60;
+  };
 
   // Séances filtrées et enrichies
   const filteredSessions = useMemo(() => {
@@ -27,7 +34,9 @@ export default function DashboardPage() {
         const debut = seance.heureDebut || '';
         const fin = seance.heureFin || '';
         let status = 'upcoming';
-        if (currentTime >= debut && currentTime <= fin) status = 'in-progress';
+
+        if (seance.statut === 'annulee' || seance.enseignant_absent) status = 'cancelled';
+        else if (currentTime >= debut && currentTime <= fin) status = 'in-progress';
         else if (currentTime > fin) status = 'completed';
         return {
           id: seance.id,
@@ -75,22 +84,35 @@ export default function DashboardPage() {
     let totalPresent = 0;
     let totalLate = 0;
     let teacherLate = 0;
+    let totalActualHours = 0;
+    let totalScheduledHours = 0;
 
     weekSessions.forEach((s: any) => {
+      // On n'inclut pas les séances annulées dans les statistiques de présence/retard
+      if (s.statut === 'annulee' || s.enseignant_absent) return;
+
       totalExpected += s.totalExpected ?? 30;
       totalPresent += s.presentCount ?? 0;
       totalLate += s.lateCount ?? 0; // Supposons que l'API renvoie ces compteurs
-      if (s.teacherLate) teacherLate++; // Idem pour le professeur
+
+      totalScheduledHours += getHours(s.heureDebut, s.heureFin);
+      if (s.profHeureEntree && s.profHeureSortie) {
+        totalActualHours += getHours(s.profHeureEntree, s.profHeureSortie);
+      }
+
+      if (s.teacherLate || (s.profHeureEntree && s.profHeureEntree > s.heureDebut)) teacherLate++;
     });
 
     const absenceRate = totalExpected > 0 ? Math.round(((totalExpected - totalPresent) / totalExpected) * 100) : 0;
     const studentLateRate = totalPresent > 0 ? Math.round((totalLate / totalPresent) * 100) : 0;
     const teacherLateRate = weekSessions.length > 0 ? Math.round((teacherLate / weekSessions.length) * 100) : 0;
+    const teachingCompletionRate = totalScheduledHours > 0 ? Math.round((totalActualHours / totalScheduledHours) * 100) : 0;
 
     return {
       absence: absenceRate,
       studentLate: studentLateRate,
-      teacherLate: teacherLateRate
+      teacherLate: teacherLateRate,
+      teachingHoursRate: teachingCompletionRate
     };
   }, [data.sessions]);
 
@@ -240,10 +262,12 @@ export default function DashboardPage() {
                     <span className={`px-2 py-1 rounded text-xs font-medium ${
                       session.status === 'in-progress' ? 'bg-gray-100 text-slate-800' :
                       session.status === 'upcoming' ? 'bg-slate-100 text-slate-700' :
+                      session.status === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
                       'bg-gray-100 text-gray-800'
                     }`}>
                       {session.status === 'in-progress' ? 'En cours' :
-                       session.status === 'upcoming' ? 'À venir' : 'Terminé'}
+                       session.status === 'upcoming' ? 'À venir' :
+                       session.status === 'cancelled' ? 'Annulée (Prof. Absent)' : 'Terminé'}
                     </span>
                   </div>
 
@@ -330,6 +354,21 @@ export default function DashboardPage() {
                 </div>
                 <p className="text-xs text-gray-500 mt-1.5">Séances dont le badge prof a été scanné après l'heure prévue.</p>
               </div>
+
+              {/* Consommation Volume Horaire */}
+              <div>
+                <div className="flex justify-between items-end mb-2">
+                  <div className="flex items-center text-sm font-medium text-gray-700">
+                    <Activity className="w-4 h-4 mr-2 text-slate-500" />
+                    Volume Horaire Effectué
+                  </div>
+                  <span className="text-lg font-bold text-slate-700">{weeklyStats.teachingHoursRate}%</span>
+                </div>
+                <div className="w-full bg-gray-100 rounded-full h-2.5">
+                  <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${weeklyStats.teachingHoursRate}%` }}></div>
+                </div>
+                <p className="text-xs text-gray-500 mt-1.5">Ratio entre les heures de présence réelle du prof et les heures prévues.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -337,8 +376,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-
-
-
-
