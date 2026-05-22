@@ -21,9 +21,11 @@ class Filiere
     #[ORM\Column(length: 15)]
     private ?string $code = null;
 
-    #[ORM\ManyToOne(inversedBy: 'filieres')]
-    #[ORM\JoinColumn(nullable: true)]
-    private ?Options $option = null;
+    /**
+     * @var Collection<int, Options>
+     */
+    #[ORM\OneToMany(targetEntity: Options::class, mappedBy: 'filiere')]
+    private Collection $options;
 
     /**
      * @var Collection<int, Etudiant>
@@ -39,8 +41,9 @@ class Filiere
 
     public function __construct()
     {
+        $this->options   = new ArrayCollection();
         $this->etudiants = new ArrayCollection();
-        $this->cours = new ArrayCollection();
+        $this->cours     = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -70,14 +73,30 @@ class Filiere
         return $this;
     }
 
-    public function getOption(): ?Options
+    /**
+     * @return Collection<int, Options>
+     */
+    public function getOptions(): Collection
     {
-        return $this->option;
+        return $this->options;
     }
 
-    public function setOption(?Options $option): static
+    public function addOption(Options $option): static
     {
-        $this->option = $option;
+        if (!$this->options->contains($option)) {
+            $this->options->add($option);
+            $option->setFiliere($this);
+        }
+        return $this;
+    }
+
+    public function removeOption(Options $option): static
+    {
+        if ($this->options->removeElement($option)) {
+            if ($option->getFiliere() === $this) {
+                $option->setFiliere(null);
+            }
+        }
         return $this;
     }
 

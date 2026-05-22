@@ -5,7 +5,6 @@ namespace App\Controller;
 use App\Entity\Cours;
 use App\Entity\Etudiant;
 use App\Entity\Filiere;
-use App\Entity\Options;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,16 +20,20 @@ class FiliereController extends AbstractController
 
     private function formatFiliere(Filiere $filiere): array
     {
+        $optionsList = [];
+        foreach ($filiere->getOptions() as $option) {
+            $optionsList[] = [
+                'id'   => $option->getId(),
+                'nom'  => $option->getNom(),
+                'code' => $option->getCode(),
+            ];
+        }
+
         return [
-            'id'        => $filiere->getId(),
-            'nom'       => $filiere->getNom(),
-            'code'      => $filiere->getCode(),
-            'option_id' => $filiere->getOption()?->getId(),
-            'option'    => $filiere->getOption() ? [
-                'id'   => $filiere->getOption()->getId(),
-                'nom'  => $filiere->getOption()->getNom(),
-                'code' => $filiere->getOption()->getCode(),
-            ] : null,
+            'id'      => $filiere->getId(),
+            'nom'     => $filiere->getNom(),
+            'code'    => $filiere->getCode(),
+            'options' => $optionsList,
         ];
     }
 
@@ -87,13 +90,6 @@ class FiliereController extends AbstractController
             $filiere->setNom($data['nom']);
             $filiere->setCode($data['code']);
 
-            if (!empty($data['option_id'])) {
-                $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
-                if ($option) {
-                    $filiere->setOption($option);
-                }
-            }
-
             $this->entityManager->persist($filiere);
             $this->entityManager->flush();
 
@@ -135,15 +131,6 @@ class FiliereController extends AbstractController
         if (isset($data['nom']))  $filiere->setNom($data['nom']);
         if (isset($data['code'])) $filiere->setCode($data['code']);
 
-        if (array_key_exists('option_id', $data)) {
-            if ($data['option_id']) {
-                $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
-                if ($option) $filiere->setOption($option);
-            } else {
-                $filiere->setOption(null);
-            }
-        }
-
         $this->entityManager->flush();
 
         return new JsonResponse(['message' => 'Filière mise à jour avec succès']);
@@ -173,6 +160,7 @@ class FiliereController extends AbstractController
         $blockers = [];
         if ($etudiantsCount > 0) $blockers[] = "$etudiantsCount étudiant(s)";
         if ($coursCount > 0)     $blockers[] = "$coursCount cours";
+        if ($filiere->getOptions()->count() > 0) $blockers[] = $filiere->getOptions()->count() . " option(s)";
 
         if (!empty($blockers)) {
             return new JsonResponse([

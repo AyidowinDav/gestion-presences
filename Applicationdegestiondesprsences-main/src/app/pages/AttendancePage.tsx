@@ -120,7 +120,7 @@ export default function AttendancePage() {
   });
 
   const selectedFiliereObj = filieres.find(f => f.id === parseInt(selectedFiliere));
-  const availableOptions = selectedFiliereObj?.option ? [selectedFiliereObj.option] : [];
+  const availableOptions = selectedFiliereObj?.options ?? [];
 
   const getStatutColor = (statut: string) => {
     switch (statut) {

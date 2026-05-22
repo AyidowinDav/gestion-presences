@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect } from 'react';
-import { Radio, CheckCircle, XCircle, Clock, User, BookOpen, MapPin, LogIn, LogOut, AlertTriangle, Info, RefreshCw } from 'lucide-react';
+import { Radio, CheckCircle, XCircle, Clock, User, BookOpen, MapPin, LogIn, LogOut, AlertTriangle, Info, RefreshCw, Search } from 'lucide-react';
 import apiService, { Etudiant, Enseignant } from '../services/api';
 import { useAppData } from '../context/AppDataContext';
 
@@ -44,6 +44,7 @@ interface ScanResult {
 export default function RFIDSimulatorPage() {
   const { data } = useAppData();
   const [uid, setUid] = useState('');
+  const [userSearch, setUserSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [history, setHistory] = useState<ScanResult[]>([]);
@@ -62,6 +63,14 @@ export default function RFIDSimulatorPage() {
       type: 'Enseignant',
     })),
   ];
+
+  const filteredUsers = userSearch.trim()
+    ? usersWithRfid.filter(u =>
+        u.label.toLowerCase().includes(userSearch.toLowerCase()) ||
+        u.uid.toLowerCase().includes(userSearch.toLowerCase()) ||
+        u.sub.toLowerCase().includes(userSearch.toLowerCase())
+      )
+    : usersWithRfid;
 
   const handleScan = async () => {
     if (!uid.trim()) return;
@@ -144,26 +153,49 @@ export default function RFIDSimulatorPage() {
           {/* Remplissage rapide */}
           {usersWithRfid.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-gray-500 mb-2">
-                Utilisateurs avec badge :
-                <span className="ml-1 text-gray-400">({usersWithRfid.length})</span>
-              </p>
-              <div className="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto pr-1">
-                {usersWithRfid.map((u, i) => (
-                  <button
-                    key={i}
-                    onClick={() => { setUid(u.uid); setResult(null); }}
-                    className={`flex items-center justify-between px-3 py-2 rounded-lg border text-left transition-colors hover:bg-gray-50 ${uid === u.uid ? 'border-slate-400 bg-gray-50' : 'border-gray-200'}`}
-                  >
-                    <div>
-                      <span className="text-sm font-medium text-gray-900">{u.label}</span>
-                      <span className="text-xs text-gray-500 block">{u.sub}</span>
-                    </div>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${u.type === 'Étudiant' ? 'bg-gray-100 text-slate-700' : 'bg-slate-100 text-slate-700'}`}>
-                      {u.uid}
-                    </span>
-                  </button>
-                ))}
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-medium text-gray-500">
+                  Utilisateurs avec badge
+                  <span className="ml-1 text-gray-400">
+                    ({filteredUsers.length}{userSearch ? `/${usersWithRfid.length}` : ''})
+                  </span>
+                </p>
+              </div>
+              {/* Barre de recherche */}
+              <div className="relative mb-2">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={e => setUserSearch(e.target.value)}
+                  placeholder="Rechercher un utilisateur…"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-slate-300 outline-none"
+                />
+              </div>
+              {/* Liste avec défilement */}
+              <div className="flex flex-col gap-1.5 h-64 overflow-y-scroll pr-1 border border-gray-100 rounded-lg p-1.5 bg-gray-50">
+                {filteredUsers.length === 0 ? (
+                  <p className="text-center text-xs text-gray-400 mt-8">Aucun résultat</p>
+                ) : (
+                  filteredUsers.map((u, i) => (
+                    <button
+                      key={i}
+                      onClick={() => { setUid(u.uid); setResult(null); setUserSearch(''); }}
+                      className={`flex items-center justify-between px-3 py-2 rounded-lg border text-left transition-colors hover:bg-white flex-shrink-0 ${uid === u.uid ? 'border-slate-400 bg-white shadow-sm' : 'border-gray-200 bg-white'}`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="text-sm font-medium text-gray-900 block truncate">{u.label}</span>
+                        <span className="text-xs text-gray-500 block truncate">{u.sub}</span>
+                      </div>
+                      <div className="ml-2 flex flex-col items-end gap-1 flex-shrink-0">
+                        <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${u.type === 'Étudiant' ? 'bg-gray-100 text-slate-700' : 'bg-slate-100 text-slate-700'}`}>
+                          {u.type}
+                        </span>
+                        <span className="text-xs font-mono text-gray-400">{u.uid}</span>
+                      </div>
+                    </button>
+                  ))
+                )}
               </div>
             </div>
           )}

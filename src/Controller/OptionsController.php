@@ -19,20 +19,16 @@ class OptionsController extends AbstractController
 
     private function formatOption(Options $option): array
     {
-        $filieresList = [];
-        foreach ($option->getFilieres() as $filiere) {
-            $filieresList[] = [
-                'id'   => $filiere->getId(),
-                'nom'  => $filiere->getNom(),
-                'code' => $filiere->getCode(),
-            ];
-        }
-
         return [
-            'id'       => $option->getId(),
-            'nom'      => $option->getNom(),
-            'code'     => $option->getCode(),
-            'filieres' => $filieresList,
+            'id'         => $option->getId(),
+            'nom'        => $option->getNom(),
+            'code'       => $option->getCode(),
+            'filiere_id' => $option->getFiliere()?->getId(),
+            'filiere'    => $option->getFiliere() ? [
+                'id'   => $option->getFiliere()->getId(),
+                'nom'  => $option->getFiliere()->getNom(),
+                'code' => $option->getFiliere()->getCode(),
+            ] : null,
         ];
     }
 
@@ -92,6 +88,13 @@ class OptionsController extends AbstractController
             $option->setNom($data['nom']);
             $option->setCode($data['code']);
 
+            if (!empty($data['filiere_id'])) {
+                $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
+                if ($filiere) {
+                    $option->setFiliere($filiere);
+                }
+            }
+
             $this->entityManager->persist($option);
             $this->entityManager->flush();
 
@@ -132,6 +135,15 @@ class OptionsController extends AbstractController
             if (isset($data['nom']))  $option->setNom($data['nom']);
             if (isset($data['code'])) $option->setCode($data['code']);
 
+            if (array_key_exists('filiere_id', $data)) {
+                if ($data['filiere_id']) {
+                    $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
+                    if ($filiere) $option->setFiliere($filiere);
+                } else {
+                    $option->setFiliere(null);
+                }
+            }
+
             $this->entityManager->flush();
 
             return new JsonResponse(['message' => 'Option mise à jour avec succès']);
@@ -150,12 +162,7 @@ class OptionsController extends AbstractController
                 return new JsonResponse(['error' => 'Option non trouvée'], 404);
             }
 
-            // Détacher les filières de cette option
-            foreach ($option->getFilieres() as $filiere) {
-                $filiere->setOption(null);
-            }
-
-            // Nuller les FK nullable sur étudiants et cours
+            // Détacher les étudiants et cours de cette option
             foreach ($option->getEtudiants() as $etudiant) {
                 $etudiant->setOptions(null);
             }

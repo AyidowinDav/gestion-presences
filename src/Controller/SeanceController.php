@@ -88,23 +88,70 @@ class SeanceController extends AbstractController
             return new JsonResponse(['error' => 'Cours, salle et date sont requis'], 400);
         }
 
-        $seance = new Seance();
-        $seance->setDate(new \DateTime($data['date']));
-        $seance->setHeureDebut(new \DateTime($data['heure_debut'] ?? '08:00'));
-        $seance->setHeureFin(new \DateTime($data['heure_fin'] ?? '10:00'));
-        $seance->setType($data['type'] ?? 'cours');
-        $seance->setStatut($data['statut'] ?? 'planifie');
+        $date      = new \DateTime($data['date']);
+        $heureDebut = new \DateTime($data['heure_debut'] ?? '08:00');
+        $heureFin   = new \DateTime($data['heure_fin'] ?? '10:00');
 
         $cours = $this->entityManager->getRepository(Cours::class)->find($data['cours_id']);
         if (!$cours) {
             return new JsonResponse(['error' => 'Cours non trouvé'], 404);
         }
-        $seance->setCours($cours);
 
         $salle = $this->entityManager->getRepository(Salle::class)->find($data['salle_id']);
         if (!$salle) {
             return new JsonResponse(['error' => 'Salle non trouvée'], 404);
         }
+
+        // Vérifier que la salle n'est pas déjà occupée sur ce créneau
+        $salleConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
+            ->where('s.salle = :salle')
+            ->andWhere('s.date = :date')
+            ->andWhere('s.heureDebut < :fin AND s.heureFin > :debut')
+            ->setParameter('salle', $salle)
+            ->setParameter('date', $date)
+            ->setParameter('debut', $heureDebut)
+            ->setParameter('fin', $heureFin)
+            ->getQuery()->getResult();
+
+        if (!empty($salleConflict)) {
+            return new JsonResponse([
+                'error' => 'Salle déjà occupée',
+                'message' => sprintf(
+                    'La salle "%s" est déjà réservée le %s de %s à %s.',
+                    $salle->getNom(),
+                    $date->format('d/m/Y'),
+                    $heureDebut->format('H:i'),
+                    $heureFin->format('H:i')
+                ),
+            ], 409);
+        }
+
+        // Vérifier qu'on ne programme pas deux fois le même cours le même jour
+        $coursConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
+            ->where('s.cours = :cours')
+            ->andWhere('s.date = :date')
+            ->setParameter('cours', $cours)
+            ->setParameter('date', $date)
+            ->getQuery()->getResult();
+
+        if (!empty($coursConflict)) {
+            return new JsonResponse([
+                'error' => 'Cours déjà planifié',
+                'message' => sprintf(
+                    'Le cours "%s" est déjà planifié le %s.',
+                    $cours->getIntitule(),
+                    $date->format('d/m/Y')
+                ),
+            ], 409);
+        }
+
+        $seance = new Seance();
+        $seance->setDate($date);
+        $seance->setHeureDebut($heureDebut);
+        $seance->setHeureFin($heureFin);
+        $seance->setType($data['type'] ?? 'cours');
+        $seance->setStatut($data['statut'] ?? 'planifie');
+        $seance->setCours($cours);
         $seance->setSalle($salle);
 
         $this->entityManager->persist($seance);
@@ -159,17 +206,70 @@ class SeanceController extends AbstractController
             $seance->setStatut($data['statut']);
         }
 
+        $newCours = $seance->getCours();
         if (!empty($data['cours_id'])) {
-            $cours = $this->entityManager->getRepository(Cours::class)->find($data['cours_id']);
-            if ($cours) {
-                $seance->setCours($cours);
+            $newCours = $this->entityManager->getRepository(Cours::class)->find($data['cours_id']);
+            if ($newCours) $seance->setCours($newCours);
+        }
+
+        $newSalle = $seance->getSalle();
+        if (!empty($data['salle_id'])) {
+            $newSalle = $this->entityManager->getRepository(Salle::class)->find($data['salle_id']);
+            if ($newSalle) $seance->setSalle($newSalle);
+        }
+
+        $newDate      = $seance->getDate();
+        $newHeureDebut = $seance->getHeureDebut();
+        $newHeureFin   = $seance->getHeureFin();
+
+        // Vérifier conflit de salle (en excluant la séance courante)
+        if ($newSalle && $newDate && $newHeureDebut && $newHeureFin) {
+            $salleConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
+                ->where('s.salle = :salle')
+                ->andWhere('s.date = :date')
+                ->andWhere('s.id != :id')
+                ->andWhere('s.heureDebut < :fin AND s.heureFin > :debut')
+                ->setParameter('salle', $newSalle)
+                ->setParameter('date', $newDate)
+                ->setParameter('id', $seance->getId())
+                ->setParameter('debut', $newHeureDebut)
+                ->setParameter('fin', $newHeureFin)
+                ->getQuery()->getResult();
+
+            if (!empty($salleConflict)) {
+                return new JsonResponse([
+                    'error' => 'Salle déjà occupée',
+                    'message' => sprintf(
+                        'La salle "%s" est déjà réservée le %s de %s à %s.',
+                        $newSalle->getNom(),
+                        $newDate->format('d/m/Y'),
+                        $newHeureDebut->format('H:i'),
+                        $newHeureFin->format('H:i')
+                    ),
+                ], 409);
             }
         }
 
-        if (!empty($data['salle_id'])) {
-            $salle = $this->entityManager->getRepository(Salle::class)->find($data['salle_id']);
-            if ($salle) {
-                $seance->setSalle($salle);
+        // Vérifier doublon cours / même jour (en excluant la séance courante)
+        if ($newCours && $newDate) {
+            $coursConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
+                ->where('s.cours = :cours')
+                ->andWhere('s.date = :date')
+                ->andWhere('s.id != :id')
+                ->setParameter('cours', $newCours)
+                ->setParameter('date', $newDate)
+                ->setParameter('id', $seance->getId())
+                ->getQuery()->getResult();
+
+            if (!empty($coursConflict)) {
+                return new JsonResponse([
+                    'error' => 'Cours déjà planifié',
+                    'message' => sprintf(
+                        'Le cours "%s" est déjà planifié le %s.',
+                        $newCours->getIntitule(),
+                        $newDate->format('d/m/Y')
+                    ),
+                ], 409);
             }
         }
 

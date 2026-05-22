@@ -7,15 +7,15 @@ export interface Filiere {
   id: number;
   nom: string;
   code: string;
-  option_id?: number;
-  option?: Option;
+  options?: Option[];
 }
 
 export interface Option {
   id: number;
   nom: string;
   code: string;
-  filieres?: Filiere[];
+  filiere_id?: number;
+  filiere?: Filiere;
 }
 
 export interface Etudiant {
@@ -124,12 +124,12 @@ interface CreateEnseignantData {
 interface FiliereData {
   nom: string;
   code: string;
-  option_id?: number;
 }
 
 interface OptionData {
   nom: string;
   code: string;
+  filiere_id?: number;
 }
 
 interface SalleData {
@@ -184,7 +184,10 @@ class ApiService {
   private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
-      throw new Error(error.error || error.message || `Erreur HTTP ${response.status}`);
+      const title   = error.error || '';
+      const detail  = error.message || '';
+      const msg = title && detail ? `${title} — ${detail}` : title || detail || `Erreur HTTP ${response.status}`;
+      throw new Error(msg);
     }
     return response.json();
   }

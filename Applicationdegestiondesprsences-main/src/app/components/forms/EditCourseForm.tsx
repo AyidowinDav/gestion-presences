@@ -73,7 +73,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
         nbHeures: initialCourse.nbHeures || 0,
         enseignant: initialCourse.enseignant,
         filiere: initialCourse.filiere,
-        option: initialCourse.options || initialCourse.option,
+        option: initialCourse.options || null,
       };
     }
     return { code: '', intitule: '', niveau: '', semestre: 1, credits: 0, nbHeures: 0 };
@@ -100,7 +100,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
     setFormData(prev => ({
       ...prev,
       filiere: selectedFiliere,
-      option: selectedFiliere?.option || undefined
+      option: null,
     }));
   };
 
@@ -160,7 +160,7 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
   };
 
   const filteredOptions = formData.filiere?.id
-    ? options.filter((option: any) => option.filieres?.some((f: any) => f.id === (formData.filiere as any).id))
+    ? options.filter((option: any) => option.filiere_id === (formData.filiere as any).id)
     : options;
 
   return (

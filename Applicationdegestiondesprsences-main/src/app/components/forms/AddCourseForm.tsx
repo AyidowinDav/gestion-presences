@@ -45,12 +45,12 @@ export default function AddCourseForm({
     setFormData(prev => ({
       ...prev,
       filiere: selectedFiliere,
-      option: selectedFiliere?.option || null
+      option: null,
     }));
   };
 
   const filteredOptions = formData.filiere?.id
-    ? options.filter((o: any) => o.filieres?.some((f: any) => f.id === formData.filiere.id))
+    ? options.filter((o: any) => o.filiere_id === formData.filiere.id)
     : options;
 
   const validateForm = () => {

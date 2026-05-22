@@ -1,8 +1,8 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 
 interface AddOptionFormProps {
-  optionId: number;
+  filiereId: number;
   onSubmit: (data: { nom: string; code: string }) => void;
   onCancel: () => void;
 }
@@ -34,7 +34,7 @@ export default function AddOptionForm({ onSubmit, onCancel }: AddOptionFormProps
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">
-          Nom de la filière <span className="text-slate-500">*</span>
+          Nom de l'option <span className="text-slate-500">*</span>
         </label>
         <input
           type="text"
@@ -61,11 +61,8 @@ export default function AddOptionForm({ onSubmit, onCancel }: AddOptionFormProps
       </div>
       <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
         <button type="button" onClick={onCancel} className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">Annuler</button>
-        <button type="submit" className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">Ajouter la filière</button>
+        <button type="submit" className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">Ajouter l'option</button>
       </div>
     </form>
   );
 }
-
-
-

@@ -18,14 +18,13 @@ interface Filiere {
   id: number;
   nom: string;
   code: string;
-  option_id?: number;
 }
 
 interface Option {
   id: number;
   nom: string;
   code: string;
-  filieres?: Array<{ id: number }>;
+  filiere_id?: number;
 }
 
 interface EditStudentFormProps {
@@ -52,7 +51,7 @@ export default function EditStudentForm({ studentId: _studentId, initialStudent,
         uidRfid: initialStudent.uidRfid || '',
         qrCodeData: initialStudent.qrCodeData || '',
         filiere: initialStudent.filiere,
-        option: initialStudent.options || initialStudent.option,
+        option: initialStudent.options || null,
       };
     }
     return { matricule: '', nom: '', prenom: '', niveau: '', statut: '', filiere: undefined, option: undefined, uidRfid: '', qrCodeData: '' };
@@ -67,8 +66,7 @@ export default function EditStudentForm({ studentId: _studentId, initialStudent,
 
   const handleFiliereChange = (filiereId: string) => {
     const filiere = filieres.find(f => f.id === parseInt(filiereId));
-    const autoOption = filiere?.option_id ? options.find(o => o.id === filiere.option_id) : undefined;
-    setFormData(prev => ({ ...prev, filiere, option: autoOption }));
+    setFormData(prev => ({ ...prev, filiere, option: undefined }));
   };
 
   const handleOptionChange = (optionId: string) => {
@@ -112,7 +110,7 @@ export default function EditStudentForm({ studentId: _studentId, initialStudent,
   };
 
   const filteredOptions = formData.filiere?.id
-    ? options.filter(o => o.filieres?.some(f => f.id === formData.filiere!.id))
+    ? options.filter(o => o.filiere_id === formData.filiere!.id)
     : [];
 
   return (
