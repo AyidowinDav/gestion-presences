@@ -59,11 +59,12 @@ class ReportController extends AbstractController
             $filiereId = $request->query->get('filiere');
             $niveau    = $request->query->get('niveau');
 
-            // 1. Récupérer les séances
+            // 1. Récupérer les séances avec enseignant jointé
             $seanceQb = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
                 ->leftJoin('s.cours', 'c')
                 ->leftJoin('c.filiere', 'f')
-                ->select('s', 'c', 'f')
+                ->leftJoin('c.enseignant', 'ens')
+                ->select('s', 'c', 'f', 'ens')
                 ->orderBy('s.date', 'ASC');
 
             if ($startDate) $seanceQb->andWhere('s.date >= :startDate')->setParameter('startDate', new \DateTime($startDate));
@@ -73,14 +74,17 @@ class ReportController extends AbstractController
 
             $seances = $seanceQb->getQuery()->getResult();
 
-            // 2. Présences indexées
-            $presenceIndex = [];
+            // 2. Présences indexées (étudiants ET enseignants)
+            $presenceIndex            = []; // [seance_id][etudiant_id] => statut
+            $enseignantPresenceIndex  = []; // [seance_id] => Presence (pour l'enseignant)
+
             if (!empty($seances)) {
                 $seanceIds = array_map(fn($s) => $s->getId(), $seances);
                 $presences = $this->entityManager->getRepository(Presence::class)->createQueryBuilder('p')
                     ->leftJoin('p.etudiant', 'e')
                     ->leftJoin('e.filiere', 'ef')
-                    ->select('p', 'e', 'ef')
+                    ->leftJoin('p.enseignant', 'ens')
+                    ->select('p', 'e', 'ef', 'ens')
                     ->where('p.seance IN (:seanceIds)')
                     ->setParameter('seanceIds', $seanceIds)
                     ->getQuery()->getResult();
@@ -88,7 +92,13 @@ class ReportController extends AbstractController
                 foreach ($presences as $p) {
                     $sid = $p->getSeance()->getId();
                     $eid = $p->getEtudiant()?->getId();
-                    if ($eid !== null) $presenceIndex[$sid][$eid] = $p->getStatut();
+                    $tid = $p->getEnseignant()?->getId();
+                    if ($eid !== null) {
+                        $presenceIndex[$sid][$eid] = $p->getStatut();
+                    }
+                    if ($tid !== null) {
+                        $enseignantPresenceIndex[$sid] = $p;
+                    }
                 }
             }
 
@@ -104,7 +114,7 @@ class ReportController extends AbstractController
             }
 
             // 4. Construire les données
-            [$headers, $rows, $title] = $this->buildData($type, $seances, $presenceIndex, $etudiantsByFiliere);
+            [$headers, $rows, $title] = $this->buildData($type, $seances, $presenceIndex, $etudiantsByFiliere, $enseignantPresenceIndex);
 
             $filename = sprintf('rapport-%s-%s.%s', $type, date('Y-m-d'), $format === 'excel' ? 'xlsx' : $format);
 
@@ -121,9 +131,88 @@ class ReportController extends AbstractController
 
     // ── Génération des données ───────────────────────────────────────────────
 
-    private function buildData(string $type, array $seances, array $presenceIndex, array $etudiantsByFiliere): array
+    private function buildData(string $type, array $seances, array $presenceIndex, array $etudiantsByFiliere, array $enseignantPresenceIndex = []): array
     {
         switch ($type) {
+
+            case 'teacher-hours':
+                $headers = [
+                    'Enseignant', 'Grade', 'Cours', 'H. Cours Total',
+                    'Date', 'H. Début Prévu', 'H. Fin Prévu',
+                    'H. Scan Entrée', 'H. Scan Sortie',
+                    'Durée Eff. (h)', 'H. Écoulées (h)', 'H. Restantes (h)', 'Statut',
+                ];
+                $rows  = [];
+                $cumul = []; // clé enseignant_id . '_' . cours_id => heures accumulées
+
+                foreach ($seances as $seance) {
+                    $cours      = $seance->getCours();
+                    $enseignant = $cours?->getEnseignant();
+                    if (!$enseignant || !$cours) continue;
+
+                    $eid      = $enseignant->getId();
+                    $cid      = $cours->getId();
+                    $sid      = $seance->getId();
+                    $key      = $eid . '_' . $cid;
+                    $nbHeures = $cours->getNbHeures() ?? 0;
+
+                    if (!isset($cumul[$key])) $cumul[$key] = 0.0;
+
+                    $presenceEns = $enseignantPresenceIndex[$sid] ?? null;
+
+                    // Séance annulée : professeur absent ou aucune présence enregistrée
+                    if ($presenceEns === null || $presenceEns->getStatut() === 'absent') {
+                        $rows[] = [
+                            $enseignant->getPrenom() . ' ' . $enseignant->getNom(),
+                            $enseignant->getGrade() ?? '—',
+                            $cours->getIntitule(),
+                            $nbHeures,
+                            $seance->getDate()?->format('d/m/Y') ?? '—',
+                            $seance->getHeureDebut()?->format('H:i') ?? '—',
+                            $seance->getHeureFin()?->format('H:i') ?? '—',
+                            '—', '—',
+                            0,
+                            round($cumul[$key], 2),
+                            max(0, $nbHeures - round($cumul[$key], 2)),
+                            'Absent / Annulé',
+                        ];
+                        continue;
+                    }
+
+                    // Professeur présent : calculer la durée effective
+                    $heureScan   = $presenceEns->getHeureEntree();
+                    $heureSortie = $presenceEns->getHeureSortie() ?? $seance->getHeureFin();
+                    $duree       = 0.0;
+
+                    if ($heureScan && $heureSortie) {
+                        $duree = ($heureSortie->getTimestamp() - $heureScan->getTimestamp()) / 3600;
+                        // Plafonner à la durée prévue de la séance
+                        if ($seance->getHeureDebut() && $seance->getHeureFin()) {
+                            $dureeMax = ($seance->getHeureFin()->getTimestamp() - $seance->getHeureDebut()->getTimestamp()) / 3600;
+                            $duree    = max(0.0, min($duree, $dureeMax));
+                        }
+                        $duree = round($duree, 2);
+                    }
+
+                    $cumul[$key] += $duree;
+
+                    $rows[] = [
+                        $enseignant->getPrenom() . ' ' . $enseignant->getNom(),
+                        $enseignant->getGrade() ?? '—',
+                        $cours->getIntitule(),
+                        $nbHeures,
+                        $seance->getDate()?->format('d/m/Y') ?? '—',
+                        $seance->getHeureDebut()?->format('H:i') ?? '—',
+                        $seance->getHeureFin()?->format('H:i') ?? '—',
+                        $heureScan?->format('H:i') ?? '—',
+                        $presenceEns->getHeureSortie()?->format('H:i') ?? '—',
+                        $duree,
+                        round($cumul[$key], 2),
+                        max(0, $nbHeures - round($cumul[$key], 2)),
+                        'Présent',
+                    ];
+                }
+                return [$headers, $rows, 'Suivi des Heures Enseignants'];
 
             case 'student-attendance':
                 $headers = ['Matricule', 'Nom', 'Prénom', 'Niveau', 'Filière', 'Séances attendues', 'À l\'heure', 'Absent', 'Retard', 'Taux (%)'];
@@ -263,7 +352,6 @@ class ReportController extends AbstractController
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle(substr($title, 0, 31));
 
-        // En-têtes avec style
         $sheet->fromArray([$headers], null, 'A1');
         $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($headers));
         $headerRange = 'A1:' . $lastCol . '1';
@@ -273,7 +361,6 @@ class ReportController extends AbstractController
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
         ]);
 
-        // Données
         $rowNum = 2;
         foreach ($rows as $row) {
             $sheet->fromArray([$row], null, 'A' . $rowNum);
@@ -284,7 +371,6 @@ class ReportController extends AbstractController
             $rowNum++;
         }
 
-        // Largeur automatique
         foreach (range('A', $lastCol) as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
@@ -303,7 +389,6 @@ class ReportController extends AbstractController
 
     private function renderPdf(array $headers, array $rows, string $filename, string $title): Response
     {
-        // Construire le HTML
         $html  = '<html><head><meta charset="UTF-8">';
         $html .= '<style>
             body { font-family: DejaVu Sans, sans-serif; font-size: 10px; }
@@ -328,7 +413,7 @@ class ReportController extends AbstractController
             $html .= '</tr>';
         }
         $html .= '</tbody></table>';
-        $html .= '<div class="footer">Système de gestion des présences</div>';
+        $html .= '<div class="footer">GASAprésences — Système de gestion des présences</div>';
         $html .= '</body></html>';
 
         $options = new Options();

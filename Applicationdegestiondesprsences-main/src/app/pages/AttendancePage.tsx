@@ -1,7 +1,7 @@
-﻿import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Filter, Download, Eye } from 'lucide-react';
 import PresenceDetailView from '../components/PresenceDetailView';
-import apiService from '../services/api';
+import apiService, { Seance } from '../services/api';
 import { useAppData } from '../context/AppDataContext';
 
 interface Presence {
@@ -37,6 +37,13 @@ interface Presence {
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
 const statuts = ['Présent', 'Absent', 'Retard', 'Sortie anticipée'];
 
+function formatSeanceLabel(s: Seance): string {
+  const date = s.date ? new Date(s.date).toLocaleDateString('fr-FR') : '—';
+  const debut = s.heureDebut ? s.heureDebut.slice(11, 16) || s.heureDebut.slice(0, 5) : '';
+  const fin = s.heureFin ? s.heureFin.slice(11, 16) || s.heureFin.slice(0, 5) : '';
+  return `${date} · ${debut}–${fin}`;
+}
+
 export default function AttendancePage() {
   const { data } = useAppData();
   const filieres  = data.filieres;
@@ -46,6 +53,9 @@ export default function AttendancePage() {
   const [selectedOption, setSelectedOption] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [selectedCours, setSelectedCours] = useState('');
+  const [selectedSeance, setSelectedSeance] = useState('');
+  const [seances, setSeances] = useState<Seance[]>([]);
+  const [loadingSeances, setLoadingSeances] = useState(false);
   const [selectedStatut, setSelectedStatut] = useState('');
   const [showTable, setShowTable] = useState(false);
   const [attendance, setAttendance] = useState<Presence[]>([]);
@@ -54,16 +64,33 @@ export default function AttendancePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPresenceId, setSelectedPresenceId] = useState<number | null>(null);
 
+  // Charger les séances quand le cours change
+  useEffect(() => {
+    if (!selectedCours) {
+      setSeances([]);
+      setSelectedSeance('');
+      return;
+    }
+    setLoadingSeances(true);
+    setSelectedSeance('');
+    apiService.getSeances({ cours_id: parseInt(selectedCours) })
+      .then(setSeances)
+      .catch(() => setSeances([]))
+      .finally(() => setLoadingSeances(false));
+  }, [selectedCours]);
+
   const handleFilter = async () => {
     if (selectedFiliere && selectedNiveau && selectedCours) {
       try {
         setLoadingPresences(true);
         setError('');
-        const attendanceData = await apiService.getPresences({
+        const params: Parameters<typeof apiService.getPresences>[0] = {
           cours_id: parseInt(selectedCours),
           filiere_id: parseInt(selectedFiliere),
-          niveau: selectedNiveau
-        });
+          niveau: selectedNiveau,
+        };
+        if (selectedSeance) params.seance_id = parseInt(selectedSeance);
+        const attendanceData = await apiService.getPresences(params);
         setAttendance(attendanceData as any);
         setShowTable(true);
       } catch (err: any) {
@@ -215,6 +242,37 @@ export default function AttendancePage() {
               {courses.map((course) => (
                 <option key={course.id} value={course.id}>
                   {course.intitule}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Séance{' '}
+              {loadingSeances && (
+                <span className="text-xs text-slate-500">(chargement…)</span>
+              )}
+            </label>
+            <select
+              value={selectedSeance}
+              onChange={(e) => {
+                setSelectedSeance(e.target.value);
+                setShowTable(false);
+              }}
+              disabled={!selectedCours || seances.length === 0}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+            >
+              <option value="">
+                {!selectedCours
+                  ? 'Sélectionner un cours d\'abord'
+                  : seances.length === 0
+                  ? 'Aucune séance'
+                  : 'Toutes les séances'}
+              </option>
+              {seances.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {formatSeanceLabel(s)}
                 </option>
               ))}
             </select>
@@ -407,8 +465,6 @@ export default function AttendancePage() {
               <p className="text-gray-500">Aucune présence trouvée</p>
             </div>
           )}
-
-          
         </div>
       )}
 
@@ -431,11 +487,13 @@ export default function AttendancePage() {
           onClose={() => setSelectedPresenceId(null)}
         />
       )}
+
+      {error && (
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex items-center justify-between">
+          <p className="text-slate-700 text-sm">{error}</p>
+          <button onClick={() => setError('')} className="ml-4 text-slate-500 hover:text-slate-700 text-lg font-bold">×</button>
+        </div>
+      )}
     </div>
   );
 }
-
-
-
-
-

@@ -1,0 +1,8 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^cd \"c:\\\\wamp64\\\\www\\\\Nouveau dossier\\\\gestion-presence4\\\\gestion-presences\" ; php -r \"\\$pdo=new PDO\\('mysql:host=127\\.0\\.0\\.1;port=3306;dbname=gestion_presence;charset=utf8mb4','root',''\\); foreach\\(\\['filiere','cours','presence'\\] as \\$t\\)\\{ echo \"TABLE \\$t:\\\\n\"; \\$s=\\$pdo->query\\('SHOW CREATE TABLE '\\. \\$t\\); \\$r=\\$s->fetch\\(PDO::FETCH_ASSOC\\); echo \\$r\\['Create Table'\\]\\.\"\\\\n\\\\n\"; \\}\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

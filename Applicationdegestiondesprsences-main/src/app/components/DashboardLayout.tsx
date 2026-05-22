@@ -57,7 +57,7 @@ export default function DashboardLayout() {
           {/* Logo */}
           <div className="flex items-center h-16 px-6 bg-slate-950 border-b border-slate-800">
             <ClipboardList className="w-8 h-8 text-white" />
-            <span className="ml-3 text-xl font-semibold text-white">UniPresence</span>
+            <span className="ml-3 text-xl font-semibold text-white">GASAprésences</span>
           </div>
 
           {/* Navigation */}
@@ -114,7 +114,7 @@ export default function DashboardLayout() {
               <div className="flex items-center justify-between h-16 px-6 bg-slate-950 border-b border-slate-800">
                 <div className="flex items-center">
                   <ClipboardList className="w-8 h-8 text-white" />
-                  <span className="ml-3 text-xl font-semibold text-white">UniPresence</span>
+                  <span className="ml-3 text-xl font-semibold text-white">GASAprésences</span>
                 </div>
                 <button onClick={() => setSidebarOpen(false)} className="text-slate-400 hover:text-white">
                   <X className="w-6 h-6" />
@@ -180,7 +180,7 @@ export default function DashboardLayout() {
           </button>
           <div className="flex items-center ml-4">
             <ClipboardList className="w-6 h-6 text-slate-900" />
-            <span className="ml-2 text-lg font-semibold text-gray-900">UniPresence</span>
+            <span className="ml-2 text-lg font-semibold text-gray-900">GASAprésences</span>
           </div>
         </div>
 

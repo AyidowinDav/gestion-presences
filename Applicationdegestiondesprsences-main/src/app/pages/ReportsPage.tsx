@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect } from 'react';
-import { FileText, Download, Filter, TrendingUp, Calendar, Users, AlertCircle } from 'lucide-react';
+import { FileText, Download, Filter, TrendingUp, Calendar, Users, AlertCircle, Clock } from 'lucide-react';
 import apiService from '../services/api';
 
 interface Filiere {
@@ -36,6 +36,13 @@ const reportTypes = [
     description: 'Synthèse mensuelle des présences et statistiques globales',
     icon: FileText,
     color: 'orange',
+  },
+  {
+    id: 'teacher-hours',
+    name: 'Suivi Heures Enseignants',
+    description: 'Heure de scan, heure de sortie, durée effective, heures écoulées et restantes par enseignant. Les séances d\'absence sont annulées et exclues du décompte.',
+    icon: Clock,
+    color: 'blue',
   },
 ];
 
