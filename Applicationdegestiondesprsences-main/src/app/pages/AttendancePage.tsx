@@ -75,7 +75,9 @@ export default function AttendancePage() {
   };
 
   const statutMap: Record<string, string> = {
-    'Présent': 'present', 'Absent': 'absent', 'Retard': 'retard', 'Sortie anticipée': 'sortie',
+    'Présent': 'present',
+    'Absent': 'absent',
+    'Retard': 'retard',
   };
 
   const filteredAttendance = attendance.filter((record) => {
@@ -91,14 +93,18 @@ export default function AttendancePage() {
     return matchesSearch && matchesStatut;
   });
 
-  const selectedFiliereObj = filieres.find(f => f.id === parseInt(selectedFiliere));
-  const availableOptions = selectedFiliereObj?.option ? [selectedFiliereObj.option] : [];
+  const availableOptions = data.options.filter(opt => {
+    if (!selectedFiliere) return true;
+    const filiere = data.filieres.find(f => f.id === parseInt(selectedFiliere));
+    return filiere && (filiere.option_id === opt.id || (filiere as any).option?.id === opt.id);
+  });
 
-  const getStatutColor = (statut: string) => {
+  const getStatutColor = (statut: string, sortieAnticipee: boolean) => {
+    if (sortieAnticipee) return 'bg-orange-100 text-orange-800';
     switch (statut) {
-      case 'present':  return 'bg-gray-100 text-slate-800';
-      case 'retard':   return 'bg-slate-100 text-slate-800';
-      case 'absent':   return 'bg-gray-100 text-slate-800';
+      case 'present':  return 'bg-green-100 text-green-800';
+      case 'retard':   return 'bg-yellow-100 text-yellow-800';
+      case 'absent':   return 'bg-red-100 text-red-800';
       default:         return 'bg-gray-100 text-gray-800';
     }
   };
@@ -141,8 +147,16 @@ export default function AttendancePage() {
             <select
               value={selectedFiliere}
               onChange={(e) => {
-                setSelectedFiliere(e.target.value);
-                setSelectedOption('');
+                const filiereId = e.target.value;
+                setSelectedFiliere(filiereId);
+                // Trouver la filière et sélectionner son option correspondante automatiquement
+                const filiere = data.filieres.find(f => f.id === parseInt(filiereId));
+                const optId = filiere?.option_id || (filiere as any)?.option?.id;
+                if (optId) {
+                  setSelectedOption(optId.toString());
+                } else {
+                  setSelectedOption('');
+                }
                 setShowTable(false);
               }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
@@ -243,19 +257,21 @@ export default function AttendancePage() {
             disabled={!selectedFiliere || !selectedNiveau || !selectedCours || loadingPresences}
             className="px-6 py-2 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 transition-all disabled:bg-gray-300 disabled:cursor-not-allowed shadow-lg shadow-slate-900/20 disabled:shadow-none"
           >
-            {loadingPresences
-              ? <span className="inline-flex items-center gap-2"><span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full inline-block" /> Chargement…</span>
-              : <><Filter className="w-4 h-4 inline mr-2" />Afficher les présences</>
-            }
+            <span className="flex items-center justify-center gap-2 pointer-events-none">
+              {loadingPresences && <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />}
+              {!loadingPresences && <Filter className="w-4 h-4" />}
+              <span>{loadingPresences ? 'Chargement…' : 'Afficher les présences'}</span>
+            </span>
           </button>
         </div>
       </div>
 
       {/* Table des présences */}
-      {showTable && (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="attendance-view-container">
+        {showTable ? (
+          <div key="results-view" className="bg-white rounded-xl shadow-sm border border-gray-200">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
@@ -335,8 +351,8 @@ export default function AttendancePage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {filteredAttendance.map((record) => (
-                  <tr key={record.id} className="hover:bg-gray-50 transition-colors">
+                {filteredAttendance.map((record, index) => (
+                  <tr key={`presence-${record.id}-${index}`} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4">
                       <div>
                         <div className="text-sm font-medium text-gray-900">
@@ -359,13 +375,13 @@ export default function AttendancePage() {
                       }
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {record.seance?.date ? new Date(record.seance.date).toLocaleDateString('fr-FR') : '—'}
+                      <span>{record.seance?.date ? new Date(record.seance.date).toLocaleDateString('fr-FR') : '—'}</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {record.heureEntree ? record.heureEntree.slice(11, 16) || record.heureEntree.slice(0, 5) : '—'}
+                      <span>{record.heureEntree ? (record.heureEntree.includes('T') ? record.heureEntree.slice(11, 16) : record.heureEntree.slice(0, 5)) : '—'}</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {record.heureSortie ? record.heureSortie.slice(11, 16) || record.heureSortie.slice(0, 5) : '—'}
+                      <span>{record.heureSortie ? (record.heureSortie.includes('T') ? record.heureSortie.slice(11, 16) : record.heureSortie.slice(0, 5)) : '—'}</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-xs">
@@ -382,7 +398,7 @@ export default function AttendancePage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatutColor(
-                          record.statut
+                          record.statut, record.sortieAnticipee
                         )}`}
                       >
                         {getStatutLabel(record.statut, record.sortieAnticipee)}
@@ -408,21 +424,19 @@ export default function AttendancePage() {
             </div>
           )}
 
-          
-        </div>
-      )}
-
-      {!showTable && (
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center">
-          <Filter className="w-12 h-12 text-slate-700 mx-auto mb-3" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            Sélectionnez les filtres pour afficher les présences
-          </h3>
-          <p className="text-gray-600">
-            Veuillez sélectionner une filière, un niveau et un cours pour voir les présences
-          </p>
-        </div>
-      )}
+          </div>
+        ) : (
+          <div key="placeholder-view" className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center">
+            <Filter className="w-12 h-12 text-slate-700 mx-auto mb-3" />
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Sélectionnez les filtres pour afficher les présences
+            </h3>
+            <p className="text-gray-600">
+              Veuillez sélectionner une filière, un niveau et un cours pour voir les présences
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* Presence Detail View */}
       {selectedPresenceId && (
@@ -434,8 +448,3 @@ export default function AttendancePage() {
     </div>
   );
 }
-
-
-
-
-
