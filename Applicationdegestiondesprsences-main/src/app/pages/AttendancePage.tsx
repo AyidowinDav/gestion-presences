@@ -106,6 +106,7 @@ export default function AttendancePage() {
   };
 
   const filteredAttendance = attendance.filter((record) => {
+    if (!record.etudiant) return false;
     const matchesSearch =
       record.etudiant.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
       record.etudiant.prenom.toLowerCase().includes(searchTerm.toLowerCase()) ||
