@@ -1,0 +1,382 @@
+﻿import { useState } from 'react';
+import { X, BookOpen, User, Calendar, Clock, Users, MapPin, TrendingUp, Award, Target, BarChart3, Activity } from 'lucide-react';
+import { useAppData } from '../context/AppDataContext';
+
+interface Cours {
+  id: number;
+  code: string;
+  intitule: string;
+  niveau: string;
+  semestre: number;
+  description?: string;
+  credits?: number;
+  volumeHoraire?: {
+    cm: number;
+    td: number;
+    tp: number;
+    total: number;
+  };
+  enseignant?: {
+    id: number;
+    nom: string;
+    prenom: string;
+    grade: string;
+    email?: string;
+    telephone?: string;
+    specialite?: string;
+  };
+  filiere?: {
+    id: number;
+    nom: string;
+    code: string;
+  };
+  option?: {
+    id: number;
+    nom: string;
+    code: string;
+  };
+  seances?: Array<{
+    id: number;
+    date: string;
+    heureDebut: string;
+    heureFin: string;
+    type: string;
+    salle: string;
+    nombreEtudiants?: number;
+  }>;
+  statistiques?: {
+    totalSeances: number;
+    heuresEnseignees: number;
+    nombreEtudiantsInscrits: number;
+    tauxMoyenPresence: number;
+    noteMoyenne?: number;
+    tauxReussite?: number;
+    evolutionPresence: number;
+    moisPlusActif: string;
+    sallePlusUtilisee: string;
+  };
+}
+
+interface CourseDetailViewProps {
+  courseId: number;
+  onClose: () => void;
+}
+
+export default function CourseDetailView({ courseId, onClose }: CourseDetailViewProps) {
+  const { data } = useAppData();
+  const raw = data.courses.find(c => c.id === courseId) as any;
+  const course = raw ? { ...raw, option: raw.options || raw.option } : null;
+  const [activeTab, setActiveTab] = useState<'info' | 'seances' | 'stats'>('info');
+
+  if (!course) {
+    return (
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
+          <div className="text-center">
+            <p className="text-slate-700">Cours non trouvé</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">Fermer</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const tabs = [
+    { id: 'info', label: 'Informations', icon: BookOpen },
+    { id: 'seances', label: 'Séances', icon: Calendar },
+    { id: 'stats', label: 'Statistiques', icon: BarChart3 }
+  ];
+
+  return (
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden">
+        {/* En-tête */}
+        <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
+                <BookOpen className="w-8 h-8 text-slate-700" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">{course.intitule}</h2>
+                <p className="text-slate-200">{course.code} | {course.niveau} - Semestre {course.semestre}</p>
+                <p className="text-slate-200 text-sm">{course.credits} crédits</p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation par onglets */}
+        <div className="bg-gray-50 border-b border-gray-200">
+          <div className="flex space-x-8 px-6">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
+                    ? 'border-slate-900 text-slate-700'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Contenu */}
+        <div className="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
+          {activeTab === 'info' && (
+            <div className="space-y-6">
+              {/* Informations générales */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Informations générales</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center text-sm">
+                    <BookOpen className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Code:</span>
+                    <span className="ml-2 text-gray-900">{course.code}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Award className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Niveau:</span>
+                    <span className="ml-2 text-gray-900">{course.niveau}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Target className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Semestre:</span>
+                    <span className="ml-2 text-gray-900">{course.semestre}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Award className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Crédits:</span>
+                    <span className="ml-2 text-gray-900">{course.credits}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Description</h3>
+                <p className="text-gray-700 leading-relaxed">{course.description}</p>
+              </div>
+
+              {/* Volume horaire */}
+              {course.volumeHoraire && (
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h3 className="font-semibold text-gray-900 mb-3">Volume horaire</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-slate-700">{course.volumeHoraire.cm}</div>
+                      <div className="text-sm text-gray-600">CM</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-slate-700">{course.volumeHoraire.td}</div>
+                      <div className="text-sm text-gray-600">TD</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-slate-700">{course.volumeHoraire.tp}</div>
+                      <div className="text-sm text-gray-600">TP</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-slate-700">{course.volumeHoraire.total}</div>
+                      <div className="text-sm text-gray-600">Total (h)</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Enseignant */}
+              {course.enseignant && (
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h3 className="font-semibold text-gray-900 mb-3">Enseignant responsable</h3>
+                  <div className="flex items-start space-x-4">
+                    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                      <User className="w-6 h-6 text-slate-700" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="font-medium text-gray-900">
+                        {course.enseignant.prenom} {course.enseignant.nom}
+                      </div>
+                      <div className="text-sm text-gray-600">{course.enseignant.grade}</div>
+                      {course.enseignant.specialite && (
+                        <div className="text-sm text-gray-600 mt-1">Spécialité: {course.enseignant.specialite}</div>
+                      )}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                        {course.enseignant.email && (
+                          <div className="text-sm text-gray-600">
+                            <span className="font-medium">Email:</span> {course.enseignant.email}
+                          </div>
+                        )}
+                        {course.enseignant.telephone && (
+                          <div className="text-sm text-gray-600">
+                            <span className="font-medium">Téléphone:</span> {course.enseignant.telephone}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Filière et Option */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Programme</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {course.filiere && (
+                    <div>
+                      <div className="text-sm text-gray-600">Filière</div>
+                      <div className="font-medium text-gray-900">{course.filiere.nom} ({course.filiere.code})</div>
+                    </div>
+                  )}
+                  {course.option && (
+                    <div>
+                      <div className="text-sm text-gray-600">Option</div>
+                      <div className="font-medium text-gray-900">{course.option.nom} ({course.option.code})</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'seances' && (
+            <div className="space-y-4">
+              <h3 className="font-semibold text-gray-900">Séances programmées</h3>
+              {course.seances && course.seances.length > 0 ? (
+                <div className="space-y-3">
+                  {course.seances.map((seance) => (
+                    <div key={seance.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="font-medium text-gray-900">
+                            {seance.type === 'cours' ? 'Cours Magistral' :
+                              seance.type === 'td' ? 'Travaux Dirigés' : 'Travaux Pratiques'}
+                          </div>
+                          <div className="text-sm text-gray-600 mt-1">
+                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-gray-100 text-slate-800' :
+                              seance.type === 'td' ? 'bg-gray-100 text-slate-800' :
+                                'bg-gray-100 text-slate-800'
+                              }`}>
+                              {seance.type.toUpperCase()}
+                            </span>
+                          </div>
+                          {seance.nombreEtudiants && (
+                            <div className="text-sm text-gray-600 mt-1">
+                              <Users className="w-3 h-3 inline mr-1" />
+                              {seance.nombreEtudiants} étudiants présents
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm text-gray-900">{seance.date}</div>
+                          <div className="text-sm text-gray-600">{seance.heureDebut} - {seance.heureFin}</div>
+                          <div className="text-sm text-gray-600 mt-1">
+                            <MapPin className="w-3 h-3 inline mr-1" />
+                            {seance.salle}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500">Aucune séance programmée</p>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'stats' && course.statistiques && (
+            <div className="space-y-6">
+              <h3 className="font-semibold text-gray-900">Statistiques du cours</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Calendar className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Total séances</p>
+                      <p className="text-2xl font-bold text-slate-900">{course.statistiques.totalSeances}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Clock className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Heures enseignées</p>
+                      <p className="text-2xl font-bold text-slate-900">{course.statistiques.heuresEnseignees}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Users className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Étudiants inscrits</p>
+                      <p className="text-2xl font-bold text-slate-900">{course.statistiques.nombreEtudiantsInscrits}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Activity className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Taux de présence</p>
+                      <p className="text-2xl font-bold text-slate-900">{course.statistiques.tauxMoyenPresence}%</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Statistiques académiques */}
+              {course.statistiques.noteMoyenne && course.statistiques.tauxReussite && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <h4 className="font-medium text-gray-900 mb-2">Note moyenne</h4>
+                    <p className="text-2xl font-bold text-gray-700">{course.statistiques.noteMoyenne}/20</p>
+                  </div>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <h4 className="font-medium text-gray-900 mb-2">Taux de réussite</h4>
+                    <p className="text-2xl font-bold text-gray-700">{course.statistiques.tauxReussite}%</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Statistiques détaillées */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-gray-900 mb-2">Évolution présence</h4>
+                  <p className="text-lg font-semibold text-gray-700 flex items-center">
+                    <TrendingUp className="w-4 h-4 mr-1 text-slate-500" />
+                    +{course.statistiques.evolutionPresence}%
+                  </p>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-gray-900 mb-2">Mois le plus actif</h4>
+                  <p className="text-lg font-semibold text-gray-700">{course.statistiques.moisPlusActif}</p>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-gray-900 mb-2">Salle la plus utilisée</h4>
+                  <p className="text-lg font-semibold text-gray-700">{course.statistiques.sallePlusUtilisee}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+

@@ -1,0 +1,268 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Etudiant;
+use App\Entity\Filiere;
+use App\Entity\Options;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Annotation\Route;
+
+#[Route('/api/etudiants')]
+class EtudiantController extends AbstractController
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager
+    ) {}
+
+    #[Route('/check-unique', name: 'api_etudiants_check_unique', methods: ['GET'])]
+    public function checkUnique(Request $request): JsonResponse
+    {
+        try {
+            $matricule = $request->query->get('matricule', '');
+            $excludeId = $request->query->get('exclude_id');
+
+            $qb = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e')
+                ->select('COUNT(e.id)')
+                ->where('e.matricule = :matricule')
+                ->setParameter('matricule', $matricule);
+
+            if ($excludeId) {
+                $qb->andWhere('e.id != :excludeId')->setParameter('excludeId', $excludeId);
+            }
+
+            $count = $qb->getQuery()->getSingleScalarResult();
+
+            return new JsonResponse(['isUnique' => (int)$count === 0]);
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'Erreur', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    #[Route('', name: 'api_etudiants_list', methods: ['GET'])]
+    public function list(Request $request): JsonResponse
+    {
+        $filiereId = $request->query->get('filiere_id');
+        $optionId = $request->query->get('option_id');
+        $niveau = $request->query->get('niveau');
+        $search = $request->query->get('search');
+
+        $qb = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e')
+            ->leftJoin('e.filiere', 'f')
+            ->leftJoin('e.options', 'o')
+            ->select('e', 'f', 'o');
+
+        if ($filiereId) {
+            $qb->andWhere('e.filiere = :filiereId')
+               ->setParameter('filiereId', $filiereId);
+
+            if (!$optionId) {
+                $options = $this->entityManager->getRepository(Options::class)
+                    ->createQueryBuilder('opt')
+                    ->where('opt.filiere = :filiereId')
+                    ->setParameter('filiereId', $filiereId)
+                    ->getQuery()
+                    ->getResult();
+
+                if (!empty($options)) {
+                    $qb->andWhere('e.options IN (:options)')
+                       ->setParameter('options', $options);
+                }
+            }
+        }
+
+        if ($optionId) {
+            $qb->andWhere('e.options = :optionId')
+               ->setParameter('optionId', $optionId);
+        }
+
+        if ($niveau) {
+            $qb->andWhere('e.niveau = :niveau')
+               ->setParameter('niveau', $niveau);
+        }
+
+        if ($search) {
+            $qb->andWhere('e.nom LIKE :search OR e.prenom LIKE :search OR e.matricule LIKE :search')
+               ->setParameter('search', '%' . $search . '%');
+        }
+
+        $etudiants = $qb->getQuery()->getResult();
+
+        $data = [];
+        foreach ($etudiants as $etudiant) {
+            $data[] = $this->formatEtudiant($etudiant);
+        }
+
+        return new JsonResponse($data);
+    }
+
+    #[Route('', name: 'api_etudiants_create', methods: ['POST'])]
+    public function create(Request $request): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true);
+
+        if (!isset($data['matricule']) || !isset($data['nom']) || !isset($data['prenom']) || !isset($data['niveau'])) {
+            return new JsonResponse(['error' => 'Matricule, nom, prénom et niveau sont requis'], 400);
+        }
+
+        // Vérifier unicité du matricule
+        $existing = $this->entityManager->getRepository(Etudiant::class)->findOneBy(['matricule' => $data['matricule']]);
+        if ($existing) {
+            return new JsonResponse(['error' => 'Ce matricule existe déjà'], 409);
+        }
+
+        $etudiant = new Etudiant();
+        $etudiant->setMatricule($data['matricule']);
+        $etudiant->setNom($data['nom']);
+        $etudiant->setPrenom($data['prenom']);
+        $etudiant->setNiveau($data['niveau']);
+        $etudiant->setStatut($data['statut'] ?? 'actif');
+
+        if (!empty($data['filiere_id'])) {
+            $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
+            if ($filiere) {
+                $etudiant->setFiliere($filiere);
+            }
+        }
+
+        if (!empty($data['option_id'])) {
+            $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
+            if ($option) {
+                $etudiant->setOptions($option);
+            }
+        }
+
+        if (!empty($data['uid_rfid'])) {
+            $etudiant->setUidRfid($data['uid_rfid']);
+        }
+
+        if (!empty($data['qr_code_data'])) {
+            $etudiant->setQrCodeData($data['qr_code_data']);
+        }
+
+        $this->entityManager->persist($etudiant);
+        $this->entityManager->flush();
+
+        return new JsonResponse([
+            'id' => $etudiant->getId(),
+            'message' => 'Étudiant créé avec succès'
+        ], 201);
+    }
+
+    #[Route('/{id}', name: 'api_etudiants_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function show(int $id): JsonResponse
+    {
+        try {
+            $etudiant = $this->entityManager->getRepository(Etudiant::class)->find($id);
+
+            if (!$etudiant) {
+                return new JsonResponse(['error' => 'Étudiant non trouvé'], 404);
+            }
+
+            return new JsonResponse($this->formatEtudiant($etudiant));
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'Erreur lors de la récupération de l\'étudiant', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    #[Route('/{id}', name: 'api_etudiants_update', methods: ['PUT'], requirements: ['id' => '\d+'])]
+    public function update(int $id, Request $request): JsonResponse
+    {
+        $etudiant = $this->entityManager->getRepository(Etudiant::class)->find($id);
+
+        if (!$etudiant) {
+            return new JsonResponse(['error' => 'Étudiant non trouvé'], 404);
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        if (isset($data['matricule'])) {
+            // Vérifier unicité si le matricule change
+            if ($data['matricule'] !== $etudiant->getMatricule()) {
+                $existing = $this->entityManager->getRepository(Etudiant::class)->findOneBy(['matricule' => $data['matricule']]);
+                if ($existing) {
+                    return new JsonResponse(['error' => 'Ce matricule existe déjà'], 409);
+                }
+            }
+            $etudiant->setMatricule($data['matricule']);
+        }
+        if (isset($data['nom'])) {
+            $etudiant->setNom($data['nom']);
+        }
+        if (isset($data['prenom'])) {
+            $etudiant->setPrenom($data['prenom']);
+        }
+        if (isset($data['niveau'])) {
+            $etudiant->setNiveau($data['niveau']);
+        }
+        if (isset($data['statut'])) {
+            $etudiant->setStatut($data['statut']);
+        }
+        if (array_key_exists('uid_rfid', $data)) {
+            $etudiant->setUidRfid($data['uid_rfid'] ?: null);
+        }
+        if (array_key_exists('qr_code_data', $data)) {
+            $etudiant->setQrCodeData($data['qr_code_data'] ?: null);
+        }
+
+        if (!empty($data['filiere_id'])) {
+            $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
+            if ($filiere) {
+                $etudiant->setFiliere($filiere);
+            }
+        }
+
+        if (!empty($data['option_id'])) {
+            $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
+            if ($option) {
+                $etudiant->setOptions($option);
+            }
+        }
+
+        $this->entityManager->flush();
+
+        return new JsonResponse(['message' => 'Étudiant mis à jour avec succès']);
+    }
+
+    #[Route('/{id}', name: 'api_etudiants_delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
+    public function delete(int $id): JsonResponse
+    {
+        $etudiant = $this->entityManager->getRepository(Etudiant::class)->find($id);
+
+        if (!$etudiant) {
+            return new JsonResponse(['error' => 'Étudiant non trouvé'], 404);
+        }
+
+        $this->entityManager->remove($etudiant);
+        $this->entityManager->flush();
+
+        return new JsonResponse(['message' => 'Étudiant supprimé avec succès']);
+    }
+
+    private function formatEtudiant(Etudiant $etudiant): array
+    {
+        return [
+            'id' => $etudiant->getId(),
+            'matricule' => $etudiant->getMatricule(),
+            'nom' => $etudiant->getNom(),
+            'prenom' => $etudiant->getPrenom(),
+            'niveau' => $etudiant->getNiveau(),
+            'statut' => $etudiant->getStatut(),
+            'uidRfid' => $etudiant->getUidRfid(),
+            'qrCodeData' => $etudiant->getQrCodeData(),
+            'filiere' => $etudiant->getFiliere() ? [
+                'id' => $etudiant->getFiliere()->getId(),
+                'nom' => $etudiant->getFiliere()->getNom(),
+                'code' => $etudiant->getFiliere()->getCode()
+            ] : null,
+            'options' => $etudiant->getOptions() ? [
+                'id'   => $etudiant->getOptions()->getId(),
+                'nom'  => $etudiant->getOptions()->getNom(),
+                'code' => $etudiant->getOptions()->getCode(),
+            ] : null
+        ];
+    }
+}

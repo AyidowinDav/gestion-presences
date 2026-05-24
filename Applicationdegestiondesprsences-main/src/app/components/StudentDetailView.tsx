@@ -1,0 +1,360 @@
+﻿import { useState } from 'react';
+import { X, Mail, Phone, Calendar, BookOpen, Users, Clock, MapPin, Award, User, QrCode, CreditCard, GraduationCap } from 'lucide-react';
+import { useAppData } from '../context/AppDataContext';
+
+interface Etudiant {
+  id: number;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  niveau: string;
+  statut: string;
+  uid_rfid?: string;
+  qr_code_data?: string;
+  filiere?: {
+    id: number;
+    nom: string;
+    code: string;
+  };
+  option?: {
+    id: number;
+    nom: string;
+    code: string;
+    filiere_id: number;
+  };
+  cours?: Array<{
+    id: number;
+    intitule: string;
+    code: string;
+    niveau: string;
+    semestre: string;
+    volumeHoraire?: number;
+    enseignant?: string;
+  }>;
+  seances?: Array<{
+    id: number;
+    date: string;
+    heureDebut: string;
+    heureFin: string;
+    salle: string;
+    cours: string;
+    type: string;
+    presence?: boolean;
+  }>;
+  statistiques?: {
+    totalCours: number;
+    totalSeances: number;
+    totalHeures: number;
+    presenceMoyenne?: number;
+    retardMoyenne?: number;
+    absences?: number;
+  };
+}
+
+interface StudentDetailViewProps {
+  studentId: number;
+  onClose: () => void;
+}
+
+export default function StudentDetailView({ studentId, onClose }: StudentDetailViewProps) {
+  const { data } = useAppData();
+  const raw = data.students.find(s => s.id === studentId) as any;
+  const student = raw ? {
+    ...raw,
+    uid_rfid: raw.uidRfid,
+    qr_code_data: raw.qrCodeData,
+    option: raw.options,
+  } : null;
+  const [activeTab, setActiveTab] = useState<'info' | 'courses' | 'seances' | 'stats'>('info');
+
+  if (!student) {
+    return (
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
+          <div className="text-center">
+            <p className="text-slate-700">Étudiant non trouvé</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">Fermer</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const tabs = [
+    { id: 'info', label: 'Informations', icon: User },
+    { id: 'courses', label: 'Cours', icon: BookOpen },
+    { id: 'seances', label: 'Séances', icon: Calendar },
+    { id: 'stats', label: 'Statistiques', icon: Award }
+  ];
+
+  return (
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+        {/* En-tête */}
+        <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
+                <GraduationCap className="w-8 h-8 text-slate-700" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">{student.prenom} {student.nom}</h2>
+                <p className="text-gray-100">Matricule: {student.matricule} | {student.niveau} | {student.statut}</p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation par onglets */}
+        <div className="bg-gray-50 border-b border-gray-200">
+          <div className="flex space-x-8 px-6">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
+                    ? 'border-slate-600 text-slate-700'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Contenu */}
+        <div className="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
+          {activeTab === 'info' && (
+            <div className="space-y-6">
+              {/* Informations académiques */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Informations académiques</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center text-sm">
+                    <GraduationCap className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Filière:</span>
+                    <span className="ml-2 text-gray-900">{student.filiere?.nom || 'Non assignée'}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <BookOpen className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Option:</span>
+                    <span className="ml-2 text-gray-900">{student.option?.nom || 'Non assignée'}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Award className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Niveau:</span>
+                    <span className="ml-2 text-gray-900">{student.niveau}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Users className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Statut:</span>
+                    <span className="ml-2">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${student.statut === 'Actif'
+                        ? 'bg-gray-100 text-slate-800'
+                        : 'bg-gray-100 text-slate-800'
+                        }`}>
+                        {student.statut}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Informations personnelles */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Informations personnelles</h3>
+                <div className="text-sm text-gray-600">
+                  Les informations personnelles supplémentaires ne sont pas disponibles dans la base de données actuelle.
+                </div>
+              </div>
+
+              {/* Identification */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Identification</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center text-sm">
+                    <CreditCard className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Carte RFID:</span>
+                    <span className="ml-2 text-gray-900 font-mono">{student.uid_rfid || 'Non assigné'}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <QrCode className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">QR Code:</span>
+                    <span className="ml-2 text-gray-900 font-mono">{student.qr_code_data || 'Non assigné'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'courses' && (
+            <div className="space-y-4">
+              <h3 className="font-semibold text-gray-900">Cours inscrits</h3>
+              {student.cours && student.cours.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {student.cours.map((course) => (
+                    <div key={course.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <h4 className="font-medium text-gray-900">{course.intitule}</h4>
+                          <p className="text-sm text-gray-600">{course.code}</p>
+                          <div className="mt-2 space-y-1">
+                            <div className="text-sm text-gray-600">
+                              <span className="font-medium">Niveau:</span> {course.niveau}
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              <span className="font-medium">Semestre:</span> {course.semestre}
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              <span className="font-medium">Enseignant:</span> {course.enseignant || 'Non assigné'}
+                            </div>
+                            {course.volumeHoraire && (
+                              <div className="text-sm text-gray-600">
+                                <span className="font-medium">Volume horaire:</span> {course.volumeHoraire}h
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <BookOpen className="w-5 h-5 text-slate-700" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500">Aucun cours inscrit</p>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'seances' && (
+            <div className="space-y-4">
+              <h3 className="font-semibold text-gray-900">Séances programmées</h3>
+              {student.seances && student.seances.length > 0 ? (
+                <div className="space-y-3">
+                  {student.seances.map((seance) => (
+                    <div key={seance.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="font-medium text-gray-900">{seance.cours}</div>
+                          <div className="text-sm text-gray-600 mt-1">
+                            <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.type === 'cours' ? 'bg-gray-100 text-slate-800' :
+                              seance.type === 'tp' ? 'bg-gray-100 text-slate-800' :
+                                'bg-gray-100 text-slate-800'
+                              }`}>
+                              {seance.type}
+                            </span>
+                            <span className="ml-2">{seance.salle}</span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm text-gray-900">{seance.date}</div>
+                          <div className="text-sm text-gray-600">{seance.heureDebut} - {seance.heureFin}</div>
+                          {seance.presence !== undefined && (
+                            <div className="mt-1">
+                              <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${seance.presence
+                                ? 'bg-gray-100 text-slate-800'
+                                : 'bg-gray-100 text-slate-800'
+                                }`}>
+                                {seance.presence ? 'Présent' : 'Absent'}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500">Aucune séance programmée</p>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'stats' && student.statistiques && (
+            <div className="space-y-6">
+              <h3 className="font-semibold text-gray-900">Statistiques</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <BookOpen className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Total cours</p>
+                      <p className="text-2xl font-bold text-slate-900">{student.statistiques.totalCours}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Calendar className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Total séances</p>
+                      <p className="text-2xl font-bold text-slate-900">{student.statistiques.totalSeances}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Clock className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Total heures</p>
+                      <p className="text-2xl font-bold text-slate-900">{student.statistiques.totalHeures}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Users className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Présence moyenne</p>
+                      <p className="text-2xl font-bold text-slate-900">
+                        {student.statistiques.presenceMoyenne ? `${student.statistiques.presenceMoyenne}%` : 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Statistiques détaillées */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <X className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Absences</p>
+                      <p className="text-2xl font-bold text-slate-900">{student.statistiques.absences || 0}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Clock className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Retard moyen</p>
+                      <p className="text-2xl font-bold text-slate-900">
+                        {student.statistiques.retardMoyenne ? `${student.statistiques.retardMoyenne}%` : 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+

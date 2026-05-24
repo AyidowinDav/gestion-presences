@@ -1,0 +1,471 @@
+﻿import { useState } from 'react';
+import { X, Calendar, Clock, MapPin, Users, BookOpen, User, AlertCircle, CheckCircle, XCircle, TrendingUp, Activity, Target } from 'lucide-react';
+import { useAppData } from '../context/AppDataContext';
+
+interface Seance {
+  id: number;
+  cours: {
+    id: number;
+    code: string;
+    intitule: string;
+    niveau: string;
+    enseignant?: {
+      id: number;
+      nom: string;
+      prenom: string;
+      grade: string;
+      email?: string;
+      telephone?: string;
+    };
+  };
+  salle: {
+    id: number;
+    nom: string;
+    capacite: number;
+    etage?: string;
+    batiment?: string;
+    equipements?: string[];
+  };
+  date: string;
+  heureDebut: string;
+  heureFin: string;
+  type: string;
+  description?: string;
+  presences?: Array<{
+    id: number;
+    etudiant: {
+      id: number;
+      nom: string;
+      prenom: string;
+      matricule: string;
+    };
+    present: boolean;
+    heureArrivee?: string;
+    heureDepart?: string;
+    remarque?: string;
+  }>;
+  statistiques?: {
+    totalEtudiants: number;
+    presents: number;
+    absents: number;
+    retardataires: number;
+    tauxPresence: number;
+    dureeReelle: number;
+  };
+  details?: {
+    planification: {
+      dateCreation: string;
+      creePar: string;
+      modifieeLe?: string;
+      modifieePar?: string;
+    };
+    ressources: {
+      equipementsUtilises: string[];
+      materielsRequis: string[];
+      notesPreparation?: string;
+    };
+    suivi: {
+      rapportEffectue: boolean;
+      incidents?: string[];
+      observations?: string;
+    };
+  };
+}
+
+interface SessionDetailViewProps {
+  sessionId: number;
+  onClose: () => void;
+}
+
+export default function SessionDetailView({ sessionId, onClose }: SessionDetailViewProps) {
+  const { data } = useAppData();
+  const session = data.sessions.find(s => s.id === sessionId) as any;
+  const [activeTab, setActiveTab] = useState<'info' | 'presences' | 'stats' | 'details'>('info');
+
+  if (!session) {
+    return (
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+        <div className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
+          <div className="text-center">
+            <p className="text-slate-700">Séance non trouvée</p>
+            <button onClick={onClose} className="mt-4 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors">Fermer</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const tabs = [
+    { id: 'info', label: 'Informations', icon: BookOpen },
+    { id: 'presences', label: 'Présences', icon: Users },
+    { id: 'stats', label: 'Statistiques', icon: Activity },
+    { id: 'details', label: 'Détails', icon: Target }
+  ];
+
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case 'cours': return 'bg-gray-100 text-slate-800';
+      case 'td': return 'bg-gray-100 text-slate-800';
+      case 'tp': return 'bg-gray-100 text-slate-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getTypeLabel = (type: string) => {
+    switch (type) {
+      case 'cours': return 'Cours Magistral';
+      case 'td': return 'Travaux Dirigés';
+      case 'tp': return 'Travaux Pratiques';
+      default: return type;
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden">
+        {/* En-tête */}
+        <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center">
+                <Calendar className="w-8 h-8 text-slate-700" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">{session.cours.intitule}</h2>
+                <p className="text-gray-100">{session.cours.code} | {session.cours.niveau}</p>
+                <p className="text-gray-100 text-sm">{session.date} | {session.heureDebut} - {session.heureFin}</p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation par onglets */}
+        <div className="bg-gray-50 border-b border-gray-200">
+          <div className="flex space-x-8 px-6">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${activeTab === tab.id
+                    ? 'border-slate-600 text-slate-700'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Contenu */}
+        <div className="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
+          {activeTab === 'info' && (
+            <div className="space-y-6">
+              {/* Informations générales */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Informations générales</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center text-sm">
+                    <Calendar className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Date:</span>
+                    <span className="ml-2 text-gray-900">{session.date}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Clock className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Horaire:</span>
+                    <span className="ml-2 text-gray-900">{session.heureDebut} - {session.heureFin}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <BookOpen className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Type:</span>
+                    <span className="ml-2">
+                      <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${getTypeColor(session.type)}`}>
+                        {getTypeLabel(session.type)}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Users className="w-4 h-4 mr-2 text-gray-500" />
+                    <span className="text-gray-600">Capacité:</span>
+                    <span className="ml-2 text-gray-900">{session.salle.capacite} places</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              {session.description && (
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h3 className="font-semibold text-gray-900 mb-3">Description</h3>
+                  <p className="text-gray-700 leading-relaxed">{session.description}</p>
+                </div>
+              )}
+
+              {/* Cours */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Cours</h3>
+                <div className="flex items-start space-x-4">
+                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                    <BookOpen className="w-6 h-6 text-slate-700" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-medium text-gray-900">{session.cours.intitule}</div>
+                    <div className="text-sm text-gray-600">{session.cours.code} - {session.cours.niveau}</div>
+                    {session.cours.enseignant && (
+                      <div className="text-sm text-gray-600 mt-1">
+                        Enseignant: {session.cours.enseignant.prenom} {session.cours.enseignant.nom} ({session.cours.enseignant.grade})
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Salle */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-3">Salle</h3>
+                <div className="flex items-start space-x-4">
+                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                    <MapPin className="w-6 h-6 text-slate-700" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-medium text-gray-900">{session.salle.nom}</div>
+                    <div className="text-sm text-gray-600">Capacité: {session.salle.capacite} places</div>
+                    {session.salle.etage && (
+                      <div className="text-sm text-gray-600 mt-1">
+                        {session.salle.etage} {session.salle.batiment && `- ${session.salle.batiment}`}
+                      </div>
+                    )}
+                    {session.salle.equipements && session.salle.equipements.length > 0 && (
+                      <div className="mt-2">
+                        <div className="text-sm text-gray-600">Équipements:</div>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {session.salle.equipements.map((equipement, index) => (
+                            <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-slate-800">
+                              {equipement}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'presences' && (
+            <div className="space-y-4">
+              <h3 className="font-semibold text-gray-900">Liste des présences</h3>
+              {session.presences && session.presences.length > 0 ? (
+                <div className="space-y-3">
+                  {session.presences.map((presence) => (
+                    <div key={presence.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-4">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${presence.present ? 'bg-gray-100' : 'bg-gray-100'
+                            }`}>
+                            {presence.present ? (
+                              <CheckCircle className="w-4 h-4 text-slate-700" />
+                            ) : (
+                              <XCircle className="w-4 h-4 text-slate-700" />
+                            )}
+                          </div>
+                          <div>
+                            <div className="font-medium text-gray-900">
+                              {presence.etudiant.prenom} {presence.etudiant.nom}
+                            </div>
+                            <div className="text-sm text-gray-600">Matricule: {presence.etudiant.matricule}</div>
+                            {presence.present && (
+                              <div className="text-sm text-gray-600 mt-1">
+                                Arrivée: {presence.heureArrivee} | Départ: {presence.heureDepart}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${presence.present ? 'bg-gray-100 text-slate-800' : 'bg-gray-100 text-slate-800'
+                            }`}>
+                            {presence.present ? 'Présent' : 'Absent'}
+                          </span>
+                          {presence.remarque && (
+                            <div className="text-sm text-gray-600 mt-1">{presence.remarque}</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500">Aucune présence enregistrée</p>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'stats' && session.statistiques && (
+            <div className="space-y-6">
+              <h3 className="font-semibold text-gray-900">Statistiques de la séance</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Users className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Total étudiants</p>
+                      <p className="text-2xl font-bold text-slate-900">{session.statistiques.totalEtudiants}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <CheckCircle className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Présents</p>
+                      <p className="text-2xl font-bold text-slate-900">{session.statistiques.presents}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <XCircle className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Absents</p>
+                      <p className="text-2xl font-bold text-slate-900">{session.statistiques.absents}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="flex items-center">
+                    <Clock className="w-8 h-8 text-slate-700" />
+                    <div className="ml-3">
+                      <p className="text-sm text-slate-700">Taux de présence</p>
+                      <p className="text-2xl font-bold text-slate-900">{session.statistiques.tauxPresence}%</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Statistiques détaillées */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-gray-900 mb-2">Retardataires</h4>
+                  <p className="text-lg font-semibold text-gray-700">{session.statistiques.retardataires}</p>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-gray-900 mb-2">Durée réelle</h4>
+                  <p className="text-lg font-semibold text-gray-700">{session.statistiques.dureeReelle} minutes</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'details' && session.details && (
+            <div className="space-y-6">
+              <h3 className="font-semibold text-gray-900">Détails de la séance</h3>
+
+              {/* Planification */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-medium text-gray-900 mb-3">Planification</h4>
+                <div className="space-y-2">
+                  <div className="flex items-center text-sm">
+                    <span className="text-gray-600 w-32">Créée le:</span>
+                    <span className="text-gray-900">{session.details.planification.dateCreation}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <span className="text-gray-600 w-32">Créée par:</span>
+                    <span className="text-gray-900">{session.details.planification.creePar}</span>
+                  </div>
+                  {session.details.planification.modifieeLe && (
+                    <>
+                      <div className="flex items-center text-sm">
+                        <span className="text-gray-600 w-32">Modifiée le:</span>
+                        <span className="text-gray-900">{session.details.planification.modifieeLe}</span>
+                      </div>
+                      <div className="flex items-center text-sm">
+                        <span className="text-gray-600 w-32">Modifiée par:</span>
+                        <span className="text-gray-900">{session.details.planification.modifieePar}</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Ressources */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-medium text-gray-900 mb-3">Ressources utilisées</h4>
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-sm text-gray-600 mb-1">Équipements utilisés:</div>
+                    <div className="flex flex-wrap gap-1">
+                      {session.details.ressources.equipementsUtilises.map((equipement, index) => (
+                        <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-slate-800">
+                          {equipement}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-sm text-gray-600 mb-1">Matériels requis:</div>
+                    <div className="flex flex-wrap gap-1">
+                      {session.details.ressources.materielsRequis.map((materiel, index) => (
+                        <span key={index} className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-slate-800">
+                          {materiel}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  {session.details.ressources.notesPreparation && (
+                    <div>
+                      <div className="text-sm text-gray-600 mb-1">Notes de préparation:</div>
+                      <p className="text-sm text-gray-700">{session.details.ressources.notesPreparation}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Suivi */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-medium text-gray-900 mb-3">Suivi de la séance</h4>
+                <div className="space-y-3">
+                  <div className="flex items-center text-sm">
+                    <span className="text-gray-600 w-32">Rapport effectué:</span>
+                    <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${session.details.suivi.rapportEffectue ? 'bg-gray-100 text-slate-800' : 'bg-gray-100 text-slate-800'
+                      }`}>
+                      {session.details.suivi.rapportEffectue ? 'Oui' : 'Non'}
+                    </span>
+                  </div>
+                  {session.details.suivi.incidents && session.details.suivi.incidents.length > 0 && (
+                    <div>
+                      <div className="text-sm text-gray-600 mb-1">Incidents:</div>
+                      <ul className="text-sm text-gray-700 list-disc list-inside">
+                        {session.details.suivi.incidents.map((incident, index) => (
+                          <li key={index}>{incident}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {session.details.suivi.observations && (
+                    <div>
+                      <div className="text-sm text-gray-600 mb-1">Observations:</div>
+                      <p className="text-sm text-gray-700">{session.details.suivi.observations}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+
