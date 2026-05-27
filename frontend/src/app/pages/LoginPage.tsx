@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ClipboardList, Mail, Lock, LogIn, AlertCircle } from 'lucide-react';
+import { Mail, Lock, LogIn, AlertCircle } from 'lucide-react';
 import apiService from '../services/api';
 
 export default function LoginPage() {
@@ -31,11 +31,11 @@ export default function LoginPage() {
         {/* Logo et titre */}
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center shadow-lg shadow-slate-900/20">
-              <ClipboardList className="w-10 h-10 text-white" />
+            <div className="w-24 h-24 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-slate-900/10 border border-gray-100">
+              <img src="/logo.png" alt="UATM" className="w-20 h-20 object-contain" />
             </div>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">UniPresence</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">GASAprésences</h1>
           <p className="text-gray-600">Système de gestion des présences</p>
         </div>
 
@@ -109,7 +109,7 @@ export default function LoginPage() {
 
         {/* Footer */}
         <p className="text-center text-gray-500 text-sm mt-8">
-          © 2026 UniPresence - Tous droits réservés
+          © 2026 GASAprésences — UATM
         </p>
       </div>
     </div>

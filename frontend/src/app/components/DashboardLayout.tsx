@@ -55,9 +55,11 @@ export default function DashboardLayout() {
       <aside className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col bg-slate-900">
         <div className="flex flex-col flex-1 min-h-0">
           {/* Logo */}
-          <div className="flex items-center h-16 px-6 bg-slate-950 border-b border-slate-800">
-            <ClipboardList className="w-8 h-8 text-white" />
-            <span className="ml-3 text-xl font-semibold text-white">GASAprésences</span>
+          <div className="flex items-center h-16 px-4 bg-slate-950 border-b border-slate-800 gap-3">
+            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <img src="/logo.png" alt="UATM" className="w-9 h-9 object-contain" />
+            </div>
+            <span className="text-lg font-semibold text-white leading-tight">GASAprésences</span>
           </div>
 
           {/* Navigation */}
@@ -111,10 +113,12 @@ export default function DashboardLayout() {
           <aside className="fixed inset-y-0 left-0 w-64 bg-slate-900">
             <div className="flex flex-col h-full">
               {/* Logo */}
-              <div className="flex items-center justify-between h-16 px-6 bg-slate-950 border-b border-slate-800">
-                <div className="flex items-center">
-                  <ClipboardList className="w-8 h-8 text-white" />
-                  <span className="ml-3 text-xl font-semibold text-white">GASAprésences</span>
+              <div className="flex items-center justify-between h-16 px-4 bg-slate-950 border-b border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+                    <img src="/logo.png" alt="UATM" className="w-9 h-9 object-contain" />
+                  </div>
+                  <span className="text-lg font-semibold text-white">GASAprésences</span>
                 </div>
                 <button onClick={() => setSidebarOpen(false)} className="text-slate-400 hover:text-white">
                   <X className="w-6 h-6" />
@@ -178,9 +182,11 @@ export default function DashboardLayout() {
           >
             <Menu className="w-6 h-6" />
           </button>
-          <div className="flex items-center ml-4">
-            <ClipboardList className="w-6 h-6 text-slate-900" />
-            <span className="ml-2 text-lg font-semibold text-gray-900">GASAprésences</span>
+          <div className="flex items-center ml-4 gap-2">
+            <div className="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+              <img src="/logo.png" alt="UATM" className="w-7 h-7 object-contain" />
+            </div>
+            <span className="text-lg font-semibold text-gray-900">GASAprésences</span>
           </div>
         </div>
 
