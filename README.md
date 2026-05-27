@@ -1,82 +1,46 @@
-# Application de gestion des présences
+# GASAprésences — Système de Gestion des Présences
 
-Application complète de gestion de présence avec frontend React/TypeScript et backend Symfony.
+## Structure du projet
+
+```
+gestion-presences/
+├── backend/      Symfony 7 — API REST + base de données MySQL
+└── frontend/     React + Vite + TypeScript — Interface utilisateur
+```
 
 ## Installation et Démarrage
 
-### Backend Symfony
+### Backend (Symfony)
 
-**1. Cloner le projet**
 ```bash
-git clone lien_du_repo
-cd nom_du_projet
-```
-
-**2. Installer les dépendances**
-```bash
+cd backend
 composer install
 ```
 
-**3. Configurer la base de données**
-
-Ouvre le fichier `.env` :
+Configure la base de données dans `backend/.env` :
 ```env
-DATABASE_URL="mysql://root:@127.0.0.1:3306/gestion_presence"
+DATABASE_URL="mysql://root:@127.0.0.1:3306/gestion_presence2"
 ```
 
-Adapte :
-- username
-- password  
-- nom de la base
-
-**4. Créer la base de données**
-```bash
-php bin/console doctrine:database:create
-```
-
-Si la base existe déjà :
-```bash
-php bin/console doctrine:database:drop --force
-php bin/console doctrine:database:create
-```
-
-**5. Appliquer les migrations**
 ```bash
 php bin/console doctrine:migrations:migrate
-```
-Confirme avec `yes` pour créer toutes les tables automatiquement.
-
-**6. Charger les données (fixtures) (optionnel)**
-```bash
-php bin/console doctrine:fixtures:load
-```
-Ajoute admin, étudiants, etc.
-
-**7. Lancer le projet**
-```bash
 symfony server:start
-```
-ou
-```bash
-php -S localhost:8000 -t public
+# API disponible sur http://127.0.0.1:8000
 ```
 
-### Frontend React
+### Frontend (React/Vite)
 
-**1. Installer les dépendances**
 ```bash
+cd frontend
 npm install
-```
-
-**2. Démarrer le serveur de développement**
-```bash
 npm run dev
+# Application disponible sur http://localhost:5173
 ```
 
 ### Accès à l'application
 
-- **Backend API** : http://localhost:8000/api
-- **Frontend** : http://localhost:5174
+- **Backend API** : http://127.0.0.1:8000/api
+- **Frontend** : http://localhost:5173
 
 ### Identifiants de test
 
