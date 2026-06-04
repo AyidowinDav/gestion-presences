@@ -124,6 +124,7 @@ interface CreateEnseignantData {
 interface FiliereData {
   nom: string;
   code: string;
+  options?: { nom: string; code: string }[];
 }
 
 interface OptionData {

@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Seance;
 use App\Entity\Cours;
 use App\Entity\Salle;
+use App\Entity\Etudiant;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -126,23 +127,48 @@ class SeanceController extends AbstractController
             ], 409);
         }
 
-        // Vérifier qu'on ne programme pas deux fois le même cours le même jour
+        // Interdire deux séances du même cours avec chevauchement horaire le même jour
         $coursConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
             ->where('s.cours = :cours')
             ->andWhere('s.date = :date')
+            ->andWhere('s.heureDebut < :fin AND s.heureFin > :debut')
             ->setParameter('cours', $cours)
             ->setParameter('date', $date)
+            ->setParameter('debut', $heureDebut)
+            ->setParameter('fin', $heureFin)
             ->getQuery()->getResult();
 
         if (!empty($coursConflict)) {
             return new JsonResponse([
-                'error' => 'Cours déjà planifié',
-                'message' => sprintf(
-                    'Le cours "%s" est déjà planifié le %s.',
+                'error' => 'Cours déjà planifié sur ce créneau',
+                'message' => \sprintf(
+                    'Le cours "%s" est déjà planifié le %s sur ce créneau horaire.',
                     $cours->getIntitule(),
                     $date->format('d/m/Y')
                 ),
             ], 409);
+        }
+
+        // Vérification de la capacité de la salle par rapport aux étudiants ciblés
+        $capacityWarning = null;
+        $qbEtud = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->where('e.statut = :statut')
+            ->setParameter('statut', 'actif');
+        if ($cours->getOptions()) {
+            $qbEtud->andWhere('e.options = :opt')->setParameter('opt', $cours->getOptions());
+        } elseif ($cours->getFiliere()) {
+            $qbEtud->andWhere('e.filiere = :fil')->setParameter('fil', $cours->getFiliere());
+        }
+        if ($cours->getNiveau()) {
+            $qbEtud->andWhere('e.niveau = :niv')->setParameter('niv', $cours->getNiveau());
+        }
+        $nbEtudiants = (int)$qbEtud->getQuery()->getSingleScalarResult();
+        if ($nbEtudiants > 0 && $nbEtudiants > $salle->getCapacite()) {
+            $capacityWarning = \sprintf(
+                'Attention : %d étudiants attendus mais la salle "%s" n\'a que %d places.',
+                $nbEtudiants, $salle->getNom(), $salle->getCapacite()
+            );
         }
 
         $seance = new Seance();
@@ -157,10 +183,11 @@ class SeanceController extends AbstractController
         $this->entityManager->persist($seance);
         $this->entityManager->flush();
 
-        return new JsonResponse([
-            'id' => $seance->getId(),
-            'message' => 'Séance créée avec succès'
-        ], 201);
+        $response = ['id' => $seance->getId(), 'message' => 'Séance créée avec succès'];
+        if ($capacityWarning) {
+            $response['avertissement_capacite'] = $capacityWarning;
+        }
+        return new JsonResponse($response, 201);
     }
 
     #[Route('/{id}', name: 'api_seances_show', methods: ['GET'], requirements: ['id' => '\d+'])]
@@ -250,22 +277,25 @@ class SeanceController extends AbstractController
             }
         }
 
-        // Vérifier doublon cours / même jour (en excluant la séance courante)
-        if ($newCours && $newDate) {
+        // Vérifier doublon cours / même jour avec chevauchement horaire (hors séance courante)
+        if ($newCours && $newDate && $newHeureDebut && $newHeureFin) {
             $coursConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
                 ->where('s.cours = :cours')
                 ->andWhere('s.date = :date')
                 ->andWhere('s.id != :id')
+                ->andWhere('s.heureDebut < :fin AND s.heureFin > :debut')
                 ->setParameter('cours', $newCours)
                 ->setParameter('date', $newDate)
                 ->setParameter('id', $seance->getId())
+                ->setParameter('debut', $newHeureDebut)
+                ->setParameter('fin', $newHeureFin)
                 ->getQuery()->getResult();
 
             if (!empty($coursConflict)) {
                 return new JsonResponse([
-                    'error' => 'Cours déjà planifié',
-                    'message' => sprintf(
-                        'Le cours "%s" est déjà planifié le %s.',
+                    'error' => 'Cours déjà planifié sur ce créneau',
+                    'message' => \sprintf(
+                        'Le cours "%s" est déjà planifié le %s sur ce créneau horaire.',
                         $newCours->getIntitule(),
                         $newDate->format('d/m/Y')
                     ),

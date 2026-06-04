@@ -116,11 +116,11 @@ class RFIDController extends AbstractController
                 continue;
             }
 
-            // Fenêtre active : 15 min avant le début jusqu'à la fin du cours
-            $debutAvec15Min = (clone $seance->getHeureDebut())->modify('-15 minutes')->format('H:i');
+            // Fenêtre active : 30 min avant le début jusqu'à la fin du cours
+            $debutAvec30Min = (clone $seance->getHeureDebut())->modify('-30 minutes')->format('H:i');
 
-            if ($nowTime < $debutAvec15Min) {
-                $skipped[] = ['id' => $seance->getId(), 'raison' => "cours pas encore ouvert (début $debut, ouverture $debutAvec15Min, maintenant $nowTime)"];
+            if ($nowTime < $debutAvec30Min) {
+                $skipped[] = ['id' => $seance->getId(), 'raison' => "cours pas encore ouvert (début $debut, ouverture $debutAvec30Min, maintenant $nowTime)"];
                 continue;
             }
 
@@ -283,23 +283,35 @@ class RFIDController extends AbstractController
             ]);
         }
 
-        // Sortie anticipée (avant les 10 dernières minutes)
+        // Sortie anticipée — tolérée si ≥ finMoins10, non tolérée sinon
+        // Ici : nowTime < finMoins10 → sortie anticipée non tolérée
+        $finMoins20 = (clone $heureFin)->modify('-20 minutes')->format('H:i');
+        $typeSortie = ($nowTime >= $finMoins20) ? 'toleree' : 'non_toleree';
+
         $presence->setHeureSortie($now);
         $presence->setModeSortie('rfid');
         $presence->setSortieAnticipee(true);
+        if (method_exists($presence, 'setSortieAnticipeeType')) {
+            $presence->setSortieAnticipeeType($typeSortie);
+        }
         $this->entityManager->flush();
 
+        $msg = $typeSortie === 'toleree'
+            ? 'Sortie anticipée tolérée (dans les 20 dernières minutes)'
+            : 'Sortie anticipée non tolérée';
+
         return new JsonResponse([
-            'success'         => true,
-            'action'          => 'sortie',
-            'message'         => 'Sortie anticipée enregistrée',
-            'statut'          => $presence->getStatut(),
-            'heureEntree'     => $presence->getHeureEntree()->format('H:i'),
-            'heureSortie'     => $now->format('H:i'),
-            'sortieAnticipee' => true,
-            'etudiant'        => $this->formatEtudiantInfo($etudiant),
-            'seance'          => $seanceInfo,
-            'presenceId'      => $presence->getId(),
+            'success'              => true,
+            'action'               => 'sortie',
+            'message'              => $msg,
+            'statut'               => $presence->getStatut(),
+            'heureEntree'          => $presence->getHeureEntree()->format('H:i'),
+            'heureSortie'          => $now->format('H:i'),
+            'sortieAnticipee'      => true,
+            'sortieAnticipeeType'  => $typeSortie,
+            'etudiant'             => $this->formatEtudiantInfo($etudiant),
+            'seance'               => $seanceInfo,
+            'presenceId'           => $presence->getId(),
         ]);
     }
 
@@ -335,8 +347,8 @@ class RFIDController extends AbstractController
             $fin   = $seance->getHeureFin()?->format('H:i');
             if (!$debut || !$fin) continue;
 
-            $debutAvec15Min = (clone $seance->getHeureDebut())->modify('-15 minutes')->format('H:i');
-            if ($nowTime >= $debutAvec15Min && $nowTime <= $fin) {
+            $debutAvec30Min = (clone $seance->getHeureDebut())->modify('-30 minutes')->format('H:i');
+            if ($nowTime >= $debutAvec30Min && $nowTime <= $fin) {
                 $activeSeance = $seance;
                 break;
             }

@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Cours;
 use App\Entity\Etudiant;
 use App\Entity\Filiere;
+use App\Entity\Options;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -86,15 +87,34 @@ class FiliereController extends AbstractController
                 return new JsonResponse(['error' => 'Le nom et le code sont requis'], 400);
             }
 
+            // Au moins une option est obligatoire
+            $optionsData = $data['options'] ?? [];
+            $optionsValides = array_filter($optionsData, fn($o) => !empty($o['nom']) && !empty($o['code']));
+            if (empty($optionsValides)) {
+                return new JsonResponse([
+                    'error'   => 'Au moins une option est requise',
+                    'message' => 'Une filière doit être créée avec au moins une option (spécialisation).',
+                ], 400);
+            }
+
             $filiere = new Filiere();
             $filiere->setNom($data['nom']);
             $filiere->setCode($data['code']);
-
             $this->entityManager->persist($filiere);
+
+            // Création atomique des options
+            foreach ($optionsValides as $od) {
+                $option = new Options();
+                $option->setNom($od['nom']);
+                $option->setCode(strtoupper($od['code']));
+                $option->setFiliere($filiere);
+                $this->entityManager->persist($option);
+            }
+
             $this->entityManager->flush();
 
             return new JsonResponse(
-                $this->formatFiliere($filiere) + ['message' => 'Filière créée avec succès'],
+                $this->formatFiliere($filiere) + ['message' => 'Filière et options créées avec succès'],
                 201
             );
         } catch (\Throwable $e) {

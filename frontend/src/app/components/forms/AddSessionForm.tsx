@@ -1,10 +1,13 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState } from 'react';
 
 interface AddSessionFormProps {
   onSubmit: (data: any) => void;
   onCancel: () => void;
   courses?: any[];
   rooms?: any[];
+  initialDate?: string;
+  initialHeureDebut?: string;
+  initialHeureFin?: string;
 }
 
 interface SessionFormData {
@@ -20,22 +23,20 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
   onSubmit,
   onCancel,
   courses = [],
-  rooms = []
+  rooms = [],
+  initialDate,
+  initialHeureDebut,
+  initialHeureFin,
 }) => {
   const [formData, setFormData] = useState<SessionFormData>({
     cours_id: '',
     salle_id: '',
-    date: '',
-    heure_debut: '',
-    heure_fin: '',
+    date: initialDate || new Date().toISOString().split('T')[0],
+    heure_debut: initialHeureDebut || '',
+    heure_fin: initialHeureFin || '',
     type: 'cours'
   });
   const [errors, setErrors] = useState<Partial<SessionFormData>>({});
-
-  useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    setFormData(prev => ({ ...prev, date: today }));
-  }, []);
 
   const validateForm = (): boolean => {
     const newErrors: Partial<SessionFormData> = {};

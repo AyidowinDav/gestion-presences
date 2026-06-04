@@ -11,6 +11,7 @@ import SessionsPage from "./pages/SessionsPage";
 import AttendancePage from "./pages/AttendancePage";
 import ReportsPage from "./pages/ReportsPage";
 import RFIDSimulatorPage from "./pages/RFIDSimulatorPage";
+import CalendarPage from "./pages/CalendarPage";
 
 export const router = createBrowserRouter([
   {
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       { path: "sessions", Component: SessionsPage },
       { path: "attendance", Component: AttendancePage },
       { path: "reports", Component: ReportsPage },
+      { path: "calendar", Component: CalendarPage },
       { path: "rfid-simulator", Component: RFIDSimulatorPage },
     ],
   },

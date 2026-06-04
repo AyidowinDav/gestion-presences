@@ -8,6 +8,8 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: FiliereRepository::class)]
+#[ORM\UniqueConstraint(name: 'uq_filiere_nom',  columns: ['nom'])]
+#[ORM\UniqueConstraint(name: 'uq_filiere_code', columns: ['code'])]
 class Filiere
 {
     #[ORM\Id]

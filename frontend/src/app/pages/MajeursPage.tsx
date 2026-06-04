@@ -34,14 +34,11 @@ export default function MajeursPage() {
   // ── Création d'une filière (+ ses options initiales)
   const handleAddFiliereSubmit = async (data: any) => {
     try {
-      const newFiliere = await apiService.createFiliere({ nom: data.filiere.nom, code: data.filiere.code });
-      if (data.options?.length > 0) {
-        await Promise.all(
-          data.options.map((o: any) =>
-            apiService.createOption({ nom: o.nom, code: o.code, filiere_id: newFiliere.id })
-          )
-        );
-      }
+      await apiService.createFiliere({
+        nom: data.filiere.nom,
+        code: data.filiere.code,
+        options: data.options ?? [],
+      });
       await refreshFilieres();
       setShowAddFiliereModal(false);
       setLocalError('');

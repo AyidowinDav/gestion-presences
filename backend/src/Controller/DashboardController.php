@@ -77,8 +77,9 @@ class DashboardController extends AbstractController
                     if ($cours->getFiliere()) {
                         $qbEtudiants->andWhere('e.filiere = :filiere')->setParameter('filiere', $cours->getFiliere());
                     }
-                    // Si le cours a une option spécifique, on peut l'ajouter ici
-                    // if ($cours->getOptions()) { $qbEtudiants->andWhere('e.options = :option')->setParameter('option', $cours->getOptions()); }
+                    if ($cours->getOptions()) {
+                        $qbEtudiants->andWhere('e.options = :option')->setParameter('option', $cours->getOptions());
+                    }
                     $totalExpectedWeek += (int)$qbEtudiants->getQuery()->getSingleScalarResult();
                 } else $totalExpectedWeek += 30; // Fallback si le cours n'est pas défini
                 if ($seance->isIsEnseignantRetard()) $totalTeacherLateWeek++;
