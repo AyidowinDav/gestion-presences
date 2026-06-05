@@ -5,6 +5,7 @@ interface AddSessionFormProps {
   onCancel: () => void;
   courses?: any[];
   rooms?: any[];
+  options?: any[];
   initialDate?: string;
   initialHeureDebut?: string;
   initialHeureFin?: string;
@@ -13,6 +14,7 @@ interface AddSessionFormProps {
 interface SessionFormData {
   cours_id: string;
   salle_id: string;
+  option_id: string;
   date: string;
   heure_debut: string;
   heure_fin: string;
@@ -24,6 +26,7 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
   onCancel,
   courses = [],
   rooms = [],
+  options = [],
   initialDate,
   initialHeureDebut,
   initialHeureFin,
@@ -31,12 +34,35 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
   const [formData, setFormData] = useState<SessionFormData>({
     cours_id: '',
     salle_id: '',
+    option_id: '',
     date: initialDate || new Date().toISOString().split('T')[0],
     heure_debut: initialHeureDebut || '',
     heure_fin: initialHeureFin || '',
     type: 'cours'
   });
   const [errors, setErrors] = useState<Partial<SessionFormData>>({});
+  // Cours additionnels participants (séance mutualisée)
+  const [additionalCoursIds, setAdditionalCoursIds] = useState<number[]>([]);
+
+  // Cours sélectionné et options de sa filière
+  const selectedCourse = courses.find(c => c.id === Number(formData.cours_id));
+  const courseFiliereId = selectedCourse?.filiere?.id;
+  const optionsForCourse = options.filter(o =>
+    courseFiliereId && (o.filiere_id === courseFiliereId || o.filiere?.id === courseFiliereId)
+  );
+
+  // Autres cours pouvant participer (même niveau que le principal, hors lui-même)
+  const otherCourses = courses.filter(c =>
+    selectedCourse && c.id !== selectedCourse.id &&
+    (!selectedCourse.niveau || c.niveau === selectedCourse.niveau)
+  );
+  const isMutualise = additionalCoursIds.length > 0;
+
+  const toggleAdditionalCours = (id: number) => {
+    setAdditionalCoursIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
+  };
 
   const validateForm = (): boolean => {
     const newErrors: Partial<SessionFormData> = {};
@@ -82,9 +108,12 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
     e.preventDefault();
 
     if (validateForm()) {
+      const coursIds = [Number(formData.cours_id), ...additionalCoursIds];
       onSubmit({
-        cours_id: Number(formData.cours_id),
+        cours_ids: coursIds,
         salle_id: Number(formData.salle_id),
+        // L'option override ne s'applique que pour une séance à un seul cours
+        option_id: isMutualise ? null : (formData.option_id ? Number(formData.option_id) : null),
         date: formData.date,
         heure_debut: formData.heure_debut,
         heure_fin: formData.heure_fin,
@@ -95,7 +124,16 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+
+    // À la sélection d'un cours, pré-remplir l'option et réinitialiser les cours additionnels
+    if (name === 'cours_id') {
+      const course = courses.find(c => c.id === Number(value));
+      const defaultOptionId = course?.options?.id ? String(course.options.id) : '';
+      setFormData(prev => ({ ...prev, cours_id: value, option_id: defaultOptionId }));
+      setAdditionalCoursIds([]);
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
 
     if (errors[name as keyof SessionFormData]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
@@ -175,6 +213,63 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
           )}
         </div>
       </div>
+
+      {/* Option ciblée — masquée si la séance est mutualisée entre plusieurs cours */}
+      {formData.cours_id && !isMutualise && (
+        <div>
+          <label htmlFor="option_id" className="block text-sm font-medium text-gray-700 mb-1">
+            Option concernée
+          </label>
+          <select
+            id="option_id"
+            name="option_id"
+            value={formData.option_id}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
+          >
+            <option value="">Toutes les options de la filière</option>
+            {optionsForCourse.map((o: any) => (
+              <option key={o.id} value={o.id}>{o.nom}</option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-gray-500">
+            Choisissez l'option ciblée pour planifier ce cours séparément par option.
+          </p>
+        </div>
+      )}
+
+      {/* Séance mutualisée : ajouter d'autres cours (autres options qui participent ensemble) */}
+      {formData.cours_id && otherCourses.length > 0 && (
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+          <p className="text-sm font-medium text-gray-700 mb-1">
+            Autres cours participants <span className="font-normal text-gray-400">(optionnel)</span>
+          </p>
+          <p className="text-xs text-gray-500 mb-2">
+            Cochez d'autres cours si plusieurs options assistent à cette même séance (même salle, même créneau).
+          </p>
+          <div className="max-h-36 overflow-y-auto space-y-1">
+            {otherCourses.map((c: any) => (
+              <label key={c.id} className="flex items-center gap-2 text-sm text-gray-700 px-1 py-0.5 hover:bg-white rounded cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={additionalCoursIds.includes(c.id)}
+                  onChange={() => toggleAdditionalCours(c.id)}
+                  className="rounded border-gray-300"
+                />
+                <span className="truncate">
+                  {c.code} — {c.intitule}
+                  {c.options?.nom && <span className="text-gray-400"> · {c.options.nom}</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+          {isMutualise && (
+            <p className="mt-2 text-xs text-slate-600 font-medium">
+              Séance mutualisée : {additionalCoursIds.length + 1} cours / options participeront.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-4">
         <div>

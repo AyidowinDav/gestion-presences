@@ -23,13 +23,28 @@ class CoursController extends AbstractController
     #[Route('/check-unique', name: 'api_cours_check_unique', methods: ['GET'])]
     public function checkUnique(Request $request): JsonResponse
     {
-        $code = $request->query->get('code', '');
+        $code      = $request->query->get('code', '');
+        $filiereId = $request->query->get('filiere_id');
+        $optionId  = $request->query->get('option_id');
         $excludeId = $request->query->get('exclude_id');
 
+        // Doublon = même code ET même filière ET même option
         $qb = $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
             ->select('COUNT(c.id)')
             ->where('c.code = :code')
             ->setParameter('code', $code);
+
+        if ($filiereId) {
+            $qb->andWhere('c.filiere = :filiereId')->setParameter('filiereId', $filiereId);
+        } else {
+            $qb->andWhere('c.filiere IS NULL');
+        }
+
+        if ($optionId) {
+            $qb->andWhere('c.options = :optionId')->setParameter('optionId', $optionId);
+        } else {
+            $qb->andWhere('c.options IS NULL');
+        }
 
         if ($excludeId) {
             $qb->andWhere('c.id != :excludeId')->setParameter('excludeId', $excludeId);
@@ -106,10 +121,33 @@ class CoursController extends AbstractController
             return new JsonResponse(['error' => 'Code, intitulé, niveau et semestre sont requis'], 400);
         }
 
-        // Vérifier unicité du code
-        $existing = $this->entityManager->getRepository(Cours::class)->findOneBy(['code' => $data['code']]);
-        if ($existing) {
-            return new JsonResponse(['error' => 'Ce code de cours existe déjà'], 409);
+        // Résolution filière / option
+        $filiere = !empty($data['filiere_id'])
+            ? $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id'])
+            : null;
+        $option = !empty($data['option_id'])
+            ? $this->entityManager->getRepository(Options::class)->find($data['option_id'])
+            : null;
+
+        // Doublon = même code ET même filière ET même option
+        $dupQb = $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->where('c.code = :code')->setParameter('code', $data['code']);
+        if ($filiere) {
+            $dupQb->andWhere('c.filiere = :fil')->setParameter('fil', $filiere);
+        } else {
+            $dupQb->andWhere('c.filiere IS NULL');
+        }
+        if ($option) {
+            $dupQb->andWhere('c.options = :opt')->setParameter('opt', $option);
+        } else {
+            $dupQb->andWhere('c.options IS NULL');
+        }
+        if ((int)$dupQb->getQuery()->getSingleScalarResult() > 0) {
+            return new JsonResponse([
+                'error'   => 'Ce code de cours existe déjà pour cette filière/option',
+                'message' => 'Un cours avec ce code existe déjà pour la même filière et la même option. Changez la filière ou l\'option pour réutiliser ce code.',
+            ], 409);
         }
 
         $cours = new Cours();
@@ -127,18 +165,11 @@ class CoursController extends AbstractController
             }
         }
 
-        if (!empty($data['filiere_id'])) {
-            $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
-            if ($filiere) {
-                $cours->setFiliere($filiere);
-            }
+        if ($filiere) {
+            $cours->setFiliere($filiere);
         }
-
-        if (!empty($data['option_id'])) {
-            $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
-            if ($option) {
-                $cours->setOptions($option);
-            }
+        if ($option) {
+            $cours->setOptions($option);
         }
 
         $this->entityManager->persist($cours);
@@ -177,11 +208,7 @@ class CoursController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
 
-        if (isset($data['code']) && $data['code'] !== $cours->getCode()) {
-            $existing = $this->entityManager->getRepository(Cours::class)->findOneBy(['code' => $data['code']]);
-            if ($existing) {
-                return new JsonResponse(['error' => 'Ce code de cours existe déjà'], 409);
-            }
+        if (isset($data['code'])) {
             $cours->setCode($data['code']);
         }
         if (isset($data['intitule'])) {

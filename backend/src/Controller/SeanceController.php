@@ -6,6 +6,7 @@ use App\Entity\Seance;
 use App\Entity\Cours;
 use App\Entity\Salle;
 use App\Entity\Etudiant;
+use App\Entity\Options;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -33,9 +34,10 @@ class SeanceController extends AbstractController
                 ->leftJoin('s.cours', 'c')
                 ->leftJoin('c.filiere', 'f')
                 ->leftJoin('c.options', 'o')
+                ->leftJoin('s.option', 'so')
                 ->leftJoin('s.salle', 'sal')
                 ->leftJoin('c.enseignant', 'e')
-                ->select('s', 'c', 'f', 'o', 'sal', 'e')
+                ->select('s', 'c', 'f', 'o', 'so', 'sal', 'e')
                 ->orderBy('s.date', 'DESC')
                 ->addOrderBy('s.heureDebut', 'ASC');
 
@@ -45,7 +47,8 @@ class SeanceController extends AbstractController
             }
 
             if ($optionId) {
-                $qb->andWhere('c.options = :optionId')
+                // Option de la séance en priorité, sinon option du cours
+                $qb->andWhere('(so.id = :optionId OR (so.id IS NULL AND o.id = :optionId))')
                    ->setParameter('optionId', $optionId);
             }
 
@@ -85,7 +88,11 @@ class SeanceController extends AbstractController
     {
         $data = json_decode($request->getContent(), true);
 
-        if (!isset($data['cours_id']) || !isset($data['salle_id']) || !isset($data['date'])) {
+        // cours_ids (plusieurs cours participants) ou cours_id (rétrocompat)
+        $coursIds = $data['cours_ids'] ?? (isset($data['cours_id']) ? [$data['cours_id']] : []);
+        $coursIds = array_values(array_unique(array_filter(array_map('intval', $coursIds))));
+
+        if (empty($coursIds) || !isset($data['salle_id']) || !isset($data['date'])) {
             return new JsonResponse(['error' => 'Cours, salle et date sont requis'], 400);
         }
 
@@ -93,15 +100,32 @@ class SeanceController extends AbstractController
         $heureDebut = new \DateTime($data['heure_debut'] ?? '08:00');
         $heureFin   = new \DateTime($data['heure_fin'] ?? '10:00');
 
-        $cours = $this->entityManager->getRepository(Cours::class)->find($data['cours_id']);
-        if (!$cours) {
+        // Résoudre tous les cours participants
+        $coursList = [];
+        foreach ($coursIds as $cid) {
+            $c = $this->entityManager->getRepository(Cours::class)->find($cid);
+            if ($c) $coursList[] = $c;
+        }
+        if (empty($coursList)) {
             return new JsonResponse(['error' => 'Cours non trouvé'], 404);
         }
+        $cours = $coursList[0]; // cours principal
+        $multiCours = count($coursList) > 1;
 
         $salle = $this->entityManager->getRepository(Salle::class)->find($data['salle_id']);
         if (!$salle) {
             return new JsonResponse(['error' => 'Salle non trouvée'], 404);
         }
+
+        // Option : override single uniquement si un seul cours ; sinon chaque cours porte la sienne
+        $option = null;
+        if (!$multiCours && !empty($data['option_id'])) {
+            $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
+            if (!$option) {
+                return new JsonResponse(['error' => 'Option non trouvée'], 404);
+            }
+        }
+        $optionEffective = $option ?? $cours->getOptions();
 
         // Vérifier que la salle n'est pas déjà occupée sur ce créneau
         $salleConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
@@ -127,43 +151,38 @@ class SeanceController extends AbstractController
             ], 409);
         }
 
-        // Interdire deux séances du même cours avec chevauchement horaire le même jour
+        // Interdire deux séances du même cours ET même option avec chevauchement horaire.
+        // (Le même cours sur le même créneau pour une option différente est autorisé.)
         $coursConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
+            ->leftJoin('s.option', 'so')
+            ->leftJoin('s.cours', 'sc')
+            ->leftJoin('sc.options', 'sco')
             ->where('s.cours = :cours')
             ->andWhere('s.date = :date')
             ->andWhere('s.heureDebut < :fin AND s.heureFin > :debut')
+            ->andWhere('COALESCE(so.id, sco.id) = :optEff OR :optEff IS NULL')
             ->setParameter('cours', $cours)
             ->setParameter('date', $date)
             ->setParameter('debut', $heureDebut)
             ->setParameter('fin', $heureFin)
+            ->setParameter('optEff', $optionEffective?->getId())
             ->getQuery()->getResult();
 
         if (!empty($coursConflict)) {
             return new JsonResponse([
                 'error' => 'Cours déjà planifié sur ce créneau',
                 'message' => \sprintf(
-                    'Le cours "%s" est déjà planifié le %s sur ce créneau horaire.',
+                    'Le cours "%s"%s est déjà planifié le %s sur ce créneau horaire.',
                     $cours->getIntitule(),
+                    $optionEffective ? ' (option ' . $optionEffective->getNom() . ')' : '',
                     $date->format('d/m/Y')
                 ),
             ], 409);
         }
 
-        // Vérification de la capacité de la salle par rapport aux étudiants ciblés
+        // Capacité : somme des étudiants actifs de toutes les options/cours participants
+        $nbEtudiants = $this->countEtudiantsParticipants($coursList, $option);
         $capacityWarning = null;
-        $qbEtud = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e')
-            ->select('COUNT(e.id)')
-            ->where('e.statut = :statut')
-            ->setParameter('statut', 'actif');
-        if ($cours->getOptions()) {
-            $qbEtud->andWhere('e.options = :opt')->setParameter('opt', $cours->getOptions());
-        } elseif ($cours->getFiliere()) {
-            $qbEtud->andWhere('e.filiere = :fil')->setParameter('fil', $cours->getFiliere());
-        }
-        if ($cours->getNiveau()) {
-            $qbEtud->andWhere('e.niveau = :niv')->setParameter('niv', $cours->getNiveau());
-        }
-        $nbEtudiants = (int)$qbEtud->getQuery()->getSingleScalarResult();
         if ($nbEtudiants > 0 && $nbEtudiants > $salle->getCapacite()) {
             $capacityWarning = \sprintf(
                 'Attention : %d étudiants attendus mais la salle "%s" n\'a que %d places.',
@@ -179,6 +198,10 @@ class SeanceController extends AbstractController
         $seance->setStatut($data['statut'] ?? 'planifie');
         $seance->setCours($cours);
         $seance->setSalle($salle);
+        $seance->setOption($option);
+        foreach ($coursList as $c) {
+            $seance->addCoursParticipant($c);
+        }
 
         $this->entityManager->persist($seance);
         $this->entityManager->flush();
@@ -233,16 +256,46 @@ class SeanceController extends AbstractController
             $seance->setStatut($data['statut']);
         }
 
+        // Cours participants : cours_ids (tableau) ou cours_id (rétrocompat)
         $newCours = $seance->getCours();
-        if (!empty($data['cours_id'])) {
-            $newCours = $this->entityManager->getRepository(Cours::class)->find($data['cours_id']);
-            if ($newCours) $seance->setCours($newCours);
+        $coursIdsUpdate = null;
+        if (isset($data['cours_ids'])) {
+            $coursIdsUpdate = array_values(array_unique(array_filter(array_map('intval', $data['cours_ids']))));
+        } elseif (!empty($data['cours_id'])) {
+            $coursIdsUpdate = [(int)$data['cours_id']];
+        }
+        if ($coursIdsUpdate !== null && !empty($coursIdsUpdate)) {
+            $coursList = [];
+            foreach ($coursIdsUpdate as $cid) {
+                $c = $this->entityManager->getRepository(Cours::class)->find($cid);
+                if ($c) $coursList[] = $c;
+            }
+            if (!empty($coursList)) {
+                $newCours = $coursList[0];
+                $seance->setCours($newCours);
+                $seance->clearCoursParticipants();
+                foreach ($coursList as $c) {
+                    $seance->addCoursParticipant($c);
+                }
+                // Plusieurs cours => l'option override single n'a plus de sens
+                if (count($coursList) > 1) {
+                    $seance->setOption(null);
+                }
+            }
         }
 
         $newSalle = $seance->getSalle();
         if (!empty($data['salle_id'])) {
             $newSalle = $this->entityManager->getRepository(Salle::class)->find($data['salle_id']);
             if ($newSalle) $seance->setSalle($newSalle);
+        }
+
+        // Option de la séance : clé présente => on met à jour (null possible pour réinitialiser)
+        if (array_key_exists('option_id', $data)) {
+            $newOption = !empty($data['option_id'])
+                ? $this->entityManager->getRepository(Options::class)->find($data['option_id'])
+                : null;
+            $seance->setOption($newOption);
         }
 
         $newDate      = $seance->getDate();
@@ -335,6 +388,14 @@ class SeanceController extends AbstractController
         $cours = $seance->getCours();
         $salle = $seance->getSalle();
 
+        // Option effective : celle de la séance en priorité, sinon celle du cours
+        $optionEffective = $seance->getOption() ?? $cours?->getOptions();
+        $optionData = $optionEffective ? [
+            'id'   => $optionEffective->getId(),
+            'nom'  => $optionEffective->getNom(),
+            'code' => $optionEffective->getCode(),
+        ] : null;
+
         return [
             'id'         => $seance->getId(),
             'date'       => $seance->getDate()?->format('Y-m-d'),
@@ -342,6 +403,12 @@ class SeanceController extends AbstractController
             'heureFin'   => $seance->getHeureFin()?->format('H:i'),
             'type'       => $seance->getType(),
             'statut'     => $seance->getStatut(),
+            // Option propre à cette séance (null si héritée du cours) — pour pré-remplir l'édition
+            'option'     => $seance->getOption() ? [
+                'id'   => $seance->getOption()->getId(),
+                'nom'  => $seance->getOption()->getNom(),
+                'code' => $seance->getOption()->getCode(),
+            ] : null,
             'cours'      => $cours ? [
                 'id'        => $cours->getId(),
                 'code'      => $cours->getCode(),
@@ -359,17 +426,60 @@ class SeanceController extends AbstractController
                     'nom'  => $cours->getFiliere()->getNom(),
                     'code' => $cours->getFiliere()->getCode(),
                 ] : null,
-                'options' => $cours->getOptions() ? [
-                    'id'   => $cours->getOptions()->getId(),
-                    'nom'  => $cours->getOptions()->getNom(),
-                    'code' => $cours->getOptions()->getCode(),
-                ] : null,
+                // Option effective de la séance (pour l'affichage cohérent côté frontend)
+                'options' => $optionData,
             ] : null,
             'salle' => $salle ? [
                 'id'       => $salle->getId(),
                 'nom'      => $salle->getNom(),
                 'capacite' => $salle->getCapacite(),
             ] : null,
+            // Cours participants (séance mutualisée entre plusieurs options)
+            'coursParticipants' => array_map(function (Cours $c) {
+                return [
+                    'id'       => $c->getId(),
+                    'code'     => $c->getCode(),
+                    'intitule' => $c->getIntitule(),
+                    'niveau'   => $c->getNiveau(),
+                    'filiere'  => $c->getFiliere() ? [
+                        'id'   => $c->getFiliere()->getId(),
+                        'nom'  => $c->getFiliere()->getNom(),
+                        'code' => $c->getFiliere()->getCode(),
+                    ] : null,
+                    'options'  => $c->getOptions() ? [
+                        'id'   => $c->getOptions()->getId(),
+                        'nom'  => $c->getOptions()->getNom(),
+                        'code' => $c->getOptions()->getCode(),
+                    ] : null,
+                ];
+            }, $seance->getCoursParticipants()->toArray()),
         ];
+    }
+
+    /**
+     * Compte les étudiants actifs concernés par les cours participants d'une séance.
+     * Pour chaque cours : option de séance (si single) sinon option du cours, sinon filière.
+     */
+    private function countEtudiantsParticipants(array $coursList, ?Options $optionOverride): int
+    {
+        $etudiantIds = [];
+        foreach ($coursList as $cours) {
+            $opt = (count($coursList) === 1 ? $optionOverride : null) ?? $cours->getOptions();
+            $qb = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e')
+                ->select('e.id')
+                ->where('e.statut = :statut')->setParameter('statut', 'actif');
+            if ($opt) {
+                $qb->andWhere('e.options = :opt')->setParameter('opt', $opt);
+            } elseif ($cours->getFiliere()) {
+                $qb->andWhere('e.filiere = :fil')->setParameter('fil', $cours->getFiliere());
+            }
+            if ($cours->getNiveau()) {
+                $qb->andWhere('e.niveau = :niv')->setParameter('niv', $cours->getNiveau());
+            }
+            foreach ($qb->getQuery()->getScalarResult() as $row) {
+                $etudiantIds[(int)$row['id']] = true; // dédoublonnage
+            }
+        }
+        return count($etudiantIds);
     }
 }

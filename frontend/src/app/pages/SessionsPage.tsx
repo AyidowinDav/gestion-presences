@@ -267,10 +267,22 @@ export default function SessionsPage() {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div>
-                      <div className="font-medium">{session.cours.filiere?.nom ?? '—'}</div>
-                      <div className="text-gray-500 text-xs">{session.cours.options?.nom ?? 'Toutes options'}</div>
-                    </div>
+                    {(session.coursParticipants?.length ?? 0) > 1 ? (
+                      <div>
+                        <div className="font-medium flex items-center gap-1">
+                          <span className="px-1.5 py-0.5 text-xs bg-slate-800 text-white rounded">Mutualisée</span>
+                          {session.coursParticipants!.length} options
+                        </div>
+                        <div className="text-gray-500 text-xs truncate max-w-[200px]">
+                          {session.coursParticipants!.map(c => c.options?.nom ?? c.filiere?.nom ?? c.code).join(', ')}
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <div className="font-medium">{session.cours.filiere?.nom ?? '—'}</div>
+                        <div className="text-gray-500 text-xs">{session.cours.options?.nom ?? 'Toutes options'}</div>
+                      </div>
+                    )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div>
@@ -341,6 +353,7 @@ export default function SessionsPage() {
           onCancel={() => setShowAddModal(false)}
           courses={courses}
           rooms={rooms}
+          options={options}
         />
       </Modal>
 
@@ -364,6 +377,7 @@ export default function SessionsPage() {
             initialSession={sessions.find(s => s.id === editingSessionId)}
             courses={courses}
             rooms={rooms}
+            options={options}
             onSubmit={handleEditSessionSubmit}
             onCancel={() => setEditingSessionId(null)}
           />

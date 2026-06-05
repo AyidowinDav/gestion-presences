@@ -35,9 +35,26 @@ class Seance
     #[ORM\JoinColumn(nullable: false)]
     private ?Cours $cours = null;
 
+    /**
+     * Cours participants à cette séance (séance mutualisée entre plusieurs options).
+     * Inclut toujours le cours principal. Permet à plusieurs groupes d'assister ensemble.
+     * @var Collection<int, Cours>
+     */
+    #[ORM\ManyToMany(targetEntity: Cours::class)]
+    #[ORM\JoinTable(name: 'seance_cours')]
+    private Collection $coursParticipants;
+
     #[ORM\ManyToOne(inversedBy: 'seances')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Salle $salle = null;
+
+    /**
+     * Option ciblée par cette séance précise.
+     * Permet de planifier le même cours pour des options différentes.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Options $option = null;
 
     /**
      * @var Collection<int, Presence>
@@ -48,6 +65,7 @@ class Seance
     public function __construct()
     {
         $this->presences = new ArrayCollection();
+        $this->coursParticipants = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -127,6 +145,37 @@ class Seance
         return $this;
     }
 
+    /**
+     * @return Collection<int, Cours>
+     */
+    public function getCoursParticipants(): Collection
+    {
+        return $this->coursParticipants;
+    }
+
+    public function addCoursParticipant(Cours $cours): static
+    {
+        if (!$this->coursParticipants->contains($cours)) {
+            $this->coursParticipants->add($cours);
+        }
+
+        return $this;
+    }
+
+    public function removeCoursParticipant(Cours $cours): static
+    {
+        $this->coursParticipants->removeElement($cours);
+
+        return $this;
+    }
+
+    public function clearCoursParticipants(): static
+    {
+        $this->coursParticipants->clear();
+
+        return $this;
+    }
+
     public function getSalle(): ?Salle
     {
         return $this->salle;
@@ -135,6 +184,18 @@ class Seance
     public function setSalle(?Salle $salle): static
     {
         $this->salle = $salle;
+
+        return $this;
+    }
+
+    public function getOption(): ?Options
+    {
+        return $this->option;
+    }
+
+    public function setOption(?Options $option): static
+    {
+        $this->option = $option;
 
         return $this;
     }

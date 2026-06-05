@@ -74,11 +74,11 @@ class DashboardController extends AbstractController
                                 ->andWhere('e.statut = :statut')
                                 ->setParameter('niveau', $cours->getNiveau())
                                 ->setParameter('statut', 'actif');
-                    if ($cours->getFiliere()) {
+                    $optionEffective = $seance->getOption() ?? $cours->getOptions();
+                    if ($optionEffective) {
+                        $qbEtudiants->andWhere('e.options = :option')->setParameter('option', $optionEffective);
+                    } elseif ($cours->getFiliere()) {
                         $qbEtudiants->andWhere('e.filiere = :filiere')->setParameter('filiere', $cours->getFiliere());
-                    }
-                    if ($cours->getOptions()) {
-                        $qbEtudiants->andWhere('e.options = :option')->setParameter('option', $cours->getOptions());
                     }
                     $totalExpectedWeek += (int)$qbEtudiants->getQuery()->getSingleScalarResult();
                 } else $totalExpectedWeek += 30; // Fallback si le cours n'est pas défini
@@ -104,13 +104,17 @@ class DashboardController extends AbstractController
                 $c = $s->getCours();
                 $expectedToday = 30; // Valeur par défaut
                 if ($c) {
+                    // Option ciblée par la séance en priorité, sinon celle du cours
+                    $optionEffective = $s->getOption() ?? $c->getOptions();
                     $qbEtudiants = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e');
                     $qbEtudiants->select('COUNT(e.id)')
                                 ->where('e.niveau = :niveau')
                                 ->andWhere('e.statut = :statut')
                                 ->setParameter('niveau', $c->getNiveau())
                                 ->setParameter('statut', 'actif');
-                    if ($c->getFiliere()) {
+                    if ($optionEffective) {
+                        $qbEtudiants->andWhere('e.options = :option')->setParameter('option', $optionEffective);
+                    } elseif ($c->getFiliere()) {
                         $qbEtudiants->andWhere('e.filiere = :filiere')->setParameter('filiere', $c->getFiliere());
                     }
                     $expectedToday = (int)$qbEtudiants->getQuery()->getSingleScalarResult();

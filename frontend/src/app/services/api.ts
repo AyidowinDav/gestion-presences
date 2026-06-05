@@ -73,6 +73,8 @@ export interface Seance {
   statut: string;
   cours: Cours;
   salle?: Salle | null;
+  option?: Option | null;
+  coursParticipants?: Cours[];
 }
 
 export interface Presence {
@@ -151,13 +153,15 @@ interface CoursData {
 }
 
 interface SeanceData {
-  cours_id: number;
+  cours_id?: number;
+  cours_ids?: number[];
   salle_id: number;
   date: string;
   heure_debut: string;
   heure_fin: string;
   type: string;
   statut?: string;
+  option_id?: number | null;
 }
 
 interface PresenceData {

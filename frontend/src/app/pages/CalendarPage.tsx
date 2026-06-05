@@ -605,7 +605,14 @@ export default function CalendarPage() {
                                 style={{ height: `${perH}px`, padding: '3px', marginBottom: '2px' }}
                                 className={`${cfg.bg} border-2 ${cfg.border} rounded cursor-pointer flex flex-col justify-between transition-all ${isSelected ? 'ring-2 ring-white brightness-125' : 'hover:brightness-110'}`}
                                 onClick={() => openDetail(s)}>
-                                <div className="font-black text-white text-[10px] leading-tight truncate">{s.cours.code}</div>
+                                <div className="font-black text-white text-[10px] leading-tight truncate flex items-center gap-1">
+                                  {s.cours.code}
+                                  {(s.coursParticipants?.length ?? 0) > 1 && (
+                                    <span className="bg-white/25 text-white text-[7px] px-1 rounded font-bold" title="Séance mutualisée">
+                                      +{s.coursParticipants!.length - 1}
+                                    </span>
+                                  )}
+                                </div>
                                 {selectedSalle ? (
                                   <div className="flex flex-wrap gap-0.5">
                                     {s.cours.filiere && (
@@ -775,6 +782,27 @@ export default function CalendarPage() {
                 <p className="text-xs text-rose-700">Semestre {s.cours.semestre}</p>
               </div>
             </div>
+            {/* Cours participants (séance mutualisée) */}
+            {(s.coursParticipants?.length ?? 0) > 1 && (
+              <div className="px-5 pb-2">
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <span className="px-1.5 py-0.5 text-[10px] bg-slate-800 text-white rounded font-semibold">SÉANCE MUTUALISÉE</span>
+                    <span className="text-xs text-gray-500">{s.coursParticipants!.length} cours / options participent</span>
+                  </div>
+                  <div className="space-y-1">
+                    {s.coursParticipants!.map(c => (
+                      <div key={c.id} className="flex items-center gap-2 text-xs text-gray-700">
+                        <BookOpen className="w-3 h-3 text-slate-400" />
+                        <span className="font-medium">{c.code}</span>
+                        <span className="text-gray-400">·</span>
+                        <span>{c.options?.nom ?? c.filiere?.nom ?? '—'}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
             {/* Actions */}
             <div className="px-5 pb-5 border-t pt-4 space-y-3">
               <div className="flex gap-2 flex-wrap">
@@ -935,6 +963,7 @@ export default function CalendarPage() {
             onCancel={() => setShowAddModal(false)}
             courses={courses as any[]}
             rooms={rooms}
+            options={options}
             initialDate={addInitial.date}
             initialHeureDebut={addInitial.hDebut}
             initialHeureFin={addInitial.hFin}
@@ -950,6 +979,7 @@ export default function CalendarPage() {
             initialSession={selectedSession}
             courses={courses as any[]}
             rooms={rooms}
+            options={options}
             onSubmit={handleEditSession}
             onCancel={() => setShowEditModal(false)}
           />

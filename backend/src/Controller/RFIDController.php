@@ -129,26 +129,40 @@ class RFIDController extends AbstractController
                 continue;
             }
 
-            $cours        = $seance->getCours();
-            $coursFiliere = $cours->getFiliere();
-            $coursOption  = $cours->getOptions();
-            $coursNiveau  = $cours->getNiveau();
+            // Cours participants (séance mutualisée) ; fallback sur le cours principal
+            $participants = $seance->getCoursParticipants()->toArray();
+            if (empty($participants)) {
+                $participants = [$seance->getCours()];
+            }
+            $single = count($participants) === 1;
 
-            // Vérification filière — obligatoire seulement si le cours ET l'étudiant ont une filière
-            if ($coursFiliere && $etudFiliere && $coursFiliere->getId() !== $etudFiliere->getId()) {
-                $skipped[] = ['id' => $seance->getId(), 'raison' => "filière incompatible ({$coursFiliere->getNom()} ≠ {$etudFiliere->getNom()})"];
-                continue;
+            // L'étudiant est compatible s'il l'est avec AU MOINS un cours participant
+            $compatible = false;
+            $raisons = [];
+            foreach ($participants as $cours) {
+                $coursFiliere = $cours->getFiliere();
+                // Option de la séance (override) seulement si un seul cours, sinon option du cours
+                $coursOption  = ($single ? $seance->getOption() : null) ?? $cours->getOptions();
+                $coursNiveau  = $cours->getNiveau();
+
+                if ($coursFiliere && $etudFiliere && $coursFiliere->getId() !== $etudFiliere->getId()) {
+                    $raisons[] = "filière {$coursFiliere->getNom()} ≠ {$etudFiliere->getNom()}";
+                    continue;
+                }
+                if ($coursNiveau && $etudNiveau && $coursNiveau !== $etudNiveau) {
+                    $raisons[] = "niveau $coursNiveau ≠ $etudNiveau";
+                    continue;
+                }
+                if ($coursOption && $etudOption && $coursOption->getId() !== $etudOption->getId()) {
+                    $raisons[] = "option {$coursOption->getNom()} ≠ {$etudOption->getNom()}";
+                    continue;
+                }
+                $compatible = true;
+                break;
             }
 
-            // Vérification niveau — obligatoire seulement si les deux ont un niveau
-            if ($coursNiveau && $etudNiveau && $coursNiveau !== $etudNiveau) {
-                $skipped[] = ['id' => $seance->getId(), 'raison' => "niveau incompatible ($coursNiveau ≠ $etudNiveau)"];
-                continue;
-            }
-
-            // Vérification option — obligatoire seulement si les deux ont une option
-            if ($coursOption && $etudOption && $coursOption->getId() !== $etudOption->getId()) {
-                $skipped[] = ['id' => $seance->getId(), 'raison' => "option incompatible ({$coursOption->getNom()} ≠ {$etudOption->getNom()})"];
+            if (!$compatible) {
+                $skipped[] = ['id' => $seance->getId(), 'raison' => 'profil incompatible (' . implode(' ; ', $raisons) . ')'];
                 continue;
             }
 
@@ -518,11 +532,13 @@ class RFIDController extends AbstractController
 
     private function formatSeanceInfo(Seance $s): array
     {
+        $optionEffective = $s->getOption() ?? $s->getCours()->getOptions();
         return [
             'id'         => $s->getId(),
             'cours'      => $s->getCours()->getIntitule(),
             'code'       => $s->getCours()->getCode(),
             'niveau'     => $s->getCours()->getNiveau(),
+            'option'     => $optionEffective?->getNom(),
             'salle'      => $s->getSalle()?->getNom(),
             'heureDebut' => $s->getHeureDebut()->format('H:i'),
             'heureFin'   => $s->getHeureFin()->format('H:i'),

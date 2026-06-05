@@ -6,10 +6,8 @@ use App\Repository\CoursRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: CoursRepository::class)]
-#[UniqueEntity(fields: ['code'], message: 'Ce code de cours est déjà utilisé.')]
 class Cours
 {
     #[ORM\Id]
@@ -17,7 +15,9 @@ class Cours
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 15, unique: true)]
+    // Le code n'est plus unique globalement : un même code peut servir
+    // pour différentes filières / options.
+    #[ORM\Column(length: 15)]
     private ?string $code = null;
 
     #[ORM\Column(length: 100)]
