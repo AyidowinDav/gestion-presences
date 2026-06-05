@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react';
-import { AlertCircle, User, GraduationCap, CreditCard } from 'lucide-react';
+import { AlertCircle, User, GraduationCap, Shield } from 'lucide-react';
 
 interface AddStudentFormProps {
   onSubmit: (data: StudentFormData) => void;
@@ -16,8 +16,6 @@ interface StudentFormData {
   statut: string;
   filiere_id?: number;
   option_id?: number;
-  uid_rfid?: string;
-  qr_code_data?: string;
 }
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
@@ -30,8 +28,6 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
     niveau: 'L1',
     filiereId: 0,
     optionId: 0,
-    uid_rfid: '',
-    qr_code_data: ''
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -72,8 +68,6 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
         statut: 'actif',
         filiere_id: formData.filiereId || undefined,
         option_id: formData.optionId || undefined,
-        uid_rfid: formData.uid_rfid.trim() || undefined,
-        qr_code_data: formData.qr_code_data.trim() || undefined,
       });
     } catch (err: any) {
       setErrors({ general: err.message || 'Erreur lors de l\'ajout' });
@@ -214,32 +208,14 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
         </div>
       </div>
 
-      <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-          <CreditCard className="w-5 h-5 mr-2 text-slate-700" />
-          Identification
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Carte RFID</label>
-            <input
-              type="text"
-              value={formData.uid_rfid}
-              onChange={(e) => handleChange('uid_rfid', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none font-mono"
-              placeholder="ID de la carte RFID"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">QR Code</label>
-            <input
-              type="text"
-              value={formData.qr_code_data}
-              onChange={(e) => handleChange('qr_code_data', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none font-mono"
-              placeholder="Données du QR code"
-            />
-          </div>
+      <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 flex items-start gap-3">
+        <Shield className="w-5 h-5 text-slate-600 mt-0.5 flex-shrink-0" />
+        <div>
+          <p className="text-sm font-semibold text-gray-700">Identification automatique</p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            L'UID de carte RFID et les données QR code sont générés automatiquement par le système lors de l'enregistrement.
+            Ils seront visibles dans la fiche de l'étudiant.
+          </p>
         </div>
       </div>
 

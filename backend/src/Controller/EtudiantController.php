@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Etudiant;
 use App\Entity\Filiere;
 use App\Entity\Options;
+use App\Entity\Presence;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -135,20 +136,23 @@ class EtudiantController extends AbstractController
             }
         }
 
-        if (!empty($data['uid_rfid'])) {
-            $etudiant->setUidRfid($data['uid_rfid']);
-        }
+        // Génération automatique de l'UID RFID (8 hex uniques)
+        do {
+            $uid = strtoupper(bin2hex(random_bytes(4)));
+        } while ($this->entityManager->getRepository(Etudiant::class)->findOneBy(['uidRfid' => $uid]));
+        $etudiant->setUidRfid($uid);
 
-        if (!empty($data['qr_code_data'])) {
-            $etudiant->setQrCodeData($data['qr_code_data']);
-        }
+        // QR code = matricule encodé en base64 pour lecture rapide
+        $etudiant->setQrCodeData(base64_encode($data['matricule']));
 
         $this->entityManager->persist($etudiant);
         $this->entityManager->flush();
 
         return new JsonResponse([
-            'id' => $etudiant->getId(),
-            'message' => 'Étudiant créé avec succès'
+            'id'         => $etudiant->getId(),
+            'uidRfid'    => $uid,
+            'qrCodeData' => $etudiant->getQrCodeData(),
+            'message'    => 'Étudiant créé avec succès',
         ], 201);
     }
 
@@ -234,6 +238,13 @@ class EtudiantController extends AbstractController
 
         if (!$etudiant) {
             return new JsonResponse(['error' => 'Étudiant non trouvé'], 404);
+        }
+
+        // Détacher les présences (etudiant_id nullable → on met NULL, les records restent)
+        $presences = $this->entityManager->getRepository(Presence::class)
+            ->findBy(['etudiant' => $etudiant]);
+        foreach ($presences as $p) {
+            $p->setEtudiant(null);
         }
 
         $this->entityManager->remove($etudiant);

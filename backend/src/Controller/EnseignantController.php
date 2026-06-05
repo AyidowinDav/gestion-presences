@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Enseignant;
 use App\Entity\Cours;
+use App\Entity\Presence;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -104,20 +105,24 @@ class EnseignantController extends AbstractController
         $enseignant->setPrenom($data['prenom']);
         $enseignant->setGrade($data['grade']);
 
-        if (!empty($data['uid_rfid'])) {
-            $enseignant->setUidRfid($data['uid_rfid']);
-        }
+        // Génération automatique de l'UID RFID (8 hex uniques)
+        do {
+            $uid = strtoupper(bin2hex(random_bytes(4)));
+        } while ($this->entityManager->getRepository(Enseignant::class)->findOneBy(['uidRfid' => $uid]));
+        $enseignant->setUidRfid($uid);
 
-        if (!empty($data['qr_code_data'])) {
-            $enseignant->setQrCodeData($data['qr_code_data']);
-        }
+        // QR code = initiales + grade encodés
+        $initiales = strtoupper(substr($data['prenom'], 0, 1) . substr($data['nom'], 0, 1));
+        $enseignant->setQrCodeData(base64_encode($initiales . '-' . strtoupper(substr($data['grade'], 0, 3))));
 
         $this->entityManager->persist($enseignant);
         $this->entityManager->flush();
 
         return new JsonResponse([
-            'id' => $enseignant->getId(),
-            'message' => 'Enseignant créé avec succès'
+            'id'         => $enseignant->getId(),
+            'uidRfid'    => $uid,
+            'qrCodeData' => $enseignant->getQrCodeData(),
+            'message'    => 'Enseignant créé avec succès',
         ], 201);
     }
 
@@ -190,6 +195,18 @@ class EnseignantController extends AbstractController
 
         if (!$enseignant) {
             return new JsonResponse(['error' => 'Enseignant non trouvé'], 404);
+        }
+
+        // Détacher les présences (enseignant_id nullable → NULL, les records restent)
+        $presences = $this->entityManager->getRepository(Presence::class)
+            ->findBy(['enseignant' => $enseignant]);
+        foreach ($presences as $p) {
+            $p->setEnseignant(null);
+        }
+
+        // Détacher les cours (enseignant_id nullable sur Cours)
+        foreach ($enseignant->getCours() as $cours) {
+            $cours->setEnseignant(null);
         }
 
         $this->entityManager->remove($enseignant);

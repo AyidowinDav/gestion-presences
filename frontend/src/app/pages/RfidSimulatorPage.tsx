@@ -1,6 +1,6 @@
-﻿import { useState, useEffect } from 'react';
-import { Radio, CheckCircle, XCircle, Clock, User, BookOpen, MapPin, LogIn, LogOut, AlertTriangle, Info, RefreshCw, Search } from 'lucide-react';
-import apiService, { Etudiant, Enseignant } from '../services/api';
+﻿import { useState } from 'react';
+import { Radio, XCircle, Clock, User, BookOpen, MapPin, LogIn, LogOut, AlertTriangle, Info, RefreshCw, Search, Filter, X } from 'lucide-react';
+import apiService from '../services/api';
 import { useAppData } from '../context/AppDataContext';
 
 interface ScanResult {
@@ -49,28 +49,69 @@ export default function RFIDSimulatorPage() {
   const [result, setResult] = useState<ScanResult | null>(null);
   const [history, setHistory] = useState<ScanResult[]>([]);
 
-  const usersWithRfid = [
-    ...data.students.filter(e => e.uidRfid).map(e => ({
-      uid: e.uidRfid as string,
-      label: `${e.prenom} ${e.nom}`,
-      sub: `${e.niveau || ''} — ${e.filiere?.nom || ''}`,
-      type: 'Étudiant',
-    })),
-    ...data.teachers.filter(e => e.uidRfid).map(e => ({
-      uid: e.uidRfid as string,
-      label: `${e.prenom} ${e.nom}`,
-      sub: e.grade || '',
-      type: 'Enseignant',
-    })),
-  ];
+  // ── Filtres Filière / Option / Niveau ─────────────────────────────────────
+  const [filterFiliere, setFilterFiliere] = useState('');
+  const [filterOption,  setFilterOption]  = useState('');
+  const [filterNiveau,  setFilterNiveau]  = useState('');
+
+  const filteredOptionsForDropdown = data.options.filter(o =>
+    !filterFiliere || o.filiere_id === parseInt(filterFiliere) || o.filiere?.id === parseInt(filterFiliere)
+  );
+
+  const niveaux = [...new Set(
+    data.students.map(s => s.niveau).filter(Boolean)
+  )].sort();
+
+  const handleFiliereChange = (val: string) => {
+    setFilterFiliere(val);
+    setFilterOption('');
+  };
+
+  // ── Liste d'utilisateurs (étudiants + enseignants avec badge) ──────────────
+  const studentsWithRfid = data.students.filter(e => e.uidRfid).map(e => ({
+    uid:      e.uidRfid as string,
+    label:    `${e.prenom} ${e.nom}`,
+    sub:      [e.niveau, e.filiere?.nom, e.options?.nom].filter(Boolean).join(' — '),
+    type:     'Étudiant' as const,
+    filiere:  e.filiere?.id,
+    option:   e.options?.id,
+    niveau:   e.niveau,
+  }));
+
+  const teachersWithRfid = data.teachers.filter(e => e.uidRfid).map(e => ({
+    uid:   e.uidRfid as string,
+    label: `${e.prenom} ${e.nom}`,
+    sub:   e.grade || '',
+    type:  'Enseignant' as const,
+    filiere: undefined as number | undefined,
+    option:  undefined as number | undefined,
+    niveau:  undefined as string | undefined,
+  }));
+
+  // Filtrage par dropdowns (filière/option/niveau s'appliquent uniquement aux étudiants)
+  const hasDropdownFilter = !!(filterFiliere || filterOption || filterNiveau);
+
+  const filteredStudents = studentsWithRfid.filter(u => {
+    if (filterFiliere && u.filiere !== parseInt(filterFiliere)) return false;
+    if (filterOption  && u.option  !== parseInt(filterOption))  return false;
+    if (filterNiveau  && u.niveau  !== filterNiveau)            return false;
+    return true;
+  });
+
+  // Quand un filtre dropdown est actif, on masque les enseignants
+  const allUsers = hasDropdownFilter
+    ? filteredStudents
+    : [...studentsWithRfid, ...teachersWithRfid];
 
   const filteredUsers = userSearch.trim()
-    ? usersWithRfid.filter(u =>
+    ? allUsers.filter(u =>
         u.label.toLowerCase().includes(userSearch.toLowerCase()) ||
         u.uid.toLowerCase().includes(userSearch.toLowerCase()) ||
         u.sub.toLowerCase().includes(userSearch.toLowerCase())
       )
-    : usersWithRfid;
+    : allUsers;
+
+  const totalWithRfid = studentsWithRfid.length + teachersWithRfid.length;
 
   const handleScan = async () => {
     if (!uid.trim()) return;
@@ -151,24 +192,77 @@ export default function RFIDSimulatorPage() {
           </div>
 
           {/* Remplissage rapide */}
-          {usersWithRfid.length > 0 && (
+          {totalWithRfid > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-medium text-gray-500">
-                  Utilisateurs avec badge
-                  <span className="ml-1 text-gray-400">
-                    ({filteredUsers.length}{userSearch ? `/${usersWithRfid.length}` : ''})
-                  </span>
+                <p className="text-xs font-medium text-gray-500 flex items-center gap-1">
+                  <Filter className="w-3 h-3" />
+                  Filtrer les étudiants
+                </p>
+                {hasDropdownFilter && (
+                  <button
+                    onClick={() => { setFilterFiliere(''); setFilterOption(''); setFilterNiveau(''); }}
+                    className="text-xs text-slate-600 hover:underline flex items-center gap-0.5"
+                  >
+                    <X className="w-3 h-3" /> Réinitialiser
+                  </button>
+                )}
+              </div>
+
+              {/* Sélecteurs Filière / Option / Niveau */}
+              <div className="grid grid-cols-3 gap-1.5 mb-2">
+                <select
+                  value={filterFiliere}
+                  onChange={e => handleFiliereChange(e.target.value)}
+                  className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:ring-2 focus:ring-slate-300 outline-none"
+                >
+                  <option value="">Filière</option>
+                  {data.filieres.map(f => (
+                    <option key={f.id} value={f.id}>{f.nom}</option>
+                  ))}
+                </select>
+                <select
+                  value={filterOption}
+                  onChange={e => setFilterOption(e.target.value)}
+                  disabled={!filterFiliere}
+                  className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:ring-2 focus:ring-slate-300 outline-none disabled:bg-gray-50 disabled:text-gray-400"
+                >
+                  <option value="">Option</option>
+                  {filteredOptionsForDropdown.map(o => (
+                    <option key={o.id} value={o.id}>{o.nom}</option>
+                  ))}
+                </select>
+                <select
+                  value={filterNiveau}
+                  onChange={e => setFilterNiveau(e.target.value)}
+                  className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:ring-2 focus:ring-slate-300 outline-none"
+                >
+                  <option value="">Niveau</option>
+                  {niveaux.map(n => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Compteur + barre de recherche */}
+              <div className="flex items-center justify-between mb-1.5">
+                <p className="text-xs text-gray-400">
+                  {filteredUsers.length} affiché{filteredUsers.length > 1 ? 's' : ''}
+                  {(hasDropdownFilter || userSearch) && ` / ${totalWithRfid} total`}
+                  {hasDropdownFilter && !userSearch && (
+                    <span className="ml-1 text-slate-600 font-medium">
+                      — étudiants seulement
+                    </span>
+                  )}
                 </p>
               </div>
-              {/* Barre de recherche */}
               <div className="relative mb-2">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
                 <input
                   type="text"
                   value={userSearch}
                   onChange={e => setUserSearch(e.target.value)}
-                  placeholder="Rechercher un utilisateur…"
+                  placeholder="Rechercher par nom ou UID…"
                   className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-slate-300 outline-none"
                 />
               </div>
@@ -200,7 +294,7 @@ export default function RFIDSimulatorPage() {
             </div>
           )}
 
-          {usersWithRfid.length === 0 && (
+          {totalWithRfid === 0 && (
             <div className="flex items-start gap-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
               <Info className="w-4 h-4 text-slate-700 mt-0.5 flex-shrink-0" />
               <p className="text-xs text-slate-700">Aucun utilisateur avec badge RFID. Assignez des UIDs depuis les pages Étudiants ou Enseignants.</p>

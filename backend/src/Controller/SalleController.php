@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Salle;
+use App\Entity\Seance;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -139,6 +140,18 @@ class SalleController extends AbstractController
 
         if (!$salle) {
             return new JsonResponse(['error' => 'Salle non trouvée'], 404);
+        }
+
+        $seancesCount = (int) $this->entityManager->getRepository(Seance::class)
+            ->createQueryBuilder('s')->select('COUNT(s.id)')
+            ->where('s.salle = :salle')->setParameter('salle', $salle)
+            ->getQuery()->getSingleScalarResult();
+
+        if ($seancesCount > 0) {
+            return new JsonResponse([
+                'error'   => 'Suppression impossible',
+                'message' => "Cette salle est utilisée dans $seancesCount séance(s). Supprimez-les d'abord.",
+            ], 400);
         }
 
         $this->entityManager->remove($salle);

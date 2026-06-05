@@ -14,10 +14,14 @@ export default function SessionsPage() {
   const sessions = data.sessions;
   const courses = data.courses;
   const rooms = data.rooms;
+  const filieres = data.filieres;
+  const options = data.options;
   const [localError, setLocalError] = useState('');
   const error = localError || contextError;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
+  const [selectedFiliere, setSelectedFiliere] = useState('');
+  const [selectedOption, setSelectedOption] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
@@ -25,14 +29,30 @@ export default function SessionsPage() {
 
   const loadData = () => { setLocalError(''); refreshSessions(); };
 
+  // Options dépendantes de la filière sélectionnée
+  const filteredOptionsForSelect = options.filter(o =>
+    !selectedFiliere ||
+    o.filiere_id === parseInt(selectedFiliere) ||
+    o.filiere?.id === parseInt(selectedFiliere)
+  );
+
+  const handleFiliereChange = (val: string) => {
+    setSelectedFiliere(val);
+    setSelectedOption('');
+  };
+
   const filteredSessions = sessions.filter(session => {
     if (!session.cours) return false;
     const matchesSearch = (session.cours.intitule ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (session.cours.code ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (session.salle?.nom ?? '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesNiveau = !selectedNiveau || session.cours.niveau === selectedNiveau;
-    return matchesSearch && matchesNiveau;
+    const matchesFiliere = !selectedFiliere || session.cours.filiere?.id === parseInt(selectedFiliere);
+    const matchesOption = !selectedOption || session.cours.options?.id === parseInt(selectedOption);
+    return matchesSearch && matchesNiveau && matchesFiliere && matchesOption;
   });
+
+  const hasActiveFilters = !!selectedNiveau || !!selectedFiliere || !!selectedOption;
 
   const handleDelete = async (id: number) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer cette séance ?')) {
@@ -150,7 +170,34 @@ export default function SessionsPage() {
       {/* Filtres */}
       {showFilters && (
         <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Filière</label>
+              <select
+                value={selectedFiliere}
+                onChange={(e) => handleFiliereChange(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
+              >
+                <option value="">Toutes les filières</option>
+                {filieres.map(f => (
+                  <option key={f.id} value={f.id}>{f.nom}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Option</label>
+              <select
+                value={selectedOption}
+                onChange={(e) => setSelectedOption(e.target.value)}
+                disabled={!selectedFiliere}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 disabled:bg-gray-100 disabled:text-gray-400"
+              >
+                <option value="">Toutes les options</option>
+                {filteredOptionsForSelect.map(o => (
+                  <option key={o.id} value={o.id}>{o.nom}</option>
+                ))}
+              </select>
+            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Niveau</label>
               <select
@@ -165,6 +212,14 @@ export default function SessionsPage() {
               </select>
             </div>
           </div>
+          {hasActiveFilters && (
+            <button
+              onClick={() => { setSelectedFiliere(''); setSelectedOption(''); setSelectedNiveau(''); }}
+              className="mt-3 text-sm text-slate-600 hover:underline"
+            >
+              Effacer les filtres
+            </button>
+          )}
         </div>
       )}
 
@@ -176,6 +231,9 @@ export default function SessionsPage() {
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Cours
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Filière / Option
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Salle
@@ -206,6 +264,12 @@ export default function SessionsPage() {
                           {session.cours.enseignant.prenom} {session.cours.enseignant.nom}
                         </div>
                       )}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <div>
+                      <div className="font-medium">{session.cours.filiere?.nom ?? '—'}</div>
+                      <div className="text-gray-500 text-xs">{session.cours.options?.nom ?? 'Toutes options'}</div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">

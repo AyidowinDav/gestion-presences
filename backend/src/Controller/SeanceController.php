@@ -347,6 +347,7 @@ class SeanceController extends AbstractController
                 'code'      => $cours->getCode(),
                 'intitule'  => $cours->getIntitule(),
                 'niveau'    => $cours->getNiveau(),
+                'semestre'  => $cours->getSemestre(),
                 'enseignant' => $cours->getEnseignant() ? [
                     'id'     => $cours->getEnseignant()->getId(),
                     'nom'    => $cours->getEnseignant()->getNom(),
@@ -354,8 +355,9 @@ class SeanceController extends AbstractController
                     'grade'  => $cours->getEnseignant()->getGrade(),
                 ] : null,
                 'filiere' => $cours->getFiliere() ? [
-                    'id'  => $cours->getFiliere()->getId(),
-                    'nom' => $cours->getFiliere()->getNom(),
+                    'id'   => $cours->getFiliere()->getId(),
+                    'nom'  => $cours->getFiliere()->getNom(),
+                    'code' => $cours->getFiliere()->getCode(),
                 ] : null,
                 'options' => $cours->getOptions() ? [
                     'id'   => $cours->getOptions()->getId(),

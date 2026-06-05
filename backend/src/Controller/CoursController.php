@@ -6,6 +6,7 @@ use App\Entity\Cours;
 use App\Entity\Enseignant;
 use App\Entity\Filiere;
 use App\Entity\Options;
+use App\Entity\Seance;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -232,6 +233,18 @@ class CoursController extends AbstractController
 
         if (!$cours) {
             return new JsonResponse(['error' => 'Cours non trouvé'], 404);
+        }
+
+        $seancesCount = (int) $this->entityManager->getRepository(Seance::class)
+            ->createQueryBuilder('s')->select('COUNT(s.id)')
+            ->where('s.cours = :cours')->setParameter('cours', $cours)
+            ->getQuery()->getSingleScalarResult();
+
+        if ($seancesCount > 0) {
+            return new JsonResponse([
+                'error'   => 'Suppression impossible',
+                'message' => "Ce cours possède $seancesCount séance(s). Supprimez-les d'abord.",
+            ], 400);
         }
 
         $this->entityManager->remove($cours);

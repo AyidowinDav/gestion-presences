@@ -606,11 +606,25 @@ export default function CalendarPage() {
                                 className={`${cfg.bg} border-2 ${cfg.border} rounded cursor-pointer flex flex-col justify-between transition-all ${isSelected ? 'ring-2 ring-white brightness-125' : 'hover:brightness-110'}`}
                                 onClick={() => openDetail(s)}>
                                 <div className="font-black text-white text-[10px] leading-tight truncate">{s.cours.code}</div>
-                                <div className="text-slate-300 text-[9px] truncate">
-                                  {selectedSalle
-                                    ? `${s.cours.filiere?.nom || ''} | ${s.cours.options?.nom || ''} | ${s.cours.niveau}`
-                                    : (s.salle?.nom || '—')}
-                                </div>
+                                {selectedSalle ? (
+                                  <div className="flex flex-wrap gap-0.5">
+                                    {s.cours.filiere && (
+                                      <span className="bg-slate-700 text-slate-100 text-[8px] px-1 rounded leading-tight">
+                                        {s.cours.filiere.code || s.cours.filiere.nom}
+                                      </span>
+                                    )}
+                                    {s.cours.options && (
+                                      <span className="bg-slate-700 text-slate-100 text-[8px] px-1 rounded leading-tight">
+                                        {s.cours.options.code || s.cours.options.nom}
+                                      </span>
+                                    )}
+                                    <span className="bg-slate-600 text-white text-[8px] px-1 rounded leading-tight font-semibold">
+                                      {s.cours.niveau}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div className="text-slate-300 text-[9px] truncate">{s.salle?.nom || '—'}</div>
+                                )}
                                 <div className="text-slate-200 text-[9px]">{s.heureDebut} – {s.heureFin}</div>
                                 <div className="text-slate-300 text-[9px] truncate">
                                   {s.cours.enseignant
