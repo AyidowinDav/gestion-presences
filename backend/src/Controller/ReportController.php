@@ -230,15 +230,15 @@ class ReportController extends AbstractController
     {
         $qb = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
             ->leftJoin('s.cours', 'c')
-            ->leftJoin('c.filiere', 'f')
+            ->leftJoin('c.filieres', 'f')
             ->leftJoin('c.enseignant', 'ens')
-            ->select('s', 'c', 'f', 'ens')
+            ->select('s', 'c', 'ens')
             ->orderBy('s.date', 'ASC')
             ->addOrderBy('s.heureDebut', 'ASC');
 
         if ($start)     $qb->andWhere('s.date >= :start')->setParameter('start', $start);
         if ($end)       $qb->andWhere('s.date <= :end')->setParameter('end', $end);
-        if ($filiereId) $qb->andWhere('c.filiere = :fid')->setParameter('fid', $filiereId);
+        if ($filiereId) $qb->andWhere('f.id = :fid')->setParameter('fid', $filiereId);
         if ($niveau)    $qb->andWhere('c.niveau = :niv')->setParameter('niv', $niveau);
         if ($coursId)   $qb->andWhere('c.id = :cid')->setParameter('cid', $coursId);
 

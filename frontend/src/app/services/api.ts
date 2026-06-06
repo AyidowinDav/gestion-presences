@@ -60,8 +60,12 @@ export interface Cours {
   credits?: number;
   nbHeures?: number;
   enseignant?: Enseignant;
+  // Nouveau modèle : un cours peut concerner plusieurs filières / options
+  filieres?: Filiere[];
+  options?: Option[];
+  // Rétro-compatibilité : premier élément (ancien format)
   filiere?: Filiere;
-  options?: Option;
+  option?: Option;
 }
 
 export interface Seance {
@@ -148,6 +152,10 @@ interface CoursData {
   credits?: number;
   nbHeures?: number;
   enseignant_id?: number;
+  // Nouveau modèle : plusieurs filières / options
+  filiere_ids?: number[];
+  option_ids?: number[];
+  // Rétro-compatibilité
   filiere_id?: number;
   option_id?: number;
 }

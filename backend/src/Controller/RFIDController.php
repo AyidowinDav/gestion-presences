@@ -88,10 +88,8 @@ class RFIDController extends AbstractController
         // Charger toutes les séances du jour
         $seancesAujourdhui = $this->entityManager->getRepository(Seance::class)
             ->createQueryBuilder('s')
-            ->select('s', 'c', 'cf', 'co', 'sa', 'ens')
+            ->select('s', 'c', 'sa', 'ens')
             ->innerJoin('s.cours', 'c')
-            ->leftJoin('c.filiere', 'cf')
-            ->leftJoin('c.options', 'co')
             ->leftJoin('s.salle', 'sa')
             ->leftJoin('c.enseignant', 'ens')
             ->where('s.date >= :todayStart AND s.date < :todayEnd')

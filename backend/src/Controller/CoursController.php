@@ -24,27 +24,13 @@ class CoursController extends AbstractController
     public function checkUnique(Request $request): JsonResponse
     {
         $code      = $request->query->get('code', '');
-        $filiereId = $request->query->get('filiere_id');
-        $optionId  = $request->query->get('option_id');
         $excludeId = $request->query->get('exclude_id');
 
-        // Doublon = même code ET même filière ET même option
+        // Un cours = une matière unique : doublon = même code.
         $qb = $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
             ->select('COUNT(c.id)')
             ->where('c.code = :code')
             ->setParameter('code', $code);
-
-        if ($filiereId) {
-            $qb->andWhere('c.filiere = :filiereId')->setParameter('filiereId', $filiereId);
-        } else {
-            $qb->andWhere('c.filiere IS NULL');
-        }
-
-        if ($optionId) {
-            $qb->andWhere('c.options = :optionId')->setParameter('optionId', $optionId);
-        } else {
-            $qb->andWhere('c.options IS NULL');
-        }
 
         if ($excludeId) {
             $qb->andWhere('c.id != :excludeId')->setParameter('excludeId', $excludeId);
@@ -60,37 +46,28 @@ class CoursController extends AbstractController
     {
         try {
             $filiereId = $request->query->get('filiere_id');
-            $optionId = $request->query->get('option_id');
-            $niveau = $request->query->get('niveau');
-            $semestre = $request->query->get('semestre');
-            $search = $request->query->get('search');
+            $optionId  = $request->query->get('option_id');
+            $niveau    = $request->query->get('niveau');
+            $semestre  = $request->query->get('semestre');
+            $search    = $request->query->get('search');
 
             $qb = $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
-                ->leftJoin('c.enseignant', 'e')
-                ->leftJoin('c.filiere', 'f')
-                ->leftJoin('c.options', 'o')
-                ->select('c', 'e', 'f', 'o');
+                ->leftJoin('c.enseignant', 'e')->addSelect('e');
 
             if ($filiereId) {
-                $qb->andWhere('c.filiere = :filiereId')
-                   ->setParameter('filiereId', $filiereId);
+                $qb->innerJoin('c.filieres', 'f')
+                   ->andWhere('f.id = :filiereId')->setParameter('filiereId', $filiereId);
             }
-
             if ($optionId) {
-                $qb->andWhere('c.options = :optionId')
-                   ->setParameter('optionId', $optionId);
+                $qb->innerJoin('c.optionsList', 'o')
+                   ->andWhere('o.id = :optionId')->setParameter('optionId', $optionId);
             }
-
             if ($niveau) {
-                $qb->andWhere('c.niveau = :niveau')
-                   ->setParameter('niveau', $niveau);
+                $qb->andWhere('c.niveau = :niveau')->setParameter('niveau', $niveau);
             }
-
             if ($semestre) {
-                $qb->andWhere('c.semestre = :semestre')
-                   ->setParameter('semestre', $semestre);
+                $qb->andWhere('c.semestre = :semestre')->setParameter('semestre', $semestre);
             }
-
             if ($search) {
                 $qb->andWhere('c.code LIKE :search OR c.intitule LIKE :search')
                    ->setParameter('search', '%' . $search . '%');
@@ -121,32 +98,15 @@ class CoursController extends AbstractController
             return new JsonResponse(['error' => 'Code, intitulé, niveau et semestre sont requis'], 400);
         }
 
-        // Résolution filière / option
-        $filiere = !empty($data['filiere_id'])
-            ? $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id'])
-            : null;
-        $option = !empty($data['option_id'])
-            ? $this->entityManager->getRepository(Options::class)->find($data['option_id'])
-            : null;
-
-        // Doublon = même code ET même filière ET même option
-        $dupQb = $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
+        // Doublon = même code (matière unique)
+        $dup = (int) $this->entityManager->getRepository(Cours::class)->createQueryBuilder('c')
             ->select('COUNT(c.id)')
-            ->where('c.code = :code')->setParameter('code', $data['code']);
-        if ($filiere) {
-            $dupQb->andWhere('c.filiere = :fil')->setParameter('fil', $filiere);
-        } else {
-            $dupQb->andWhere('c.filiere IS NULL');
-        }
-        if ($option) {
-            $dupQb->andWhere('c.options = :opt')->setParameter('opt', $option);
-        } else {
-            $dupQb->andWhere('c.options IS NULL');
-        }
-        if ((int)$dupQb->getQuery()->getSingleScalarResult() > 0) {
+            ->where('c.code = :code')->setParameter('code', $data['code'])
+            ->getQuery()->getSingleScalarResult();
+        if ($dup > 0) {
             return new JsonResponse([
-                'error'   => 'Ce code de cours existe déjà pour cette filière/option',
-                'message' => 'Un cours avec ce code existe déjà pour la même filière et la même option. Changez la filière ou l\'option pour réutiliser ce code.',
+                'error'   => 'Ce code de cours existe déjà',
+                'message' => 'Un cours avec ce code existe déjà. Choisissez un autre code.',
             ], 409);
         }
 
@@ -155,8 +115,8 @@ class CoursController extends AbstractController
         $cours->setIntitule($data['intitule']);
         $cours->setNiveau($data['niveau']);
         $cours->setSemestre((int)$data['semestre']);
-        $cours->setCredits((int)($data['credits'] ?? 3));
-        $cours->setNbHeures((int)($data['nbHeures'] ?? $data['nb_heures'] ?? $data['heures'] ?? 24));
+        $cours->setCredits((int)($data['credits'] ?? 0));
+        $cours->setNbHeures((int)($data['nbHeures'] ?? $data['nb_heures'] ?? $data['heures'] ?? 0));
 
         if (!empty($data['enseignant_id'])) {
             $enseignant = $this->entityManager->getRepository(Enseignant::class)->find($data['enseignant_id']);
@@ -165,12 +125,8 @@ class CoursController extends AbstractController
             }
         }
 
-        if ($filiere) {
-            $cours->setFiliere($filiere);
-        }
-        if ($option) {
-            $cours->setOptions($option);
-        }
+        $this->applyFilieres($cours, $data);
+        $this->applyOptions($cours, $data);
 
         $this->entityManager->persist($cours);
         $this->entityManager->flush();
@@ -208,44 +164,28 @@ class CoursController extends AbstractController
 
         $data = json_decode($request->getContent(), true);
 
-        if (isset($data['code'])) {
-            $cours->setCode($data['code']);
-        }
-        if (isset($data['intitule'])) {
-            $cours->setIntitule($data['intitule']);
-        }
-        if (isset($data['niveau'])) {
-            $cours->setNiveau($data['niveau']);
-        }
-        if (isset($data['semestre'])) {
-            $cours->setSemestre((int)$data['semestre']);
-        }
-        if (isset($data['credits'])) {
-            $cours->setCredits((int)$data['credits']);
-        }
-        if (isset($data['nbHeures'])) {
-            $cours->setNbHeures((int)$data['nbHeures']);
+        if (isset($data['code']))     { $cours->setCode($data['code']); }
+        if (isset($data['intitule'])) { $cours->setIntitule($data['intitule']); }
+        if (isset($data['niveau']))   { $cours->setNiveau($data['niveau']); }
+        if (isset($data['semestre'])) { $cours->setSemestre((int)$data['semestre']); }
+        if (isset($data['credits']))  { $cours->setCredits((int)$data['credits']); }
+        if (isset($data['nbHeures'])) { $cours->setNbHeures((int)$data['nbHeures']); }
+
+        if (array_key_exists('enseignant_id', $data)) {
+            $enseignant = !empty($data['enseignant_id'])
+                ? $this->entityManager->getRepository(Enseignant::class)->find($data['enseignant_id'])
+                : null;
+            $cours->setEnseignant($enseignant);
         }
 
-        if (!empty($data['enseignant_id'])) {
-            $enseignant = $this->entityManager->getRepository(Enseignant::class)->find($data['enseignant_id']);
-            if ($enseignant) {
-                $cours->setEnseignant($enseignant);
-            }
+        // Filières / options : remplacées seulement si la clé est fournie
+        if (array_key_exists('filiere_ids', $data) || array_key_exists('filiere_id', $data)) {
+            $cours->clearFilieres();
+            $this->applyFilieres($cours, $data);
         }
-
-        if (!empty($data['filiere_id'])) {
-            $filiere = $this->entityManager->getRepository(Filiere::class)->find($data['filiere_id']);
-            if ($filiere) {
-                $cours->setFiliere($filiere);
-            }
-        }
-
-        if (!empty($data['option_id'])) {
-            $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
-            if ($option) {
-                $cours->setOptions($option);
-            }
+        if (array_key_exists('option_ids', $data) || array_key_exists('option_id', $data)) {
+            $cours->clearOptions();
+            $this->applyOptions($cours, $data);
         }
 
         $this->entityManager->flush();
@@ -280,8 +220,39 @@ class CoursController extends AbstractController
         return new JsonResponse(['message' => 'Cours supprimé avec succès']);
     }
 
+    /** Accepte filiere_ids (tableau) ou filiere_id (unique, rétro-compat). */
+    private function applyFilieres(Cours $cours, array $data): void
+    {
+        $ids = $data['filiere_ids'] ?? (!empty($data['filiere_id']) ? [$data['filiere_id']] : []);
+        foreach ((array) $ids as $fid) {
+            if (!$fid) { continue; }
+            $f = $this->entityManager->getRepository(Filiere::class)->find($fid);
+            if ($f) { $cours->addFiliere($f); }
+        }
+    }
+
+    /** Accepte option_ids (tableau) ou option_id (unique, rétro-compat). */
+    private function applyOptions(Cours $cours, array $data): void
+    {
+        $ids = $data['option_ids'] ?? (!empty($data['option_id']) ? [$data['option_id']] : []);
+        foreach ((array) $ids as $oid) {
+            if (!$oid) { continue; }
+            $o = $this->entityManager->getRepository(Options::class)->find($oid);
+            if ($o) { $cours->addOption($o); }
+        }
+    }
+
     private function formatCours(Cours $cours): array
     {
+        $filieres = [];
+        foreach ($cours->getFilieres() as $f) {
+            $filieres[] = ['id' => $f->getId(), 'nom' => $f->getNom(), 'code' => $f->getCode()];
+        }
+        $options = [];
+        foreach ($cours->getOptionsList() as $o) {
+            $options[] = ['id' => $o->getId(), 'nom' => $o->getNom(), 'code' => $o->getCode()];
+        }
+
         return [
             'id' => $cours->getId(),
             'code' => $cours->getCode(),
@@ -296,16 +267,12 @@ class CoursController extends AbstractController
                 'prenom' => $cours->getEnseignant()->getPrenom(),
                 'grade' => $cours->getEnseignant()->getGrade()
             ] : null,
-            'filiere' => $cours->getFiliere() ? [
-                'id' => $cours->getFiliere()->getId(),
-                'nom' => $cours->getFiliere()->getNom(),
-                'code' => $cours->getFiliere()->getCode()
-            ] : null,
-            'options' => $cours->getOptions() ? [
-                'id'  => $cours->getOptions()->getId(),
-                'nom' => $cours->getOptions()->getNom(),
-                'code'=> $cours->getOptions()->getCode(),
-            ] : null
+            // Nouveau modèle : tableaux
+            'filieres' => $filieres,
+            'options'  => $options,
+            // Rétro-compatibilité : premier élément (ancien format)
+            'filiere' => $filieres[0] ?? null,
+            'option'  => $options[0] ?? null,
         ];
     }
 }

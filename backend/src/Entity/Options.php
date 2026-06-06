@@ -34,7 +34,7 @@ class Options
     /**
      * @var Collection<int, Cours>
      */
-    #[ORM\OneToMany(targetEntity: Cours::class, mappedBy: 'options')]
+    #[ORM\ManyToMany(targetEntity: Cours::class, mappedBy: 'optionsList')]
     private Collection $cours;
 
     public function __construct()
@@ -120,7 +120,7 @@ class Options
     {
         if (!$this->cours->contains($cour)) {
             $this->cours->add($cour);
-            $cour->setOptions($this);
+            $cour->addOption($this);
         }
         return $this;
     }
@@ -128,9 +128,7 @@ class Options
     public function removeCour(Cours $cour): static
     {
         if ($this->cours->removeElement($cour)) {
-            if ($cour->getOptions() === $this) {
-                $cour->setOptions(null);
-            }
+            $cour->removeOption($this);
         }
         return $this;
     }

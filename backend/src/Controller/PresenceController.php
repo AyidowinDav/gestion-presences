@@ -36,19 +36,20 @@ class PresenceController extends AbstractController
                 ->leftJoin('e.options', 'eo')
                 ->leftJoin('p.seance', 's')
                 ->leftJoin('s.cours', 'c')
-                ->leftJoin('c.filiere', 'f')
-                ->leftJoin('c.options', 'o')
+                ->leftJoin('c.filieres', 'f')
+                ->leftJoin('c.optionsList', 'o')
                 ->leftJoin('c.enseignant', 'ens')
-                ->select('p', 'e', 'ef', 'eo', 's', 'c', 'f', 'o', 'ens')
+                // f et o : jointures pour filtrage uniquement (collections, non sélectionnées)
+                ->select('p', 'e', 'ef', 'eo', 's', 'c', 'ens')
                 ->orderBy('p.heureEntree', 'DESC');
 
             if ($filiereId) {
-                $qb->andWhere('c.filiere = :filiereId')
+                $qb->andWhere('f.id = :filiereId')
                    ->setParameter('filiereId', $filiereId);
             }
 
             if ($optionId) {
-                $qb->andWhere('c.options = :optionId')
+                $qb->andWhere('o.id = :optionId')
                    ->setParameter('optionId', $optionId);
             }
 

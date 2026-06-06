@@ -38,7 +38,7 @@ class Filiere
     /**
      * @var Collection<int, Cours>
      */
-    #[ORM\OneToMany(targetEntity: Cours::class, mappedBy: 'filiere')]
+    #[ORM\ManyToMany(targetEntity: Cours::class, mappedBy: 'filieres')]
     private Collection $cours;
 
     public function __construct()
@@ -141,7 +141,7 @@ class Filiere
     {
         if (!$this->cours->contains($cour)) {
             $this->cours->add($cour);
-            $cour->setFiliere($this);
+            $cour->addFiliere($this);
         }
         return $this;
     }
@@ -149,9 +149,7 @@ class Filiere
     public function removeCour(Cours $cour): static
     {
         if ($this->cours->removeElement($cour)) {
-            if ($cour->getFiliere() === $this) {
-                $cour->setFiliere(null);
-            }
+            $cour->removeFiliere($this);
         }
         return $this;
     }

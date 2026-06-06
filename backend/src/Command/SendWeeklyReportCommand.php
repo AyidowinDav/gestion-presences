@@ -111,8 +111,7 @@ class SendWeeklyReportCommand extends Command
         // Séances de la semaine
         $seances = $this->em->getRepository(Seance::class)->createQueryBuilder('s')
             ->leftJoin('s.cours', 'c')
-            ->leftJoin('c.filiere', 'f')
-            ->select('s', 'c', 'f')
+            ->select('s', 'c')
             ->where('s.date BETWEEN :start AND :end')
             ->setParameter('start', $start)
             ->setParameter('end', $end)

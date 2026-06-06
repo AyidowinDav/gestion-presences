@@ -65,7 +65,7 @@ interface CourseDetailViewProps {
 export default function CourseDetailView({ courseId, onClose }: CourseDetailViewProps) {
   const { data } = useAppData();
   const raw = data.courses.find(c => c.id === courseId) as any;
-  const course = raw ? { ...raw, option: raw.options || raw.option } : null;
+  const course = raw ?? null;
   const [activeTab, setActiveTab] = useState<'info' | 'seances' | 'stats'>('info');
 
   if (!course) {
@@ -233,16 +233,28 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
               <div className="bg-gray-50 p-4 rounded-lg">
                 <h3 className="font-semibold text-gray-900 mb-3">Programme</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {course.filiere && (
+                  {(course.filieres || []).length > 0 && (
                     <div>
-                      <div className="text-sm text-gray-600">Filière</div>
-                      <div className="font-medium text-gray-900">{course.filiere.nom} ({course.filiere.code})</div>
+                      <div className="text-sm text-gray-600">Filière(s)</div>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {course.filieres.map((f: any) => (
+                          <span key={f.id} className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-800">
+                            {f.nom} ({f.code})
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
-                  {course.option && (
+                  {(course.options || []).length > 0 && (
                     <div>
-                      <div className="text-sm text-gray-600">Option</div>
-                      <div className="font-medium text-gray-900">{course.option.nom} ({course.option.code})</div>
+                      <div className="text-sm text-gray-600">Option(s)</div>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {course.options.map((o: any) => (
+                          <span key={o.id} className="px-2 py-0.5 text-xs font-medium rounded-full bg-emerald-100 text-emerald-800">
+                            {o.nom} ({o.code})
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

@@ -3,7 +3,11 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    # Sessions stockées dans le projet (var/sessions) pour éviter les conflits
+    # de permission avec le dossier partagé c:/wamp64/tmp (Apache/WAMP).
+    session:
+        handler_id: null
+        save_path: '%kernel.project_dir%/var/sessions'
 
     #esi: true
     #fragments: true

@@ -39,13 +39,21 @@ class Cours
     #[ORM\JoinColumn(nullable: true)]
     private ?Enseignant $enseignant = null;
 
-    #[ORM\ManyToOne(inversedBy: 'cours')]
-    #[ORM\JoinColumn(nullable: true)]
-    private ?Filiere $filiere = null;
+    /**
+     * Un cours peut concerner plusieurs filières (ex. matière partagée GE + Biotech).
+     * @var Collection<int, Filiere>
+     */
+    #[ORM\ManyToMany(targetEntity: Filiere::class, inversedBy: 'cours')]
+    #[ORM\JoinTable(name: 'cours_filiere')]
+    private Collection $filieres;
 
-    #[ORM\ManyToOne(inversedBy: 'cours')]
-    #[ORM\JoinColumn(nullable: true)]
-    private ?Options $options = null;
+    /**
+     * Un cours peut concerner plusieurs options.
+     * @var Collection<int, Options>
+     */
+    #[ORM\ManyToMany(targetEntity: Options::class, inversedBy: 'cours')]
+    #[ORM\JoinTable(name: 'cours_options')]
+    private Collection $optionsList;
 
     /**
      * @var Collection<int, Seance>
@@ -55,7 +63,9 @@ class Cours
 
     public function __construct()
     {
-        $this->seances = new ArrayCollection();
+        $this->filieres    = new ArrayCollection();
+        $this->optionsList = new ArrayCollection();
+        $this->seances     = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -147,26 +157,100 @@ class Cours
         return $this;
     }
 
-    public function getFiliere(): ?Filiere
+    // ── Filières (ManyToMany) ───────────────────────────────────────────────
+    /**
+     * @return Collection<int, Filiere>
+     */
+    public function getFilieres(): Collection
     {
-        return $this->filiere;
+        return $this->filieres;
     }
 
-    public function setFiliere(?Filiere $filiere): static
+    public function addFiliere(Filiere $filiere): static
     {
-        $this->filiere = $filiere;
+        if (!$this->filieres->contains($filiere)) {
+            $this->filieres->add($filiere);
+        }
 
         return $this;
     }
 
-    public function getOptions(): ?Options
+    public function removeFiliere(Filiere $filiere): static
     {
-        return $this->options;
+        $this->filieres->removeElement($filiere);
+
+        return $this;
     }
 
+    public function clearFilieres(): static
+    {
+        $this->filieres->clear();
+
+        return $this;
+    }
+
+    /** Accès rétro-compatible : première filière (ou null). */
+    public function getFiliere(): ?Filiere
+    {
+        return $this->filieres->first() ?: null;
+    }
+
+    /** Rétro-compatible : remplace l'ensemble par une seule filière. */
+    public function setFiliere(?Filiere $filiere): static
+    {
+        $this->filieres->clear();
+        if ($filiere !== null) {
+            $this->filieres->add($filiere);
+        }
+
+        return $this;
+    }
+
+    // ── Options (ManyToMany) ────────────────────────────────────────────────
+    /**
+     * @return Collection<int, Options>
+     */
+    public function getOptionsList(): Collection
+    {
+        return $this->optionsList;
+    }
+
+    public function addOption(Options $option): static
+    {
+        if (!$this->optionsList->contains($option)) {
+            $this->optionsList->add($option);
+        }
+
+        return $this;
+    }
+
+    public function removeOption(Options $option): static
+    {
+        $this->optionsList->removeElement($option);
+
+        return $this;
+    }
+
+    public function clearOptions(): static
+    {
+        $this->optionsList->clear();
+
+        return $this;
+    }
+
+    /** Accès rétro-compatible : première option (ou null). */
+    public function getOptions(): ?Options
+    {
+        return $this->optionsList->first() ?: null;
+    }
+
+    /** Rétro-compatible : remplace l'ensemble par une seule option. */
     public function setOptions(?Options $options): static
     {
-        $this->options = $options;
+        $this->optionsList->clear();
+        if ($options !== null) {
+            $this->optionsList->add($options);
+        }
 
         return $this;
     }

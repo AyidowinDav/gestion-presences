@@ -34,8 +34,8 @@ export default function CoursesPage() {
     const matchesSearch = course.intitule.toLowerCase().includes(searchTerm.toLowerCase()) ||
       course.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (course.enseignant?.nom || '').toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFiliere = !selectedFiliere || course.filiere?.nom === selectedFiliere;
-    const matchesOption = !selectedOption || course.options?.nom === selectedOption;
+    const matchesFiliere = !selectedFiliere || (course.filieres || []).some(f => f.nom === selectedFiliere);
+    const matchesOption = !selectedOption || (course.options || []).some(o => o.nom === selectedOption);
     const matchesNiveau = !selectedNiveau || course.niveau === selectedNiveau;
     const matchesSemestre = !selectedSemestre || course.semestre === parseInt(selectedSemestre);
     return matchesSearch && matchesFiliere && matchesOption && matchesNiveau && matchesSemestre;
@@ -288,10 +288,10 @@ export default function CoursesPage() {
                     {course.enseignant ? `${course.enseignant.nom} ${course.enseignant.prenom}` : '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {course.filiere?.nom || '-'}
+                    {(course.filieres || []).map(f => f.code).join(', ') || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {course.options?.nom || '-'}
+                    {(course.options || []).map(o => o.code).join(', ') || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-slate-800">

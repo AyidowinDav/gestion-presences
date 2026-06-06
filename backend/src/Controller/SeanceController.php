@@ -32,17 +32,19 @@ class SeanceController extends AbstractController
 
             $qb = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
                 ->leftJoin('s.cours', 'c')
-                ->leftJoin('c.filiere', 'f')
-                ->leftJoin('c.options', 'o')
+                ->leftJoin('c.filieres', 'f')
+                ->leftJoin('c.optionsList', 'o')
                 ->leftJoin('s.option', 'so')
                 ->leftJoin('s.salle', 'sal')
                 ->leftJoin('c.enseignant', 'e')
-                ->select('s', 'c', 'f', 'o', 'so', 'sal', 'e')
+                // f et o ne sont pas sélectionnés (collections) : jointures pour le filtrage uniquement,
+                // afin d'éviter un produit cartésien filières × options.
+                ->select('s', 'c', 'so', 'sal', 'e')
                 ->orderBy('s.date', 'DESC')
                 ->addOrderBy('s.heureDebut', 'ASC');
 
             if ($filiereId) {
-                $qb->andWhere('c.filiere = :filiereId')
+                $qb->andWhere('f.id = :filiereId')
                    ->setParameter('filiereId', $filiereId);
             }
 
@@ -156,7 +158,7 @@ class SeanceController extends AbstractController
         $coursConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
             ->leftJoin('s.option', 'so')
             ->leftJoin('s.cours', 'sc')
-            ->leftJoin('sc.options', 'sco')
+            ->leftJoin('sc.optionsList', 'sco')
             ->where('s.cours = :cours')
             ->andWhere('s.date = :date')
             ->andWhere('s.heureDebut < :fin AND s.heureFin > :debut')

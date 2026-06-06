@@ -26,8 +26,8 @@ export default function AddCourseForm({
     semestre: 1,
     credits: 3,
     nbHeures: 24,
-    filiere: null as any,
-    option: null as any,
+    filieres: [] as any[],
+    options: [] as any[],
     enseignant: null as any,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -40,17 +40,28 @@ export default function AddCourseForm({
     }
   };
 
-  const handleFiliereChange = (filiereId: string) => {
-    const selectedFiliere = filieres.find((f: any) => f.id.toString() === filiereId) || null;
-    setFormData(prev => ({
-      ...prev,
-      filiere: selectedFiliere,
-      option: null,
-    }));
+  const toggleFiliere = (f: any) => {
+    setFormData(prev => {
+      const has = prev.filieres.some((x: any) => x.id === f.id);
+      const filieres = has ? prev.filieres.filter((x: any) => x.id !== f.id) : [...prev.filieres, f];
+      const filIds = filieres.map((x: any) => x.id);
+      // retire les options dont la filière n'est plus cochée
+      const opts = prev.options.filter((o: any) => filIds.includes(o.filiere_id));
+      return { ...prev, filieres, options: opts };
+    });
   };
 
-  const filteredOptions = formData.filiere?.id
-    ? options.filter((o: any) => o.filiere_id === formData.filiere.id)
+  const toggleOption = (o: any) => {
+    setFormData(prev => {
+      const has = prev.options.some((x: any) => x.id === o.id);
+      const opts = has ? prev.options.filter((x: any) => x.id !== o.id) : [...prev.options, o];
+      return { ...prev, options: opts };
+    });
+  };
+
+  const selectedFiliereIds = formData.filieres.map((f: any) => f.id);
+  const filteredOptions = selectedFiliereIds.length
+    ? options.filter((o: any) => selectedFiliereIds.includes(o.filiere_id))
     : options;
 
   const validateForm = () => {
@@ -77,8 +88,8 @@ export default function AddCourseForm({
         semestre: formData.semestre,
         credits: formData.credits,
         nbHeures: formData.nbHeures,
-        filiere_id: formData.filiere?.id || undefined,
-        option_id: formData.option?.id || undefined,
+        filiere_ids: formData.filieres.map((f: any) => f.id),
+        option_ids: formData.options.map((o: any) => o.id),
         enseignant_id: formData.enseignant?.id || undefined,
       });
     } catch (err: any) {
@@ -226,35 +237,44 @@ export default function AddCourseForm({
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Filière</label>
-            <select
-              value={formData.filiere?.id?.toString() || ''}
-              onChange={(e) => handleFiliereChange(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none border-gray-300"
-            >
-              <option value="">Sélectionner une filière</option>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Filière(s)</label>
+            <div className="border border-gray-300 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1">
               {filieres.map((f: any) => (
-                <option key={f.id} value={f.id.toString()}>{f.nom} ({f.code})</option>
+                <label key={f.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 rounded px-1 py-0.5">
+                  <input
+                    type="checkbox"
+                    checked={selectedFiliereIds.includes(f.id)}
+                    onChange={() => toggleFiliere(f)}
+                    className="rounded border-gray-300 text-slate-700 focus:ring-slate-400"
+                  />
+                  <span>{f.nom} ({f.code})</span>
+                </label>
               ))}
-            </select>
+              {filieres.length === 0 && <p className="text-sm text-gray-500">Aucune filière</p>}
+            </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Option</label>
-            <select
-              value={formData.option?.id?.toString() || ''}
-              onChange={(e) => handleChange('option', options.find((o: any) => o.id.toString() === e.target.value) || null)}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none border-gray-300"
-              disabled={!formData.filiere}
-            >
-              <option value="">Sélectionner une option</option>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Option(s)</label>
+            <div className="border border-gray-300 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1">
+              {selectedFiliereIds.length === 0 && (
+                <p className="text-sm text-gray-500">Choisissez d'abord une filière</p>
+              )}
               {filteredOptions.map((o: any) => (
-                <option key={o.id} value={o.id.toString()}>{o.nom} ({o.code})</option>
+                <label key={o.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 rounded px-1 py-0.5">
+                  <input
+                    type="checkbox"
+                    checked={formData.options.some((x: any) => x.id === o.id)}
+                    onChange={() => toggleOption(o)}
+                    className="rounded border-gray-300 text-slate-700 focus:ring-slate-400"
+                  />
+                  <span>{o.nom} ({o.code})</span>
+                </label>
               ))}
-            </select>
-            {formData.filiere && filteredOptions.length === 0 && (
-              <p className="text-sm text-gray-500 mt-1">Aucune option disponible</p>
-            )}
+              {selectedFiliereIds.length > 0 && filteredOptions.length === 0 && (
+                <p className="text-sm text-gray-500">Aucune option disponible</p>
+              )}
+            </div>
           </div>
 
           <div>

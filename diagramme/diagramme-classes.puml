@@ -1,0 +1,141 @@
+@startuml diagramme-classes-gestion-presences
+title Gestion des présences — Diagramme de classes (fidèle au modèle Doctrine)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor White
+  BorderColor #2c3e50
+  ArrowColor #34495e
+  AttributeFontColor #2c3e50
+}
+
+' ─────────────── Authentification ───────────────
+class User <<authentification>> {
+  -id : int
+  -email : string
+  -roles : string[]
+  -password : string
+  -nom : string
+  -prenom : string
+  +getUserIdentifier() : string
+  +getRoles() : string[]
+}
+
+' ─────────────── Domaine académique ───────────────
+class Filiere {
+  -id : int
+  -nom : string
+  -code : string
+  +getOptions() : Collection
+  +getEtudiants() : Collection
+  +getCours() : Collection
+}
+
+class Options {
+  -id : int
+  -nom : string
+  -code : string
+  +getFiliere() : Filiere
+}
+
+class Etudiant {
+  -id : int
+  -matricule : string
+  -nom : string
+  -prenom : string
+  -niveau : string
+  -uidRfid : string?
+  -qrCodeData : string?
+  -statut : string
+  +getNomComplet() : string
+  +estActif() : bool
+}
+
+class Enseignant {
+  -id : int
+  -nom : string
+  -prenom : string
+  -grade : string
+  -uidRfid : string?
+  -qrCodeData : string?
+  +getNomComplet() : string
+}
+
+class Cours {
+  -id : int
+  -code : string
+  -intitule : string
+  -niveau : string
+  -semestre : int
+  -credits : int
+  -nbHeures : int
+  +assignerEnseignant()
+  +calculerHeuresEffectuees() : int
+}
+
+class Salle {
+  -id : int
+  -nom : string
+  -capacite : int
+  +estDisponible() : bool
+}
+
+class Seance {
+  -id : int
+  -date : date
+  -heureDebut : time
+  -heureFin : time
+  -type : string
+  -statut : string
+  +demarrerSeance()
+  +terminerSeance()
+  +estEnCours() : bool
+}
+
+class Presence {
+  -id : int
+  -heureEntree : datetime
+  -heureSortie : datetime?
+  -modeEntree : string
+  -modeSortie : string?
+  -statut : string
+  -sortieAnticipee : bool
+  -sortieAnticipeeType : string?
+  +enregistrerEntree()
+  +enregistrerSortie()
+  +calculerStatut()
+}
+
+' ─────────────── Associations ───────────────
+' Multiplicités déduites des #[ORM\JoinColumn(nullable: ...)] :
+'   nullable:false  => exactement 1 du côté propriétaire
+'   nullable:true   => 0..1 du côté propriétaire
+
+Filiere   "1"    --> "0..*" Etudiant : regroupe
+Filiere   "0..1" --> "0..*" Options  : possède
+Filiere   "0..1" --> "0..*" Cours    : propose
+Options   "0..1" --> "0..*" Etudiant : spécialise
+Options   "0..1" --> "0..*" Cours    : cible
+Enseignant "0..1" --> "0..*" Cours   : dispense
+Cours     "1"    --> "0..*" Seance   : planifie
+Salle     "1"    --> "0..*" Seance   : accueille
+Options   "0..1" --> "0..*" Seance   : concerne
+Etudiant  "0..1" --> "0..*" Presence : effectue
+Enseignant "0..1" --> "0..*" Presence : emarge
+
+' Composition : une Presence ne vit pas sans sa Seance
+' (JoinColumn nullable:false + cascade remove + orphanRemoval)
+Seance    "1"    *-- "0..*" Presence : enregistre
+
+' ManyToMany secondaire : séance pluri-cours (cours participants)
+Cours     "0..*" --> "0..*" Seance   : participe
+
+note bottom of User
+  **User** sert uniquement à l'authentification (Symfony Security).
+  Il n'a aucune association avec le domaine dans le code actuel.
+  Les champs createdBy / updatedBy présents sur les anciennes
+  maquettes ne sont PAS implémentés dans les entités.
+end note
+
+@enduml

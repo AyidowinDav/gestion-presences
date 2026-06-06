@@ -173,8 +173,9 @@ class FiliereController extends AbstractController
             ->getQuery()->getSingleScalarResult();
 
         $coursCount = (int) $em->getRepository(Cours::class)
-            ->createQueryBuilder('c')->select('COUNT(c.id)')
-            ->where('c.filiere = :id')->setParameter('id', $id)
+            ->createQueryBuilder('c')->select('COUNT(DISTINCT c.id)')
+            ->innerJoin('c.filieres', 'f')
+            ->where('f.id = :id')->setParameter('id', $id)
             ->getQuery()->getSingleScalarResult();
 
         $blockers = [];
