@@ -705,10 +705,15 @@ class ApiService {
 
   // ── Dashboard ──────────────────────────────────────────────────────────────
 
-  async getDashboardStats() {
+  async getDashboardStats(force = false) {
     const cacheKey = 'dashboard_stats';
-    const cached = cacheService.get(cacheKey);
-    if (cached) return cached;
+    // En rechargement manuel (force), on invalide le cache pour ne pas bloquer l'actualisation.
+    if (force) {
+      cacheService.invalidate(cacheKey);
+    } else {
+      const cached = cacheService.get(cacheKey);
+      if (cached) return cached;
+    }
 
     const response = await fetch(`${API_BASE_URL}/dashboard`, {
       headers: this.getAuthHeaders(),
