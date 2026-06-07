@@ -102,8 +102,8 @@ foreach(['SI'=>'3E7','SIL'=>'3E8','RIT'=>'4E3','ER'=>'3E1'] as $opt=>$room){
 }
 // ---- M1 (L4) et M2 (L5) : cours du soir ----
 // Salles des masters : libres le soir ET le samedi (salles des L3 = sans cours le samedi, + salles libres)
-$ev=['L4'=>['SI'=>'3E7','SIL'=>'3E8','RIT'=>'4E3'], 'L5'=>['SI'=>'3E1','SIL'=>'1E1','RIT'=>'2E7']];
-foreach($ev as $niv=>$rooms){ $lbl=$niv==='L4'?'Master 1':'Master 2';
+$ev=['M1'=>['SI'=>'3E7','SIL'=>'3E8','RIT'=>'4E3'], 'M2'=>['SI'=>'3E1','SIL'=>'1E1','RIT'=>'2E7']];
+foreach($ev as $niv=>$rooms){ $lbl=$niv==='M1'?'Master 1':'Master 2';
   foreach($rooms as $opt=>$room){ $cd=$mk($niv,$opt,4,$lbl); $sess=[];
     foreach([1,2,3,4,5] as $d){ $sess[]=[$d,'ev',$cd[($d-1)%4]]; } $sess[]=[6,'am',$cd[0]];
     $groups["$niv|$opt"]=[$room,$sess,true];

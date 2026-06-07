@@ -354,6 +354,7 @@ export default function SessionsPage() {
           courses={courses}
           rooms={rooms}
           options={options}
+          filieres={filieres}
         />
       </Modal>
 

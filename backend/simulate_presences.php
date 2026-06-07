@@ -41,26 +41,26 @@ foreach($seances as $s){
   if(mt_rand(1,100)<=7){ $updCancel->execute([$sid]); $stat['annulees']++; continue; }
   $updDone->execute([$sid]);
 
-  // ---- Enseignant ----
+  // ---- Enseignant ----  (retard = arrivée dans les 15 min de tolérance ; absent = aucune entrée)
   if($s['enseignant_id']){ $r=mt_rand(1,100);
     if($r<=85){ $st='present'; $he=$deb; $hs=$fin; $stat['profPres']++; }
-    elseif($r<=95){ $st='retard'; $he=date('Y-m-d H:i:s',strtotime($deb)+mt_rand(5,20)*60); $hs=$fin; $stat['profRet']++; }
-    else { $st='absent'; $he=$deb; $hs=null; $stat['profAbs']++; }
+    elseif($r<=95){ $st='retard'; $he=date('Y-m-d H:i:s',strtotime($deb)+mt_rand(1,15)*60); $hs=$fin; $stat['profRet']++; }
+    else { $st='absent'; $he=null; $hs=null; $stat['profAbs']++; }
     $add([$he,$hs,$st==='absent'?'auto':'manuel',$hs?'manuel':null,$st,0,null,(int)$s['enseignant_id'],$sid,null]);
   }
 
   // ---- Étudiants du groupe (option + niveau) ----
   $list = $studs[$s['option_id']][$s['niveau']] ?? [];
   foreach($list as $eid){ $r=mt_rand(1,100);
-    if($r<=72){ // présent
+    if($r<=72){ // présent (à l'heure)
       $sa=0; $hs=$fin; $type=null;
       if(mt_rand(1,100)<=8){ $sa=1; $hs=date('Y-m-d H:i:s',strtotime($fin)-mt_rand(20,90)*60); $type=mt_rand(0,1)?'justifiee':'non_justifiee'; }
       $add([$deb,$hs,$modes[array_rand($modes)],'RFID','present',$sa,$eid,null,$sid,$type]); $stat['pres']++;
-    } elseif($r<=85){ // retard
-      $he=date('Y-m-d H:i:s',strtotime($deb)+mt_rand(5,30)*60);
+    } elseif($r<=85){ // retard : arrivée dans les 15 min tolérées
+      $he=date('Y-m-d H:i:s',strtotime($deb)+mt_rand(1,15)*60);
       $add([$he,$fin,$modes[array_rand($modes)],'RFID','retard',0,$eid,null,$sid,null]); $stat['ret']++;
-    } else { // absent
-      $add([$deb,null,'auto',null,'absent',0,$eid,null,$sid,null]); $stat['abs']++;
+    } else { // absent : aucune heure d'entrée (n'est pas venu, ou > 15 min)
+      $add([null,null,'auto',null,'absent',0,$eid,null,$sid,null]); $stat['abs']++;
     }
   }
 }

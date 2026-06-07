@@ -13,7 +13,8 @@ class Presence
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column]
+    // Nullable : un étudiant absent n'a pas d'heure d'entrée.
+    #[ORM\Column(nullable: true)]
     private ?\DateTime $heureEntree = null;
 
     #[ORM\Column(nullable: true)]
@@ -60,7 +61,7 @@ class Presence
         return $this->heureEntree;
     }
 
-    public function setHeureEntree(\DateTime $heureEntree): static
+    public function setHeureEntree(?\DateTime $heureEntree): static
     {
         $this->heureEntree = $heureEntree;
 

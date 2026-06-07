@@ -122,6 +122,14 @@ export default function AttendancePage() {
   const selectedFiliereObj = filieres.find(f => f.id === parseInt(selectedFiliere));
   const availableOptions = selectedFiliereObj?.options ?? [];
 
+  // Seuls les cours correspondant à la filière + option + niveau choisis s'affichent.
+  const filteredCourses = courses.filter((c: any) => {
+    const fOk = !selectedFiliere || (c.filieres || []).some((f: any) => f.id === parseInt(selectedFiliere));
+    const oOk = !selectedOption  || (c.options  || []).some((o: any) => o.id === parseInt(selectedOption));
+    const nOk = !selectedNiveau  || c.niveau === selectedNiveau;
+    return fOk && oOk && nOk;
+  });
+
   const getStatutColor = (statut: string) => {
     switch (statut) {
       case 'present':  return 'bg-gray-100 text-slate-800';
@@ -171,6 +179,7 @@ export default function AttendancePage() {
               onChange={(e) => {
                 setSelectedFiliere(e.target.value);
                 setSelectedOption('');
+                setSelectedCours('');
                 setShowTable(false);
               }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
@@ -190,6 +199,7 @@ export default function AttendancePage() {
               value={selectedOption}
               onChange={(e) => {
                 setSelectedOption(e.target.value);
+                setSelectedCours('');
                 setShowTable(false);
               }}
               disabled={!selectedFiliere || availableOptions.length === 0}
@@ -214,6 +224,7 @@ export default function AttendancePage() {
               value={selectedNiveau}
               onChange={(e) => {
                 setSelectedNiveau(e.target.value);
+                setSelectedCours('');
                 setShowTable(false);
               }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
@@ -237,10 +248,17 @@ export default function AttendancePage() {
                 setSelectedCours(e.target.value);
                 setShowTable(false);
               }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
+              disabled={!selectedFiliere || !selectedNiveau || (availableOptions.length > 0 && !selectedOption)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
-              <option value="">Sélectionner un cours</option>
-              {courses.map((course) => (
+              <option value="">
+                {!selectedFiliere || !selectedNiveau || (availableOptions.length > 0 && !selectedOption)
+                  ? 'Choisissez filière, option et niveau'
+                  : filteredCourses.length === 0
+                  ? 'Aucun cours pour ce choix'
+                  : 'Sélectionner un cours'}
+              </option>
+              {filteredCourses.map((course) => (
                 <option key={course.id} value={course.id}>
                   {course.intitule}
                 </option>

@@ -236,7 +236,7 @@ class PresenceController extends AbstractController
 
         return [
             'id'             => $presence->getId(),
-            'heureEntree'    => $presence->getHeureEntree()->format('Y-m-d H:i:s'),
+            'heureEntree'    => $presence->getHeureEntree()?->format('Y-m-d H:i:s'),
             'heureSortie'    => $presence->getHeureSortie()?->format('Y-m-d H:i:s'),
             'modeEntree'     => $presence->getModeEntree(),
             'modeSortie'     => $presence->getModeSortie(),

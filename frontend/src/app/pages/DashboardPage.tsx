@@ -1,6 +1,7 @@
 ﻿import { useMemo, useState, useEffect } from 'react';
 import { Users, GraduationCap, BookOpen, Calendar, TrendingUp, Clock, AlertCircle, Filter, PieChart, Activity, UserCheck, Timer, UserX } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
+import apiService from '../services/api';
 
 export default function DashboardPage() {
   const { data, loading, error } = useAppData();
@@ -65,34 +66,21 @@ export default function DashboardPage() {
     return total > 0 ? Math.round((present / total) * 100) : 0;
   }, [filteredSessions]);
 
-  // Statistiques hebdomadaires (Calculées sur les 7 derniers jours)
-  const weeklyStats = useMemo(() => {
-    const lastWeek = new Date();
-    lastWeek.setDate(lastWeek.getDate() - 7);
-    const weekSessions = data.sessions.filter(s => new Date((s as any).date) >= lastWeek);
-
-    let totalExpected = 0;
-    let totalPresent = 0;
-    let totalLate = 0;
-    let teacherLate = 0;
-
-    weekSessions.forEach((s: any) => {
-      totalExpected += s.totalExpected ?? 30;
-      totalPresent += s.presentCount ?? 0;
-      totalLate += s.lateCount ?? 0; // Supposons que l'API renvoie ces compteurs
-      if (s.teacherLate) teacherLate++; // Idem pour le professeur
-    });
-
-    const absenceRate = totalExpected > 0 ? Math.round(((totalExpected - totalPresent) / totalExpected) * 100) : 0;
-    const studentLateRate = totalPresent > 0 ? Math.round((totalLate / totalPresent) * 100) : 0;
-    const teacherLateRate = weekSessions.length > 0 ? Math.round((teacherLate / weekSessions.length) * 100) : 0;
-
-    return {
-      absence: absenceRate,
-      studentLate: studentLateRate,
-      teacherLate: teacherLateRate
-    };
-  }, [data.sessions]);
+  // Statistiques hebdomadaires (7 derniers jours) — calculées côté serveur à partir
+  // des présences réelles. Le frontend ne dispose pas des compteurs par séance.
+  const [weeklyStats, setWeeklyStats] = useState({ absence: 0, studentLate: 0, teacherLate: 0 });
+  useEffect(() => {
+    apiService.getDashboardStats()
+      .then((d: any) => {
+        const w = d?.stats?.weekly;
+        if (w) setWeeklyStats({
+          absence: w.absenceRate ?? 0,
+          studentLate: w.studentLateRate ?? 0,
+          teacherLate: w.teacherLateRate ?? 0,
+        });
+      })
+      .catch(() => { /* en cas d'erreur on garde 0 */ });
+  }, []);
 
   // Calcul des cours réellement actifs (qui ont des séances aujourd'hui ou dans le futur)
   const activeCoursesCount = useMemo(() => {

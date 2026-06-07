@@ -6,12 +6,15 @@ interface AddSessionFormProps {
   courses?: any[];
   rooms?: any[];
   options?: any[];
+  filieres?: any[];
   initialDate?: string;
   initialHeureDebut?: string;
   initialHeureFin?: string;
 }
 
 interface SessionFormData {
+  filiere_id: string;
+  niveau: string;
   cours_id: string;
   salle_id: string;
   option_id: string;
@@ -27,11 +30,14 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
   courses = [],
   rooms = [],
   options = [],
+  filieres = [],
   initialDate,
   initialHeureDebut,
   initialHeureFin,
 }) => {
   const [formData, setFormData] = useState<SessionFormData>({
+    filiere_id: '',
+    niveau: '',
     cours_id: '',
     salle_id: '',
     option_id: '',
@@ -44,17 +50,30 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
   // Cours additionnels participants (séance mutualisée)
   const [additionalCoursIds, setAdditionalCoursIds] = useState<number[]>([]);
 
-  // Cours sélectionné et options de sa filière
-  const selectedCourse = courses.find(c => c.id === Number(formData.cours_id));
-  const courseFiliereId = selectedCourse?.filiere?.id;
-  const optionsForCourse = options.filter(o =>
-    courseFiliereId && (o.filiere_id === courseFiliereId || o.filiere?.id === courseFiliereId)
+  // Niveaux disponibles (déduits du catalogue de cours)
+  const niveaux = Array.from(new Set(courses.map((c: any) => c.niveau).filter(Boolean))).sort();
+
+  // Options de la filière choisie
+  const optionsForFiliere = options.filter(o =>
+    !formData.filiere_id ||
+    o.filiere_id === Number(formData.filiere_id) ||
+    o.filiere?.id === Number(formData.filiere_id)
   );
 
-  // Autres cours pouvant participer (même niveau que le principal, hors lui-même)
-  const otherCourses = courses.filter(c =>
-    selectedCourse && c.id !== selectedCourse.id &&
-    (!selectedCourse.niveau || c.niveau === selectedCourse.niveau)
+  // Cours filtrés : seuls ceux de la filière + option + niveau choisis s'affichent
+  const filteredCourses = courses.filter((c: any) => {
+    const fOk = !formData.filiere_id || (c.filieres || []).some((f: any) => f.id === Number(formData.filiere_id));
+    const nOk = !formData.niveau || c.niveau === formData.niveau;
+    const oOk = !formData.option_id || (c.options || []).some((o: any) => o.id === Number(formData.option_id));
+    return fOk && nOk && oOk;
+  });
+
+  // Cours sélectionné
+  const selectedCourse = courses.find(c => c.id === Number(formData.cours_id));
+
+  // Autres cours pouvant participer (même filière + même niveau, hors lui-même)
+  const otherCourses = filteredCourses.filter(c =>
+    selectedCourse && c.id !== selectedCourse.id
   );
   const isMutualise = additionalCoursIds.length > 0;
 
@@ -125,11 +144,15 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
 
-    // À la sélection d'un cours, pré-remplir l'option et réinitialiser les cours additionnels
-    if (name === 'cours_id') {
-      const course = courses.find(c => c.id === Number(value));
-      const defaultOptionId = course?.options?.id ? String(course.options.id) : '';
-      setFormData(prev => ({ ...prev, cours_id: value, option_id: defaultOptionId }));
+    // Filière / niveau / option : réinitialisent le cours choisi en cascade
+    if (name === 'filiere_id') {
+      setFormData(prev => ({ ...prev, filiere_id: value, option_id: '', cours_id: '' }));
+      setAdditionalCoursIds([]);
+    } else if (name === 'niveau' || name === 'option_id') {
+      setFormData(prev => ({ ...prev, [name]: value, cours_id: '' }));
+      setAdditionalCoursIds([]);
+    } else if (name === 'cours_id') {
+      setFormData(prev => ({ ...prev, cours_id: value }));
       setAdditionalCoursIds([]);
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
@@ -154,6 +177,64 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Sélection en cascade : filière → niveau → option → cours */}
+      <div className="grid grid-cols-3 gap-4">
+        <div>
+          <label htmlFor="filiere_id" className="block text-sm font-medium text-gray-700 mb-1">
+            Filière *
+          </label>
+          <select
+            id="filiere_id"
+            name="filiere_id"
+            value={formData.filiere_id}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
+          >
+            <option value="">Sélectionner une filière</option>
+            {filieres.map((f: any) => (
+              <option key={f.id} value={f.id}>{f.nom}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="niveau" className="block text-sm font-medium text-gray-700 mb-1">
+            Niveau *
+          </label>
+          <select
+            id="niveau"
+            name="niveau"
+            value={formData.niveau}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
+          >
+            <option value="">Sélectionner un niveau</option>
+            {niveaux.map((n: any) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="option_id" className="block text-sm font-medium text-gray-700 mb-1">
+            Option
+          </label>
+          <select
+            id="option_id"
+            name="option_id"
+            value={formData.option_id}
+            onChange={handleChange}
+            disabled={!formData.filiere_id}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 disabled:bg-gray-100"
+          >
+            <option value="">Toutes les options</option>
+            {optionsForFiliere.map((o: any) => (
+              <option key={o.id} value={o.id}>{o.nom}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label htmlFor="cours_id" className="block text-sm font-medium text-gray-700 mb-1">
@@ -164,11 +245,18 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
             name="cours_id"
             value={formData.cours_id}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 ${errors.cours_id ? 'border-slate-400' : 'border-gray-300'
+            disabled={!formData.filiere_id || !formData.niveau}
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 disabled:bg-gray-100 ${errors.cours_id ? 'border-slate-400' : 'border-gray-300'
               }`}
           >
-            <option value="">Sélectionner un cours</option>
-            {courses.map((course: any) => (
+            <option value="">
+              {!formData.filiere_id || !formData.niveau
+                ? 'Choisissez filière et niveau'
+                : filteredCourses.length === 0
+                  ? 'Aucun cours pour ce choix'
+                  : 'Sélectionner un cours'}
+            </option>
+            {filteredCourses.map((course: any) => (
               <option key={course.id} value={course.id}>
                 {course.code} - {course.intitule}
               </option>
@@ -214,30 +302,6 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
         </div>
       </div>
 
-      {/* Option ciblée — masquée si la séance est mutualisée entre plusieurs cours */}
-      {formData.cours_id && !isMutualise && (
-        <div>
-          <label htmlFor="option_id" className="block text-sm font-medium text-gray-700 mb-1">
-            Option concernée
-          </label>
-          <select
-            id="option_id"
-            name="option_id"
-            value={formData.option_id}
-            onChange={handleChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
-          >
-            <option value="">Toutes les options de la filière</option>
-            {optionsForCourse.map((o: any) => (
-              <option key={o.id} value={o.id}>{o.nom}</option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-gray-500">
-            Choisissez l'option ciblée pour planifier ce cours séparément par option.
-          </p>
-        </div>
-      )}
-
       {/* Séance mutualisée : ajouter d'autres cours (autres options qui participent ensemble) */}
       {formData.cours_id && otherCourses.length > 0 && (
         <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
@@ -258,7 +322,9 @@ const AddSessionForm: React.FC<AddSessionFormProps> = ({
                 />
                 <span className="truncate">
                   {c.code} — {c.intitule}
-                  {c.options?.nom && <span className="text-gray-400"> · {c.options.nom}</span>}
+                  {c.options?.length > 0 && (
+                    <span className="text-gray-400"> · {c.options.map((o: any) => o.nom).join(', ')}</span>
+                  )}
                 </span>
               </label>
             ))}

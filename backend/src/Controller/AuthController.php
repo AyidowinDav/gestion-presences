@@ -28,9 +28,15 @@ class AuthController extends AbstractController
             return new JsonResponse(['error' => 'Email et mot de passe requis'], 400);
         }
 
-        $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $data['email']]);
+        // Nettoyage : on tolère les espaces parasites (copier-coller, auto-remplissage,
+        // clavier mobile), y compris insécables/Unicode, et la casse de l'email.
+        $clean    = fn(string $s) => preg_replace('/^[\s\x{00A0}\x{200B}\x{FEFF}]+|[\s\x{00A0}\x{200B}\x{FEFF}]+$/u', '', $s);
+        $email    = strtolower($clean((string) $data['email']));
+        $password = $clean((string) $data['password']);
 
-        if (!$user || !$this->passwordHasher->isPasswordValid($user, $data['password'])) {
+        $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email]);
+
+        if (!$user || !$this->passwordHasher->isPasswordValid($user, $password)) {
             return new JsonResponse(['error' => 'Identifiants invalides'], 401);
         }
 

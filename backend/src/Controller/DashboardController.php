@@ -31,63 +31,45 @@ class DashboardController extends AbstractController
             $totalEnseignants = $this->entityManager->getRepository(Enseignant::class)->count([]);
             $totalCours = $this->entityManager->getRepository(Cours::class)->count([]);
 
-            // --- CALCULS HEBDOMADAIRES (7 DERNIERS JOURS) ---
+            // --- CALCULS HEBDOMADAIRES (7 DERNIERS JOURS, séances déjà passées) ---
+            // On borne la fenêtre [il y a 7 jours -> aujourd'hui] : les séances FUTURES
+            // n'ont pas encore de présences et fausseraient le taux d'absence (100%).
             $lastWeek = new \DateTime('-7 days');
             $lastWeek->setTime(0, 0, 0);
+            $todayEnd = new \DateTime('today');
+            $todayEnd->setTime(23, 59, 59);
 
-            $weekSessions = $this->entityManager->getRepository(Seance::class)
-                ->createQueryBuilder('s')
-                ->where('s.date >= :lastWeek')
-                ->setParameter('lastWeek', $lastWeek)
-                ->getQuery()
-                ->getResult();
+            // Présences par statut, séparées étudiants / enseignants (chaque inscrit attendu
+            // génère une ligne present/retard/absent lors du pointage ou de la clôture auto).
+            $countByStatut = function (string $acteur) use ($lastWeek, $todayEnd) {
+                $rows = $this->entityManager->getRepository(Presence::class)
+                    ->createQueryBuilder('p')
+                    ->select('p.statut, COUNT(p.id) as c')
+                    ->innerJoin('p.seance', 's')
+                    ->where('s.date >= :d1 AND s.date <= :d2')
+                    ->andWhere("p.$acteur IS NOT NULL")
+                    ->setParameter('d1', $lastWeek)
+                    ->setParameter('d2', $todayEnd)
+                    ->groupBy('p.statut')
+                    ->getQuery()->getResult();
+                $m = ['present' => 0, 'retard' => 0, 'absent' => 0];
+                foreach ($rows as $r) { $m[$r['statut']] = (int)$r['c']; }
+                return $m;
+            };
 
-            // 1. Compter les présences par statut pour toute la semaine en une seule requête
-            $presenceStats = $this->entityManager->getRepository(Presence::class)
-                ->createQueryBuilder('p')
-                ->select('p.statut, COUNT(p.id) as count')
-                ->innerJoin('p.seance', 's')
-                ->where('s.date >= :lastWeek')
-                ->setParameter('lastWeek', $lastWeek)
-                ->groupBy('p.statut')
-                ->getQuery()
-                ->getResult();
+            $stud = $countByStatut('etudiant');
+            $studTotal = $stud['present'] + $stud['retard'] + $stud['absent'];
 
-            $statsMap = [];
-            foreach ($presenceStats as $ps) {
-                $statsMap[$ps['statut']] = (int)$ps['count'];
-            }
-
-            $totalPresentWeek = ($statsMap['present'] ?? 0) + ($statsMap['retard'] ?? 0);
-            $totalLateStudentsWeek = $statsMap['retard'] ?? 0;
-
-            // 2. Estimation rapide du total attendu (somme des inscrits par séance)
-            $totalExpectedWeek = 0;
-            $sessionsCount = count($weekSessions);
-            $totalTeacherLateWeek = 0; // Initialisation pour le calcul des retards profs
-            foreach ($weekSessions as $seance) {
-                $cours = $seance->getCours();
-                if ($cours) {
-                    $qbEtudiants = $this->entityManager->getRepository(Etudiant::class)->createQueryBuilder('e');
-                    $qbEtudiants->select('COUNT(e.id)')
-                                ->where('e.niveau = :niveau')
-                                ->andWhere('e.statut = :statut')
-                                ->setParameter('niveau', $cours->getNiveau())
-                                ->setParameter('statut', 'actif');
-                    $optionEffective = $seance->getOption() ?? $cours->getOptions();
-                    if ($optionEffective) {
-                        $qbEtudiants->andWhere('e.options = :option')->setParameter('option', $optionEffective);
-                    } elseif ($cours->getFiliere()) {
-                        $qbEtudiants->andWhere('e.filiere = :filiere')->setParameter('filiere', $cours->getFiliere());
-                    }
-                    $totalExpectedWeek += (int)$qbEtudiants->getQuery()->getSingleScalarResult();
-                } else $totalExpectedWeek += 30; // Fallback si le cours n'est pas défini
-            }
+            $teach = $countByStatut('enseignant');
+            $teachTotal = $teach['present'] + $teach['retard'] + $teach['absent'];
 
             $weeklyStats = [
-                'absenceRate' => $totalExpectedWeek > 0 ? round((($totalExpectedWeek - $totalPresentWeek) / $totalExpectedWeek) * 100) : 0,
-                'studentLateRate' => $totalPresentWeek > 0 ? round(($totalLateStudentsWeek / $totalPresentWeek) * 100) : 0,
-                'teacherLateRate' => 5 // Valeur simulée pour le moment
+                // Absences étudiants par rapport aux inscrits attendus
+                'absenceRate'     => $studTotal > 0 ? (int) round($stud['absent'] / $studTotal * 100) : 0,
+                // Part des étudiants arrivés en retard parmi tous les attendus
+                'studentLateRate' => $studTotal > 0 ? (int) round($stud['retard'] / $studTotal * 100) : 0,
+                // Enseignants ayant badgé en retard (manque de ponctualité)
+                'teacherLateRate' => $teachTotal > 0 ? (int) round($teach['retard'] / $teachTotal * 100) : 0,
             ];
 
             // --- SÉANCES DU JOUR ENRICHIES ---
@@ -169,6 +151,8 @@ class DashboardController extends AbstractController
                 ->leftJoin('p.seance', 's')
                 ->leftJoin('s.cours', 'c')
                 ->select('p', 'e', 's', 'c')
+                ->where('p.etudiant IS NOT NULL')
+                ->andWhere('p.heureEntree IS NOT NULL')
                 ->orderBy('p.heureEntree', 'DESC')
                 ->setMaxResults(10)
                 ->getQuery()
@@ -262,6 +246,8 @@ class DashboardController extends AbstractController
                 ->leftJoin('p.seance', 's')
                 ->leftJoin('s.cours', 'c')
                 ->select('p', 'e', 's', 'c')
+                ->where('p.etudiant IS NOT NULL')
+                ->andWhere('p.heureEntree IS NOT NULL')
                 ->orderBy('p.heureEntree', 'DESC')
                 ->setMaxResults(20)
                 ->getQuery()

@@ -944,6 +944,7 @@ export default function CalendarPage() {
             courses={courses as any[]}
             rooms={rooms}
             options={options}
+            filieres={filieres}
             initialDate={addInitial.date}
             initialHeureDebut={addInitial.hDebut}
             initialHeureFin={addInitial.hFin}
