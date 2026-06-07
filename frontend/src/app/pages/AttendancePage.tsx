@@ -153,6 +153,66 @@ export default function AttendancePage() {
     setSelectedPresenceId(id);
   };
 
+  // Récupère HH:mm depuis une date "YYYY-MM-DD HH:MM:SS", ISO, ou null
+  const heureCourte = (dt: string | null | undefined) => {
+    if (!dt) return '';
+    const m = String(dt).match(/(\d{2}):(\d{2})/);
+    return m ? `${m[1]}:${m[2]}` : '';
+  };
+
+  // Export CSV (ouvrable dans Excel) des présences actuellement affichées
+  const handleExport = () => {
+    if (filteredAttendance.length === 0) return;
+
+    const headers = [
+      'Matricule', 'Nom', 'Prénom', 'Niveau', 'Cours', 'Code',
+      'Date', 'Début', 'Fin', 'Salle', 'Enseignant',
+      'Statut', 'Heure entrée', 'Heure sortie', 'Mode entrée', 'Sortie anticipée',
+    ];
+
+    // Échappement CSV : on entoure de guillemets si le champ contient ; " ou un retour à la ligne
+    const esc = (v: any) => {
+      const s = String(v ?? '');
+      return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    const lignes = filteredAttendance.map((r) => [
+      r.etudiant?.matricule,
+      r.etudiant?.nom,
+      r.etudiant?.prenom,
+      r.etudiant?.niveau,
+      r.seance?.cours?.intitule,
+      r.seance?.cours?.code,
+      r.seance?.date ? new Date(r.seance.date).toLocaleDateString('fr-FR') : '',
+      heureCourte(r.seance?.heureDebut),
+      heureCourte(r.seance?.heureFin),
+      r.seance?.salle?.nom ?? '',
+      r.seance?.cours?.enseignant
+        ? `${r.seance.cours.enseignant.prenom} ${r.seance.cours.enseignant.nom}`
+        : '',
+      getStatutLabel(r.statut, false),
+      heureCourte(r.heureEntree),
+      heureCourte(r.heureSortie),
+      r.modeEntree ?? '',
+      r.sortieAnticipee ? 'Oui' : 'Non',
+    ].map(esc).join(';'));
+
+    // ﻿ = BOM UTF-8 pour qu'Excel affiche correctement les accents
+    const csv = '﻿' + [headers.join(';'), ...lignes].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+
+    const nomCours = (courses.find((c: any) => c.id === parseInt(selectedCours))?.intitule || 'presences')
+      .replace(/[^a-z0-9]+/gi, '_');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `presences_${nomCours}_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       {/* En-tête */}
@@ -343,7 +403,11 @@ export default function AttendancePage() {
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
                 />
               </div>
-              <button className="flex items-center px-4 py-2 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20">
+              <button
+                onClick={handleExport}
+                disabled={filteredAttendance.length === 0}
+                className="flex items-center px-4 py-2 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
                 <Download className="w-5 h-5 mr-2" />
                 Exporter (Excel)
               </button>
