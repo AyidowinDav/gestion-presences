@@ -287,6 +287,31 @@ class ApiService {
     return response.json();
   }
 
+  async importEtudiants(
+    filiereId: number,
+    file: File,
+    opts?: { niveau?: string; option_id?: number }
+  ): Promise<{ imported: number; skipped: number; errors: string[]; message: string }> {
+    const token = localStorage.getItem('auth_token');
+    const form = new FormData();
+    form.append('file', file);
+    form.append('filiere_id', String(filiereId));
+    if (opts?.niveau) form.append('niveau', opts.niveau);
+    if (opts?.option_id) form.append('option_id', String(opts.option_id));
+    // Pas de Content-Type manuel : le navigateur fixe la frontière multipart.
+    const response = await fetch(`${API_BASE_URL}/etudiants/import`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || err.message || "Erreur lors de l'import des étudiants");
+    }
+    this.invalidateCache('etudiants_');
+    return response.json();
+  }
+
   async updateEtudiant(id: number, data: UpdateEtudiantData): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/etudiants/${id}`, {
       method: 'PUT',

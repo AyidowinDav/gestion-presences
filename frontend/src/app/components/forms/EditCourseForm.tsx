@@ -69,14 +69,13 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
         intitule: initialCourse.intitule || '',
         niveau: initialCourse.niveau || '',
         semestre: initialCourse.semestre || 1,
-        credits: initialCourse.credits || 0,
         nbHeures: initialCourse.nbHeures || 0,
         enseignant: initialCourse.enseignant,
         filieres: initialCourse.filieres || (initialCourse.filiere ? [initialCourse.filiere] : []),
         options: Array.isArray(initialCourse.options) ? initialCourse.options : (initialCourse.option ? [initialCourse.option] : []),
       };
     }
-    return { code: '', intitule: '', niveau: '', semestre: 1, credits: 0, nbHeures: 0 };
+    return { code: '', intitule: '', niveau: '', semestre: 1, nbHeures: 0 };
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -132,9 +131,6 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
     if (!formData.semestre) {
       newErrors.semestre = 'Le semestre est requis';
     }
-    if (formData.credits && (formData.credits < 0 || formData.credits > 30)) {
-      newErrors.credits = 'Le nombre de crédits doit être entre 0 et 30';
-    }
     if (formData.nbHeures && (formData.nbHeures < 0 || formData.nbHeures > 200)) {
       newErrors.nbHeures = 'Le nombre d\'heures doit être entre 0 et 200';
     }
@@ -157,7 +153,6 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
         intitule: formData.intitule?.trim(),
         niveau: formData.niveau,
         semestre: formData.semestre,
-        credits: formData.credits || undefined,
         nbHeures: formData.nbHeures || undefined,
         enseignant_id: formData.enseignant?.id || undefined,
         filiere_ids: ((formData as any).filieres || []).map((f: any) => f.id),
@@ -279,31 +274,9 @@ export default function EditCourseForm({ initialCourse, filieres, options, teach
       <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
           <Award className="w-5 h-5 mr-2 text-slate-700" />
-          Crédits et volume horaire
+          Volume horaire
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Crédits
-            </label>
-            <input
-              type="number"
-              value={formData.credits || ''}
-              onChange={(e) => handleChange('credits', parseInt(e.target.value) || 0)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none ${errors.credits ? 'border-slate-400 bg-gray-50' : 'border-gray-300'
-                }`}
-              placeholder="6"
-              min="0"
-              max="30"
-            />
-            {errors.credits && (
-              <div className="flex items-center mt-1 text-slate-700 text-sm">
-                <AlertCircle className="w-4 h-4 mr-1" />
-                {errors.credits}
-              </div>
-            )}
-          </div>
-
+        <div className="grid grid-cols-1 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Heures

@@ -24,7 +24,6 @@ export default function AddCourseForm({
     intitule: '',
     niveau: '',
     semestre: 1,
-    credits: 3,
     nbHeures: 24,
     filieres: [] as any[],
     options: [] as any[],
@@ -70,7 +69,6 @@ export default function AddCourseForm({
     if (!formData.intitule.trim()) newErrors.intitule = "L'intitulé du cours est requis";
     if (!formData.niveau) newErrors.niveau = 'Le niveau est requis';
     if (!formData.semestre) newErrors.semestre = 'Le semestre est requis';
-    if (formData.credits < 0 || formData.credits > 30) newErrors.credits = 'Les crédits doivent être entre 0 et 30';
     if (formData.nbHeures < 0 || formData.nbHeures > 200) newErrors.nbHeures = "Le nombre d'heures doit être entre 0 et 200";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -86,7 +84,6 @@ export default function AddCourseForm({
         intitule: formData.intitule.trim(),
         niveau: formData.niveau,
         semestre: formData.semestre,
-        credits: formData.credits,
         nbHeures: formData.nbHeures,
         filiere_ids: formData.filieres.map((f: any) => f.id),
         option_ids: formData.options.map((o: any) => o.id),
@@ -184,31 +181,13 @@ export default function AddCourseForm({
         </div>
       </div>
 
-      {/* Crédits et volume horaire */}
+      {/* Volume horaire */}
       <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
           <Award className="w-5 h-5 mr-2 text-slate-700" />
-          Crédits et volume horaire
+          Volume horaire
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Crédits</label>
-            <input
-              type="number"
-              value={formData.credits}
-              onChange={(e) => handleChange('credits', parseInt(e.target.value) || 0)}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-purple-500 outline-none ${errors.credits ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
-              placeholder="3"
-              min="0"
-              max="30"
-            />
-            {errors.credits && (
-              <div className="flex items-center mt-1 text-slate-700 text-sm">
-                <AlertCircle className="w-4 h-4 mr-1" />{errors.credits}
-              </div>
-            )}
-          </div>
-
+        <div className="grid grid-cols-1 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Heures</label>
             <input

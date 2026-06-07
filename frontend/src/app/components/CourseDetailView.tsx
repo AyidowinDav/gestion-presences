@@ -100,7 +100,6 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
               <div>
                 <h2 className="text-2xl font-bold">{course.intitule}</h2>
                 <p className="text-slate-200">{course.code} | {course.niveau} - Semestre {course.semestre}</p>
-                <p className="text-slate-200 text-sm">{course.credits} crédits</p>
               </div>
             </div>
             <button
@@ -156,11 +155,6 @@ export default function CourseDetailView({ courseId, onClose }: CourseDetailView
                     <Target className="w-4 h-4 mr-2 text-gray-500" />
                     <span className="text-gray-600">Semestre:</span>
                     <span className="ml-2 text-gray-900">{course.semestre}</span>
-                  </div>
-                  <div className="flex items-center text-sm">
-                    <Award className="w-4 h-4 mr-2 text-gray-500" />
-                    <span className="text-gray-600">Crédits:</span>
-                    <span className="ml-2 text-gray-900">{course.credits}</span>
                   </div>
                 </div>
               </div>

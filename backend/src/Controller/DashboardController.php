@@ -82,7 +82,6 @@ class DashboardController extends AbstractController
                     }
                     $totalExpectedWeek += (int)$qbEtudiants->getQuery()->getSingleScalarResult();
                 } else $totalExpectedWeek += 30; // Fallback si le cours n'est pas défini
-                if ($seance->isIsEnseignantRetard()) $totalTeacherLateWeek++;
             }
 
             $weeklyStats = [

@@ -156,6 +156,115 @@ class EtudiantController extends AbstractController
         ], 201);
     }
 
+    #[Route('/import', name: 'api_etudiants_import', methods: ['POST'])]
+    public function import(Request $request): JsonResponse
+    {
+        $file      = $request->files->get('file');
+        $filiereId = $request->request->get('filiere_id');
+        $defNiveau = $request->request->get('niveau');     // niveau par défaut (optionnel)
+        $defOptId  = $request->request->get('option_id');  // option par défaut (optionnel)
+
+        if (!$file)      return new JsonResponse(['error' => 'Aucun fichier fourni'], 400);
+        if (!$filiereId) return new JsonResponse(['error' => 'La filière est requise'], 400);
+
+        $filiere = $this->entityManager->getRepository(Filiere::class)->find($filiereId);
+        if (!$filiere) return new JsonResponse(['error' => 'Filière introuvable'], 404);
+
+        // Options de la filière, indexées par code et par nom (insensible casse + accents)
+        $normSimple = fn(string $s) => strtr(mb_strtolower(trim($s)), [
+            'é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','à'=>'a','â'=>'a','ä'=>'a',
+            'î'=>'i','ï'=>'i','ô'=>'o','ö'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ç'=>'c',
+        ]);
+        $optByKey = [];
+        foreach ($filiere->getOptions() as $o) {
+            $optByKey[$normSimple($o->getCode())] = $o;
+            $optByKey[$normSimple($o->getNom())]  = $o;
+        }
+        $defOption = $defOptId ? $this->entityManager->getRepository(Options::class)->find($defOptId) : null;
+
+        // Lecture + nettoyage BOM
+        $content = (string) file_get_contents($file->getPathname());
+        $content = preg_replace('/^\x{FEFF}/u', '', $content);
+        $rows = preg_split('/\r\n|\r|\n/', $content);
+
+        // Séparateur : ; ou , (le plus fréquent sur la 1re ligne non vide)
+        $first = '';
+        foreach ($rows as $r) { if (trim($r) !== '') { $first = $r; break; } }
+        $sep = substr_count($first, ';') >= substr_count($first, ',') ? ';' : ',';
+
+        // En-tête -> index de colonnes
+        $headerCells = array_map(fn($c) => $normSimple($c), str_getcsv($first, $sep));
+        $col = ['matricule'=>-1,'nom'=>-1,'prenom'=>-1,'niveau'=>-1,'option'=>-1];
+        foreach ($headerCells as $i => $h) {
+            if (str_contains($h,'matricule'))            $col['matricule']=$i;
+            elseif ($h==='nom')                          $col['nom']=$i;
+            elseif (str_contains($h,'prenom')||str_contains($h,'prénom')) $col['prenom']=$i;
+            elseif (str_contains($h,'niveau'))           $col['niveau']=$i;
+            elseif (str_contains($h,'option')||str_contains($h,'filiere')) $col['option']=$i;
+        }
+        $hasHeader = $col['nom'] !== -1 || $col['prenom'] !== -1;
+        if (!$hasHeader) {
+            // Pas d'en-tête reconnu : ordre supposé matricule;nom;prenom;niveau;option
+            $col = ['matricule'=>0,'nom'=>1,'prenom'=>2,'niveau'=>3,'option'=>4];
+        }
+
+        $imported = 0; $skipped = 0; $tmp = 0; $errors = [];
+        $seen = [];
+        $repo = $this->entityManager->getRepository(Etudiant::class);
+
+        foreach ($rows as $idx => $line) {
+            if (trim($line) === '') continue;
+            if ($hasHeader && $idx === 0) continue;
+            $c = str_getcsv($line, $sep);
+            $get = fn(string $k) => ($col[$k] >= 0 && isset($c[$col[$k]])) ? trim($c[$col[$k]]) : '';
+
+            $nom = $get('nom'); $prenom = $get('prenom');
+            if ($nom === '' && $prenom === '') continue; // ligne vide
+            if ($nom === '') { $errors[] = "Ligne ".($idx+1)." : nom manquant"; continue; }
+
+            $niveau = $get('niveau') ?: $defNiveau;
+            if (!$niveau) { $errors[] = "Ligne ".($idx+1)." : niveau manquant"; continue; }
+
+            // Option : code/nom du fichier, sinon option par défaut
+            $optCode = $get('option');
+            $option = $optCode !== '' ? ($optByKey[$normSimple($optCode)] ?? null) : $defOption;
+
+            // Matricule : fourni (unique) sinon généré
+            $mat = $get('matricule');
+            if ($mat === '' || $mat === '—' || isset($seen[$mat]) || $repo->findOneBy(['matricule' => $mat])) {
+                if ($mat !== '' && (isset($seen[$mat]) || $repo->findOneBy(['matricule' => $mat]))) { $skipped++; continue; }
+                do { $mat = sprintf('IMP-%s-%04d', $filiere->getCode(), ++$tmp); }
+                while (isset($seen[$mat]) || $repo->findOneBy(['matricule' => $mat]));
+            }
+            $seen[$mat] = true;
+
+            $e = new Etudiant();
+            $e->setMatricule($mat);
+            $e->setNom($nom);
+            $e->setPrenom($prenom);
+            $e->setNiveau($niveau);
+            $e->setStatut('actif');
+            $e->setFiliere($filiere);
+            if ($option) $e->setOptions($option);
+            do { $uid = strtoupper(bin2hex(random_bytes(4))); }
+            while ($repo->findOneBy(['uidRfid' => $uid]));
+            $e->setUidRfid($uid);
+            $e->setQrCodeData(base64_encode($mat));
+
+            $this->entityManager->persist($e);
+            $imported++;
+        }
+
+        $this->entityManager->flush();
+
+        return new JsonResponse([
+            'imported' => $imported,
+            'skipped'  => $skipped,
+            'errors'   => array_slice($errors, 0, 20),
+            'message'  => "$imported étudiant(s) importé(s)" . ($skipped ? ", $skipped ignoré(s) (matricule existant)" : ''),
+        ], 201);
+    }
+
     #[Route('/{id}', name: 'api_etudiants_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(int $id): JsonResponse
     {

@@ -12,41 +12,33 @@ import apiService, { Seance } from '../services/api';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const SLOT_ROWS = [
+// Grille horaire unifiée : créneaux de cours + lignes de récréation.
+//  - isBreak  : ligne de récréation (affichée, mais un cours peut la traverser).
+//  - isHard   : pause qui COUPE les blocs (déjeuner 12h-13h, séparateur du soir).
+// Les récrés "douces" (10h-10h30, 15h-15h30) sont traversées par un même cours
+// → un seul bloc par matinée / après-midi (pas de doublon), récré visible.
+// Créneaux du soir (19h-21h) pour les Masters.
+type GridRow = { label: string; start: string; end: string; isBreak?: boolean; isHard?: boolean };
+
+const ROWS: GridRow[] = [
   { label: '07h30', start: '07:30', end: '08:00' },
   { label: '08h',   start: '08:00', end: '09:00' },
   { label: '09h',   start: '09:00', end: '10:00' },
+  { label: 'RÉCRÉATION 10h – 10h30', start: '10:00', end: '10:30', isBreak: true },
   { label: '10h30', start: '10:30', end: '11:00' },
   { label: '11h',   start: '11:00', end: '12:00' },
+  { label: 'RÉCRÉATION 12h – 13h',   start: '12:00', end: '13:00', isBreak: true },
   { label: '13h',   start: '13:00', end: '14:00' },
   { label: '14h',   start: '14:00', end: '15:00' },
+  { label: 'RÉCRÉATION 15h – 15h30', start: '15:00', end: '15:30', isBreak: true },
   { label: '15h30', start: '15:30', end: '16:00' },
   { label: '16h',   start: '16:00', end: '17:00' },
   { label: '17h',   start: '17:00', end: '18:00' },
+  { label: 'COURS DU SOIR · MASTER (19h – 21h)', start: '18:00', end: '19:00', isBreak: true },
+  { label: '19h',   start: '19:00', end: '20:00' },
+  { label: '20h',   start: '20:00', end: '21:00' },
 ];
-
-// Slot indices after which there is a break (rowspan stops here)
-const SLOT_BREAK_AFTER = new Set([2, 4, 6]);
-
-type GridRowDef =
-  | { type: 'slot'; slotIndex: number }
-  | { type: 'break'; label: string };
-
-const GRID_ROW_DEFS: GridRowDef[] = [
-  { type: 'slot',  slotIndex: 0 },
-  { type: 'slot',  slotIndex: 1 },
-  { type: 'slot',  slotIndex: 2 },
-  { type: 'break', label: 'RÉCRÉATION 10h – 10h30' },
-  { type: 'slot',  slotIndex: 3 },
-  { type: 'slot',  slotIndex: 4 },
-  { type: 'break', label: 'RÉCRÉATION 12h – 13h' },
-  { type: 'slot',  slotIndex: 5 },
-  { type: 'slot',  slotIndex: 6 },
-  { type: 'break', label: 'RÉCRÉATION 15h – 15h30' },
-  { type: 'slot',  slotIndex: 7 },
-  { type: 'slot',  slotIndex: 8 },
-  { type: 'slot',  slotIndex: 9 },
-];
+const rowHeight = (r: GridRow) => (r.isBreak ? 22 : 68);
 
 const DAYS = ['LUNDI', 'MARDI', 'MERCREDI', 'JEUDI', 'VENDREDI', 'SAMEDI'];
 
@@ -270,48 +262,37 @@ export default function CalendarPage() {
   // Sessions starting in a break zone are snapped to the next slot
   const spanGrid = useMemo(() => {
     const grid: { sessions: Seance[]; span: number; skip: boolean }[][] =
-      SLOT_ROWS.map(() => DAYS.map(() => ({ sessions: [], span: 1, skip: false })));
+      ROWS.map(() => DAYS.map(() => ({ sessions: [], span: 1, skip: false })));
 
     filteredSessions.forEach(session => {
       const di = weekDays.indexOf(session.date);
       if (di === -1) return;
 
-      // 1. Find slot containing heureDebut
-      let si = SLOT_ROWS.findIndex(s =>
-        session.heureDebut >= s.start && session.heureDebut < s.end
+      // 1. Ligne de début = ligne de cours (non récré) contenant heureDebut
+      let ri = ROWS.findIndex(r =>
+        !r.isBreak && session.heureDebut >= r.start && session.heureDebut < r.end
       );
-      // 2. If in break zone, snap to the next slot (first slot starting after heureDebut)
-      if (si === -1) {
-        si = SLOT_ROWS.findIndex(s => s.start > session.heureDebut);
-      }
-      if (si === -1) return; // fully outside grid (e.g. 22h00)
+      if (ri === -1) ri = ROWS.findIndex(r => !r.isBreak && r.start > session.heureDebut);
+      if (ri === -1) return; // hors grille
 
-      // 3. Calculate span (respect break boundaries)
+      // 2. Étendue : un cours s'arrête à chaque récréation (les récrés restent des bandes)
       let span = 1;
-      for (let k = si + 1; k < SLOT_ROWS.length; k++) {
-        if (SLOT_BREAK_AFTER.has(k - 1)) break;
-        if (session.heureFin > SLOT_ROWS[k].start) span++;
+      for (let k = ri + 1; k < ROWS.length; k++) {
+        if (ROWS[k - 1].isBreak) break;
+        if (session.heureFin > ROWS[k].start) span++;
         else break;
       }
 
-      // 4. Place session in grid (multiple sessions in same slot are stacked)
-      grid[si][di].sessions.push(session);
-      // Only mark skip if this is a single-session span (multi-session cells don't use span)
-      if (grid[si][di].sessions.length === 1) {
-        grid[si][di].span = span;
-        for (let k = si + 1; k < si + span; k++) {
-          if (!grid[k][di].sessions.length) {
-            grid[k][di].skip = true;
-          }
+      grid[ri][di].sessions.push(session);
+      if (grid[ri][di].sessions.length === 1) {
+        grid[ri][di].span = span;
+        for (let k = ri + 1; k < ri + span; k++) {
+          if (!grid[k][di].sessions.length) grid[k][di].skip = true;
         }
       } else {
-        // Multiple sessions → reset to span 1, no skip
-        grid[si][di].span = 1;
-        // Clear skip markers set by the first session
-        for (let k = si + 1; k < si + span; k++) {
-          if (!grid[k][di].sessions.length) {
-            grid[k][di].skip = false;
-          }
+        grid[ri][di].span = 1;
+        for (let k = ri + 1; k < ri + span; k++) {
+          if (!grid[k][di].sessions.length) grid[k][di].skip = false;
         }
       }
     });
@@ -564,39 +545,38 @@ export default function CalendarPage() {
             </tr>
           </thead>
           <tbody>
-            {GRID_ROW_DEFS.map((rowDef, ri) => {
-              if (rowDef.type === 'break') {
+            {ROWS.map((r, ri) => {
+              // Récréation : bande pleine largeur, libellé centré
+              if (r.isBreak) {
                 return (
                   <tr key={ri}>
-                    <td colSpan={7} className="py-1 px-2 text-center text-[10px] font-semibold bg-amber-50 text-amber-700 border-y border-amber-200">
-                      {rowDef.label}
+                    <td colSpan={7} className="py-1.5 px-2 text-center text-[11px] font-bold tracking-wide bg-amber-50 text-amber-700 border-y border-amber-200">
+                      {r.label}
                     </td>
                   </tr>
                 );
               }
-              const si   = rowDef.slotIndex;
-              const slot = SLOT_ROWS[si];
               return (
                 <tr key={ri} style={{ height: '68px' }}>
                   <td className="bg-slate-950 text-white text-[10px] text-center font-bold px-1 border border-slate-700 align-middle">
-                    {slot.label}
+                    {r.label}
                   </td>
                   {DAYS.map((_, di) => {
-                    const cell    = spanGrid[si][di];
+                    const cell    = spanGrid[ri][di];
                     const dayDate = weekDays[di];
                     if (cell.skip) return null;
 
                     // ── Cell with one or more sessions ────────────────────────
                     if (cell.sessions.length > 0) {
                       const isMulti = cell.sessions.length > 1;
-                      const cellH   = cell.span * 68 - 6;
+                      const cellH   = ROWS.slice(ri, ri + cell.span).reduce((sum, row) => sum + rowHeight(row), 0) - 6;
                       const perH    = isMulti ? Math.floor(cellH / cell.sessions.length) : cellH;
 
                       return (
                         <td key={di} rowSpan={cell.span}
                           style={{ minWidth: '110px', verticalAlign: 'top', padding: '2px' }}
                           className="bg-slate-950 border border-slate-800"
-                          onContextMenu={e => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, date: dayDate, hDebut: slot.start, hFin: slot.end }); }}>
+                          onContextMenu={e => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, date: dayDate, hDebut: r.start, hFin: r.end }); }}>
                           {cell.sessions.map(s => {
                             const cfg        = getTypeConfig(s.type);
                             const isSelected = selectedSession?.id === s.id;
@@ -645,11 +625,11 @@ export default function CalendarPage() {
                       );
                     }
 
-                    // ── Empty cell ────────────────────────────────────────────
+                    // ── Créneau vide (cliquable pour créer une séance) ────────
                     return (
                       <td key={di} style={{ minWidth: '110px', height: '68px' }}
                         className="bg-slate-950 border border-slate-800 cursor-context-menu"
-                        onContextMenu={e => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, date: dayDate, hDebut: slot.start, hFin: slot.end }); }} />
+                        onContextMenu={e => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, date: dayDate, hDebut: r.start, hFin: r.end }); }} />
                     );
                   })}
                 </tr>

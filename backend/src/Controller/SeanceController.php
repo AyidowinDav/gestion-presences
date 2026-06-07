@@ -99,8 +99,11 @@ class SeanceController extends AbstractController
         }
 
         $date      = new \DateTime($data['date']);
-        $heureDebut = new \DateTime($data['heure_debut'] ?? '08:00');
-        $heureFin   = new \DateTime($data['heure_fin'] ?? '10:00');
+        // Heures basées sur la DATE de la séance (cohérent avec les séances en base,
+        // sinon les comparaisons de chevauchement échouent d'un jour à l'autre).
+        $dStr       = $date->format('Y-m-d');
+        $heureDebut = new \DateTime($dStr . ' ' . ($data['heure_debut'] ?? '08:00'));
+        $heureFin   = new \DateTime($dStr . ' ' . ($data['heure_fin'] ?? '10:00'));
 
         // Résoudre tous les cours participants
         $coursList = [];
@@ -182,6 +185,38 @@ class SeanceController extends AbstractController
             ], 409);
         }
 
+        // Règle : un même GROUPE (option + niveau) ne peut pas avoir deux séances
+        // qui se chevauchent, même pour des cours différents.
+        if ($option) {
+            $groupConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
+                ->leftJoin('s.option', 'so')
+                ->leftJoin('s.cours', 'sc')
+                ->where('s.date = :date')
+                ->andWhere('s.heureDebut < :fin AND s.heureFin > :debut')
+                ->andWhere('so.id = :opt')
+                ->andWhere('sc.niveau = :niveau')
+                ->setParameter('date', $date)
+                ->setParameter('debut', $heureDebut)
+                ->setParameter('fin', $heureFin)
+                ->setParameter('opt', $option->getId())
+                ->setParameter('niveau', $cours->getNiveau())
+                ->getQuery()->getResult();
+            if (!empty($groupConflict)) {
+                $cf = $groupConflict[0];
+                return new JsonResponse([
+                    'error'   => 'Conflit de groupe',
+                    'message' => \sprintf(
+                        'Le groupe %s · %s a déjà une séance (%s) le %s de %s à %s. Deux séances ne peuvent pas se chevaucher pour le même groupe.',
+                        $option->getNom(), $cours->getNiveau(),
+                        $cf->getCours()?->getIntitule() ?? '—',
+                        $date->format('d/m/Y'),
+                        $cf->getHeureDebut()?->format('H:i'),
+                        $cf->getHeureFin()?->format('H:i')
+                    ),
+                ], 409);
+            }
+        }
+
         // Capacité : somme des étudiants actifs de toutes les options/cours participants
         $nbEtudiants = $this->countEtudiantsParticipants($coursList, $option);
         $capacityWarning = null;
@@ -245,11 +280,13 @@ class SeanceController extends AbstractController
         if (isset($data['date'])) {
             $seance->setDate(new \DateTime($data['date']));
         }
+        // Heures basées sur la date de la séance (cohérence des comparaisons de chevauchement)
+        $sDateStr = $seance->getDate()?->format('Y-m-d') ?? (new \DateTime())->format('Y-m-d');
         if (isset($data['heure_debut'])) {
-            $seance->setHeureDebut(new \DateTime($data['heure_debut']));
+            $seance->setHeureDebut(new \DateTime($sDateStr . ' ' . $data['heure_debut']));
         }
         if (isset($data['heure_fin'])) {
-            $seance->setHeureFin(new \DateTime($data['heure_fin']));
+            $seance->setHeureFin(new \DateTime($sDateStr . ' ' . $data['heure_fin']));
         }
         if (isset($data['type'])) {
             $seance->setType($data['type']);
@@ -353,6 +390,40 @@ class SeanceController extends AbstractController
                         'Le cours "%s" est déjà planifié le %s sur ce créneau horaire.',
                         $newCours->getIntitule(),
                         $newDate->format('d/m/Y')
+                    ),
+                ], 409);
+            }
+        }
+
+        // Règle : un même GROUPE (option + niveau) ne peut pas avoir deux séances qui se chevauchent.
+        $newOptionEff = $seance->getOption();
+        if ($newOptionEff && $newCours && $newDate && $newHeureDebut && $newHeureFin) {
+            $groupConflict = $this->entityManager->getRepository(Seance::class)->createQueryBuilder('s')
+                ->leftJoin('s.option', 'so')
+                ->leftJoin('s.cours', 'sc')
+                ->where('s.date = :date')
+                ->andWhere('s.id != :id')
+                ->andWhere('s.heureDebut < :fin AND s.heureFin > :debut')
+                ->andWhere('so.id = :opt')
+                ->andWhere('sc.niveau = :niveau')
+                ->setParameter('date', $newDate)
+                ->setParameter('id', $seance->getId())
+                ->setParameter('debut', $newHeureDebut)
+                ->setParameter('fin', $newHeureFin)
+                ->setParameter('opt', $newOptionEff->getId())
+                ->setParameter('niveau', $newCours->getNiveau())
+                ->getQuery()->getResult();
+            if (!empty($groupConflict)) {
+                $cf = $groupConflict[0];
+                return new JsonResponse([
+                    'error'   => 'Conflit de groupe',
+                    'message' => \sprintf(
+                        'Le groupe %s · %s a déjà une séance (%s) le %s de %s à %s.',
+                        $newOptionEff->getNom(), $newCours->getNiveau(),
+                        $cf->getCours()?->getIntitule() ?? '—',
+                        $newDate->format('d/m/Y'),
+                        $cf->getHeureDebut()?->format('H:i'),
+                        $cf->getHeureFin()?->format('H:i')
                     ),
                 ], 409);
             }

@@ -1,8 +1,9 @@
 ﻿import { useState } from 'react';
-import { Search, Plus, Edit, Trash2, Filter, Eye, AlertCircle, Users } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Filter, Eye, AlertCircle, Users, Upload } from 'lucide-react';
 import apiService, { Etudiant, Filiere, Option } from '../services/api';
 import Modal from '../components/Modal';
 import AddStudentForm from '../components/forms/AddStudentForm';
+import ImportStudentsForm from '../components/forms/ImportStudentsForm';
 import StudentDetailView from '../components/StudentDetailView';
 import EditStudentForm from '../components/forms/EditStudentForm';
 import { useAppData } from '../context/AppDataContext';
@@ -22,6 +23,7 @@ export default function StudentsPage() {
   const [selectedNiveau, setSelectedNiveau] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [editingStudentId, setEditingStudentId] = useState<number | null>(null);
 
@@ -105,12 +107,20 @@ export default function StudentsPage() {
           <h1 className="text-3xl font-bold text-gray-900">Gestion des Étudiants</h1>
           <p className="text-gray-600 mt-1">Liste des étudiants inscrits</p>
         </div>
-        <button
-          onClick={handleAddStudent}
-          className="flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">
-          <Plus className="w-5 h-5 mr-2" />
-          Ajouter un étudiant
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowImportModal(true)}
+            className="flex items-center px-4 py-2 bg-white text-slate-900 border border-slate-300 rounded-lg hover:bg-slate-50">
+            <Upload className="w-5 h-5 mr-2" />
+            Importer (CSV)
+          </button>
+          <button
+            onClick={handleAddStudent}
+            className="flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">
+            <Plus className="w-5 h-5 mr-2" />
+            Ajouter un étudiant
+          </button>
+        </div>
       </div>
 
       {/* Statistiques */}
@@ -340,6 +350,19 @@ export default function StudentsPage() {
           onCancel={() => setShowAddModal(false)}
           filieres={filieres}
           options={options}
+        />
+      </Modal>
+
+      {/* Import CSV étudiants par filière */}
+      <Modal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        title="Importer des étudiants (CSV)"
+      >
+        <ImportStudentsForm
+          filieres={filieres}
+          onClose={() => setShowImportModal(false)}
+          onDone={refreshStudents}
         />
       </Modal>
 
