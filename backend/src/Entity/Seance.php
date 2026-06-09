@@ -25,6 +25,14 @@ class Seance
     #[ORM\Column]
     private ?\DateTime $heureFin = null;
 
+    // Émargement de l'enseignant (entrée / sortie réelles). Nullable : renseigné
+    // au moment où l'enseignant pointe (demarrerSeance / terminerSeance).
+    #[ORM\Column(type: Types::TIME_MUTABLE, nullable: true)]
+    private ?\DateTime $heureEntreeEns = null;
+
+    #[ORM\Column(type: Types::TIME_MUTABLE, nullable: true)]
+    private ?\DateTime $heureSortieEns = null;
+
     #[ORM\Column(length: 15)]
     private ?string $type = null;
 
@@ -34,6 +42,11 @@ class Seance
     #[ORM\ManyToOne(inversedBy: 'seances')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Cours $cours = null;
+
+    // Enseignant qui effectue la séance.
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Enseignant $enseignant = null;
 
     /**
      * Cours participants à cette séance (séance mutualisée entre plusieurs options).
@@ -105,6 +118,42 @@ class Seance
     public function setHeureFin(\DateTime $heureFin): static
     {
         $this->heureFin = $heureFin;
+
+        return $this;
+    }
+
+    public function getHeureEntreeEns(): ?\DateTime
+    {
+        return $this->heureEntreeEns;
+    }
+
+    public function setHeureEntreeEns(?\DateTime $heureEntreeEns): static
+    {
+        $this->heureEntreeEns = $heureEntreeEns;
+
+        return $this;
+    }
+
+    public function getHeureSortieEns(): ?\DateTime
+    {
+        return $this->heureSortieEns;
+    }
+
+    public function setHeureSortieEns(?\DateTime $heureSortieEns): static
+    {
+        $this->heureSortieEns = $heureSortieEns;
+
+        return $this;
+    }
+
+    public function getEnseignant(): ?Enseignant
+    {
+        return $this->enseignant;
+    }
+
+    public function setEnseignant(?Enseignant $enseignant): static
+    {
+        $this->enseignant = $enseignant;
 
         return $this;
     }

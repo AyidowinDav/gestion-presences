@@ -54,9 +54,16 @@ class Etudiant
     #[ORM\OneToMany(targetEntity: Presence::class, mappedBy: 'etudiant')]
     private Collection $presences;
 
+    /**
+     * @var Collection<int, Inscription>
+     */
+    #[ORM\OneToMany(targetEntity: Inscription::class, mappedBy: 'etudiant')]
+    private Collection $inscriptions;
+
     public function __construct()
     {
         $this->presences = new ArrayCollection();
+        $this->inscriptions = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -170,6 +177,26 @@ class Etudiant
         $this->options = $options;
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, Inscription>
+     */
+    public function getInscriptions(): Collection
+    {
+        return $this->inscriptions;
+    }
+
+    /** Inscription la plus récente (dernier id) ou null. */
+    public function getInscriptionCourante(): ?Inscription
+    {
+        $last = null;
+        foreach ($this->inscriptions as $i) {
+            if ($last === null || $i->getId() > $last->getId()) {
+                $last = $i;
+            }
+        }
+        return $last;
     }
 
     /**

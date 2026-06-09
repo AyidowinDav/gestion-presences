@@ -22,6 +22,12 @@ class Salle
     #[ORM\Column]
     private ?int $capacite = null;
 
+    // Centre (site/campus) qui contient la salle. Nullable pour rester
+    // compatible avec les salles existantes ; renseigné côté formulaire.
+    #[ORM\ManyToOne(inversedBy: 'salles')]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Centre $centre = null;
+
     /**
      * @var Collection<int, Seance>
      */
@@ -58,6 +64,18 @@ class Salle
     public function setCapacite(int $capacite): static
     {
         $this->capacite = $capacite;
+
+        return $this;
+    }
+
+    public function getCentre(): ?Centre
+    {
+        return $this->centre;
+    }
+
+    public function setCentre(?Centre $centre): static
+    {
+        $this->centre = $centre;
 
         return $this;
     }

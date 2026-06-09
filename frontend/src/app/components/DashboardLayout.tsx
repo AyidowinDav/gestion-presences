@@ -3,7 +3,6 @@ import { Outlet, Link, useLocation, useNavigate } from 'react-router';
 import {
   LayoutDashboard,
   Users,
-  GraduationCap,
   BookOpen,
   DoorOpen,
   Calendar,
@@ -14,14 +13,15 @@ import {
   LogOut,
   Menu,
   X,
-  FolderTree
+  FolderTree,
+  ClipboardCheck
 } from 'lucide-react';
 import { AppDataProvider } from '../context/AppDataContext';
 import apiService from '../services/api';
 
 const navItems = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
-  { name: 'Étudiants', path: '/students', icon: GraduationCap },
+  { name: 'Inscriptions', path: '/students', icon: ClipboardCheck },
   { name: 'Enseignants', path: '/teachers', icon: Users },
   { name: 'Filières', path: '/majeurs', icon: FolderTree },
   { name: 'Salles', path: '/rooms', icon: DoorOpen },

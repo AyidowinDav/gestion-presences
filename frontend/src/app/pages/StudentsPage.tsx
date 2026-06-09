@@ -104,8 +104,8 @@ export default function StudentsPage() {
       {/* En-tête */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Gestion des Étudiants</h1>
-          <p className="text-gray-600 mt-1">Liste des étudiants inscrits</p>
+          <h1 className="text-3xl font-bold text-gray-900">Inscriptions</h1>
+          <p className="text-gray-600 mt-1">Inscrivez et gérez les étudiants (filière, option, centre, année académique)</p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -118,7 +118,7 @@ export default function StudentsPage() {
             onClick={handleAddStudent}
             className="flex items-center px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">
             <Plus className="w-5 h-5 mr-2" />
-            Ajouter un étudiant
+            Nouvelle inscription
           </button>
         </div>
       </div>
@@ -265,6 +265,12 @@ export default function StudentsPage() {
                   Option
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Centre
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Année
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Statut
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -289,6 +295,12 @@ export default function StudentsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {student.options?.nom || '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {(student as any).centre?.nom || '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {(student as any).anneeAcademique?.anneeAcademique || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${student.statut === 'actif'

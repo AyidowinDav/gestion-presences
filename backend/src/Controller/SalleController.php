@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Centre;
 use App\Entity\Salle;
 use App\Entity\Seance;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,10 +45,12 @@ class SalleController extends AbstractController
 
         $data = [];
         foreach ($salles as $salle) {
+            $centre = $salle->getCentre();
             $data[] = [
                 'id' => $salle->getId(),
                 'nom' => $salle->getNom(),
-                'capacite' => $salle->getCapacite()
+                'capacite' => $salle->getCapacite(),
+                'centre' => $centre ? ['id' => $centre->getId(), 'nom' => $centre->getNom()] : null,
             ];
         }
 
@@ -73,13 +76,24 @@ class SalleController extends AbstractController
         $salle->setNom($data['nom']);
         $salle->setCapacite((int)$data['capacite']);
 
+        if (!empty($data['centre_id'])) {
+            $centre = $this->entityManager->getRepository(Centre::class)->find($data['centre_id']);
+            if (!$centre) {
+                return new JsonResponse(['error' => 'Centre introuvable'], 404);
+            }
+            $salle->setCentre($centre);
+        }
+
         $this->entityManager->persist($salle);
         $this->entityManager->flush();
+
+        $centre = $salle->getCentre();
 
         return new JsonResponse([
             'id' => $salle->getId(),
             'nom' => $salle->getNom(),
             'capacite' => $salle->getCapacite(),
+            'centre' => $centre ? ['id' => $centre->getId(), 'nom' => $centre->getNom()] : null,
             'message' => 'Salle créée avec succès'
         ], 201);
     }
@@ -94,12 +108,13 @@ class SalleController extends AbstractController
                 return new JsonResponse(['error' => 'Salle non trouvée'], 404);
             }
 
+            $centre = $salle->getCentre();
+
             return new JsonResponse([
                 'id' => $salle->getId(),
                 'nom' => $salle->getNom(),
                 'capacite' => $salle->getCapacite(),
-                'uidRfid' => $salle->getUidRfid() ?? null,
-                'qrCodeData' => $salle->getQrCodeData() ?? null,
+                'centre' => $centre ? ['id' => $centre->getId(), 'nom' => $centre->getNom()] : null,
             ]);
         } catch (\Throwable $e) {
             return new JsonResponse(['error' => 'Erreur lors de la récupération de la salle', 'message' => $e->getMessage()], 500);
@@ -126,6 +141,17 @@ class SalleController extends AbstractController
         }
         if (isset($data['capacite'])) {
             $salle->setCapacite((int)$data['capacite']);
+        }
+        if (array_key_exists('centre_id', $data)) {
+            if (empty($data['centre_id'])) {
+                $salle->setCentre(null);
+            } else {
+                $centre = $this->entityManager->getRepository(Centre::class)->find($data['centre_id']);
+                if (!$centre) {
+                    return new JsonResponse(['error' => 'Centre introuvable'], 404);
+                }
+                $salle->setCentre($centre);
+            }
         }
 
         $this->entityManager->flush();

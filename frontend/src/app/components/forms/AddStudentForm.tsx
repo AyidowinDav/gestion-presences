@@ -1,5 +1,6 @@
-﻿import { useState } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { AlertCircle, User, GraduationCap, Shield } from 'lucide-react';
+import apiService, { Centre, AnneeAcademique } from '../../services/api';
 
 interface AddStudentFormProps {
   onSubmit: (data: StudentFormData) => void;
@@ -16,6 +17,8 @@ interface StudentFormData {
   statut: string;
   filiere_id?: number;
   option_id?: number;
+  centre_id?: number;
+  annee_id?: number;
 }
 
 const niveaux = ['L1', 'L2', 'L3', 'M1', 'M2'];
@@ -28,9 +31,18 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
     niveau: 'L1',
     filiereId: 0,
     optionId: 0,
+    centreId: 0,
+    anneeId: 0,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [centres, setCentres] = useState<Centre[]>([]);
+  const [annees, setAnnees] = useState<AnneeAcademique[]>([]);
+
+  useEffect(() => {
+    apiService.getCentres().then(setCentres).catch(() => setCentres([]));
+    apiService.getAnneesAcademiques().then(setAnnees).catch(() => setAnnees([]));
+  }, []);
 
   const handleChange = (field: string, value: string | number) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -50,6 +62,9 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
     if (!formData.prenom.trim()) newErrors.prenom = 'Le prénom est requis';
     if (!formData.niveau) newErrors.niveau = 'Le niveau est requis';
     if (!formData.filiereId) newErrors.filiereId = 'La filière est requise';
+    if (!formData.optionId) newErrors.optionId = "L'option est requise pour l'inscription";
+    if (!formData.centreId) newErrors.centreId = 'Le centre est requis';
+    if (!formData.anneeId) newErrors.anneeId = "L'année académique est requise";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -68,6 +83,8 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
         statut: 'actif',
         filiere_id: formData.filiereId || undefined,
         option_id: formData.optionId || undefined,
+        centre_id: formData.centreId || undefined,
+        annee_id: formData.anneeId || undefined,
       });
     } catch (err: any) {
       setErrors({ general: err.message || 'Erreur lors de l\'ajout' });
@@ -189,11 +206,13 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Option</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Option <span className="text-slate-500">*</span>
+            </label>
             <select
               value={formData.optionId}
               onChange={(e) => handleChange('optionId', parseInt(e.target.value) || 0)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none"
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.optionId ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
               disabled={!formData.filiereId}
             >
               <option value={0}>Sélectionner une option</option>
@@ -201,8 +220,55 @@ export default function AddStudentForm({ onSubmit, onCancel, filieres, options }
                 <option key={o.id} value={o.id}>{o.nom} ({o.code})</option>
               ))}
             </select>
+            {errors.optionId && (
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.optionId}
+              </div>
+            )}
             {formData.filiereId > 0 && filteredOptions.length === 0 && (
               <p className="text-sm text-gray-500 mt-1">Aucune option disponible pour cette filière</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Centre <span className="text-slate-500">*</span>
+            </label>
+            <select
+              value={formData.centreId}
+              onChange={(e) => handleChange('centreId', parseInt(e.target.value) || 0)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.centreId ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
+            >
+              <option value={0}>Sélectionner un centre</option>
+              {centres.map(c => (
+                <option key={c.id} value={c.id}>{c.nom}</option>
+              ))}
+            </select>
+            {errors.centreId && (
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.centreId}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Année académique <span className="text-slate-500">*</span>
+            </label>
+            <select
+              value={formData.anneeId}
+              onChange={(e) => handleChange('anneeId', parseInt(e.target.value) || 0)}
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-slate-400 outline-none ${errors.anneeId ? 'border-slate-400 bg-gray-50' : 'border-gray-300'}`}
+            >
+              <option value={0}>Sélectionner une année</option>
+              {annees.map(a => (
+                <option key={a.id} value={a.id}>{a.anneeAcademique}</option>
+              ))}
+            </select>
+            {errors.anneeId && (
+              <div className="flex items-center mt-1 text-slate-700 text-sm">
+                <AlertCircle className="w-4 h-4 mr-1" />{errors.anneeId}
+              </div>
             )}
           </div>
         </div>

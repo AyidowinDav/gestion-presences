@@ -2,8 +2,11 @@
 
 namespace App\Controller;
 
+use App\Entity\AnneeAcademique;
+use App\Entity\Centre;
 use App\Entity\Etudiant;
 use App\Entity\Filiere;
+use App\Entity\Inscription;
 use App\Entity\Options;
 use App\Entity\Presence;
 use Doctrine\ORM\EntityManagerInterface;
@@ -129,11 +132,33 @@ class EtudiantController extends AbstractController
             }
         }
 
+        $option = null;
         if (!empty($data['option_id'])) {
             $option = $this->entityManager->getRepository(Options::class)->find($data['option_id']);
             if ($option) {
                 $etudiant->setOptions($option);
             }
+        }
+
+        // ── Inscription (centre + année académique) ─────────────────────────────
+        // Une inscription est créée lorsque le centre ET l'année sont fournis.
+        // L'option est obligatoire pour l'inscription (la filière en découle).
+        if (!empty($data['centre_id']) && !empty($data['annee_id'])) {
+            if (!$option) {
+                return new JsonResponse(['error' => "L'option est requise pour inscrire l'étudiant"], 400);
+            }
+            $centre = $this->entityManager->getRepository(Centre::class)->find($data['centre_id']);
+            $annee  = $this->entityManager->getRepository(AnneeAcademique::class)->find($data['annee_id']);
+            if (!$centre || !$annee) {
+                return new JsonResponse(['error' => 'Centre ou année académique introuvable'], 404);
+            }
+
+            $inscription = new Inscription();
+            $inscription->setEtudiant($etudiant);
+            $inscription->setCentre($centre);
+            $inscription->setAnneeAcademique($annee);
+            $inscription->setOption($option);
+            $this->entityManager->persist($inscription);
         }
 
         // Génération automatique de l'UID RFID (8 hex uniques)
@@ -382,7 +407,15 @@ class EtudiantController extends AbstractController
                 'id'   => $etudiant->getOptions()->getId(),
                 'nom'  => $etudiant->getOptions()->getNom(),
                 'code' => $etudiant->getOptions()->getCode(),
-            ] : null
+            ] : null,
+            'centre' => ($insc = $etudiant->getInscriptionCourante()) && $insc->getCentre() ? [
+                'id'  => $insc->getCentre()->getId(),
+                'nom' => $insc->getCentre()->getNom(),
+            ] : null,
+            'anneeAcademique' => ($insc = $etudiant->getInscriptionCourante()) && $insc->getAnneeAcademique() ? [
+                'id'              => $insc->getAnneeAcademique()->getId(),
+                'anneeAcademique' => $insc->getAnneeAcademique()->getAnneeAcademique(),
+            ] : null,
         ];
     }
 }

@@ -1,6 +1,6 @@
-﻿import { useState } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, DoorOpen, Eye, AlertCircle } from 'lucide-react';
-import apiService from '../services/api';
+import apiService, { Centre } from '../services/api';
 import Modal from '../components/Modal';
 import AddRoomForm from '../components/forms/AddRoomForm';
 import RoomDetailView from '../components/RoomDetailView';
@@ -16,6 +16,11 @@ export default function RoomsPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
   const [editingRoomId, setEditingRoomId] = useState<number | null>(null);
+  const [centres, setCentres] = useState<Centre[]>([]);
+
+  useEffect(() => {
+    apiService.getCentres().then(setCentres).catch(() => setCentres([]));
+  }, []);
 
   const loadData = () => { setLocalError(''); refreshRooms(); };
 
@@ -129,6 +134,9 @@ export default function RoomsPage() {
                   Capacité
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Centre
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -146,6 +154,9 @@ export default function RoomsPage() {
                     <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-slate-800">
                       {room.capacite} places
                     </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                    {(room as any).centre?.nom ?? '—'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex items-center space-x-2">
@@ -198,6 +209,7 @@ export default function RoomsPage() {
           onSubmit={handleAddRoomSubmit}
           onCancel={() => setShowAddModal(false)}
           existingRooms={rooms}
+          centres={centres}
         />
       </Modal>
 

@@ -7,19 +7,26 @@ interface Salle {
   capacite: number;
 }
 
+interface CentreLite {
+  id: number;
+  nom: string;
+}
+
 interface AddRoomFormProps {
-  onSubmit: (data: { nom: string; capacite: number }) => void;
+  onSubmit: (data: { nom: string; capacite: number; centre_id?: number | null }) => void;
   onCancel: () => void;
   existingRooms?: Salle[];
+  centres?: CentreLite[];
 }
 
 interface RoomFormData {
   nom: string;
   capacite: string;
+  centre_id: string;
 }
 
-const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel, existingRooms = [] }) => {
-  const [formData, setFormData] = useState<RoomFormData>({ nom: '', capacite: '' });
+const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel, existingRooms = [], centres = [] }) => {
+  const [formData, setFormData] = useState<RoomFormData>({ nom: '', capacite: '', centre_id: '' });
   const [errors, setErrors] = useState<{ nom?: string; capacite?: string }>({});
 
   const validateForm = (): boolean => {
@@ -55,11 +62,12 @@ const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel, existingR
       onSubmit({
         nom: formData.nom.trim(),
         capacite: Number(formData.capacite),
+        centre_id: formData.centre_id ? Number(formData.centre_id) : null,
       });
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
     if (errors[name as keyof typeof errors]) {
@@ -115,6 +123,24 @@ const AddRoomForm: React.FC<AddRoomFormProps> = ({ onSubmit, onCancel, existingR
             {errors.capacite}
           </div>
         )}
+      </div>
+
+      <div>
+        <label htmlFor="centre_id" className="block text-sm font-medium text-gray-700 mb-1">
+          Centre
+        </label>
+        <select
+          id="centre_id"
+          name="centre_id"
+          value={formData.centre_id}
+          onChange={handleChange}
+          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"
+        >
+          <option value="">— Aucun —</option>
+          {centres.map((c) => (
+            <option key={c.id} value={c.id}>{c.nom}</option>
+          ))}
+        </select>
       </div>
 
       <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">

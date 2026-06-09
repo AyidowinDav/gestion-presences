@@ -29,6 +29,8 @@ export interface Etudiant {
   qrCodeData?: string;
   filiere?: Filiere;
   options?: Option;
+  centre?: { id: number; nom: string } | null;
+  anneeAcademique?: { id: number; anneeAcademique: string } | null;
 }
 
 export interface Enseignant {
@@ -45,10 +47,31 @@ export interface Enseignant {
   cours?: { id: number; code: string; intitule: string }[];
 }
 
+export interface Centre {
+  id: number;
+  nom: string;
+  nbSalles?: number;
+}
+
+export interface AnneeAcademique {
+  id: number;
+  anneeAcademique: string;
+}
+
 export interface Salle {
   id: number;
   nom: string;
   capacite: number;
+  centre?: Centre | null;
+}
+
+export interface Inscription {
+  id: number;
+  etudiant: { id: number; matricule: string; nom: string; prenom: string } | null;
+  option: { id: number; nom: string; code: string } | null;
+  filiere: { id: number; nom: string; code: string } | null; // déduite de l'option
+  centre: { id: number; nom: string } | null;
+  annee: { id: number; anneeAcademique: string } | null;
 }
 
 export interface Cours {
@@ -103,6 +126,8 @@ interface CreateEtudiantData {
   statut?: string;
   filiere_id?: number;
   option_id?: number;
+  centre_id?: number;
+  annee_id?: number;
   uid_rfid?: string;
   qr_code_data?: string;
 }
@@ -142,6 +167,14 @@ interface OptionData {
 interface SalleData {
   nom: string;
   capacite: number;
+  centre_id?: number | null;
+}
+
+interface InscriptionData {
+  etudiantId: number;
+  anneeId: number;
+  centreId: number;
+  optionId: number;
 }
 
 interface CoursData {
@@ -522,6 +555,114 @@ class ApiService {
 
   async deleteSalle(id: number): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/salles/${id}`, {
+      method: 'DELETE',
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  // ── Centres ────────────────────────────────────────────────────────────────
+
+  async getCentres(): Promise<Centre[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/centres`, {
+        headers: this.getAuthHeaders(),
+      });
+      return this.handleResponse<Centre[]>(response);
+    } catch (error) {
+      this.handleFetchError(error);
+    }
+  }
+
+  async createCentre(data: { nom: string }): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/centres`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async updateCentre(id: number, data: { nom: string }): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/centres/${id}`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async deleteCentre(id: number): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/centres/${id}`, {
+      method: 'DELETE',
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  // ── Années académiques ───────────────────────────────────────────────────────
+
+  async getAnneesAcademiques(): Promise<AnneeAcademique[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/annees-academiques`, {
+        headers: this.getAuthHeaders(),
+      });
+      return this.handleResponse<AnneeAcademique[]>(response);
+    } catch (error) {
+      this.handleFetchError(error);
+    }
+  }
+
+  async createAnneeAcademique(data: { anneeAcademique: string }): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/annees-academiques`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async updateAnneeAcademique(id: number, data: { anneeAcademique: string }): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/annees-academiques/${id}`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async deleteAnneeAcademique(id: number): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/annees-academiques/${id}`, {
+      method: 'DELETE',
+      headers: this.getAuthHeaders(),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  // ── Inscriptions ─────────────────────────────────────────────────────────────
+
+  async getInscriptions(): Promise<Inscription[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/inscriptions`, {
+        headers: this.getAuthHeaders(),
+      });
+      return this.handleResponse<Inscription[]>(response);
+    } catch (error) {
+      this.handleFetchError(error);
+    }
+  }
+
+  async createInscription(data: InscriptionData): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/inscriptions`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<any>(response);
+  }
+
+  async deleteInscription(id: number): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/inscriptions/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
     });
