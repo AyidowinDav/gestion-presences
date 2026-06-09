@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   FileText, Download, Filter, TrendingUp, Calendar, Users, Clock,
-  AlertTriangle, BarChart2, Search, Mail, ChevronDown, Eye, X,
+  AlertTriangle, BarChart2, Search, Eye, X,
 } from 'lucide-react';
 import apiService from '../services/api';
 import { useAppData } from '../context/AppDataContext';
@@ -12,14 +12,6 @@ type PeriodType = 'day' | 'week' | 'month' | 'semester' | 'custom';
 type ReportMode = 'export' | 'grid' | 'student-detail' | 'at-risk' | 'teacher-hours';
 
 interface Actor { id: number; type: 'student' | 'teacher'; label: string; sub: string }
-
-interface EmailConfig {
-  enabled: boolean;
-  recipients: string[];
-  reportType: string;
-  format: string;
-  threshold: number;
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -115,18 +107,7 @@ export default function ReportsPage() {
   const [error,      setError]      = useState('');
   const [generating, setGenerating] = useState(false);
 
-  // Email
-  const [emailConfig,    setEmailConfig]    = useState<EmailConfig>({ enabled: false, recipients: [], reportType: 'attendance-rate', format: 'pdf', threshold: 30 });
-  const [showEmail,      setShowEmail]      = useState(false);
-  const [recipientInput, setRecipientInput] = useState('');
-  const [emailSaving,    setEmailSaving]    = useState(false);
-
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Charger la config email au démarrage
-  useEffect(() => {
-    apiService.getEmailReportConfig().then(c => { setEmailConfig(c); setRecipientInput(c.recipients.join('\n')); }).catch(() => {});
-  }, []);
 
   // Recherche d'acteurs avec debounce
   useEffect(() => {
@@ -191,18 +172,6 @@ export default function ReportsPage() {
     } catch (e: any) {
       setError(e.message || 'Erreur lors de l\'export');
     } finally { setGenerating(false); }
-  };
-
-  const handleSaveEmailConfig = async () => {
-    setEmailSaving(true);
-    try {
-      const recipients = recipientInput.split('\n').map(s => s.trim()).filter(Boolean);
-      const cfg: EmailConfig = { ...emailConfig, recipients };
-      await apiService.saveEmailReportConfig(cfg);
-      setEmailConfig(cfg);
-    } catch (e: any) {
-      setError(e.message || 'Erreur sauvegarde config email');
-    } finally { setEmailSaving(false); }
   };
 
   // ── Rendu des vues de données ───────────────────────────────────────────────
@@ -487,76 +456,7 @@ export default function ReportsPage() {
           <h1 className="text-3xl font-bold text-gray-900">Rapports et Statistiques</h1>
           <p className="text-gray-600 mt-1">Générez et analysez les présences selon vos critères</p>
         </div>
-        <button
-          onClick={() => setShowEmail(!showEmail)}
-          className="flex items-center gap-2 px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-        >
-          <Mail className="w-4 h-4" />
-          Envoi auto (vendredi)
-          {emailConfig.enabled && <span className="w-2 h-2 bg-green-500 rounded-full" />}
-        </button>
       </div>
-
-      {/* Config email */}
-      {showEmail && (
-        <div className="bg-white border border-gray-200 rounded-xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold flex items-center gap-2"><Mail className="w-5 h-5" />Configuration email hebdomadaire</h2>
-            <button onClick={() => setShowEmail(false)}><X className="w-5 h-5 text-gray-400" /></button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2 flex items-center gap-3">
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" className="sr-only peer" checked={emailConfig.enabled} onChange={e => setEmailConfig(c => ({ ...c, enabled: e.target.checked }))} />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:ring-2 peer-focus:ring-slate-400 rounded-full peer peer-checked:bg-slate-800 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
-              </label>
-              <span className="text-sm font-medium">{emailConfig.enabled ? 'Envoi automatique activé (chaque vendredi)' : 'Envoi automatique désactivé'}</span>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Destinataires (un par ligne)</label>
-              <textarea
-                rows={4}
-                value={recipientInput}
-                onChange={e => setRecipientInput(e.target.value)}
-                placeholder="admin@univ.fr&#10;direction@univ.fr"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 outline-none font-mono"
-              />
-            </div>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Type de rapport</label>
-                <select value={emailConfig.reportType} onChange={e => setEmailConfig(c => ({ ...c, reportType: e.target.value }))} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 outline-none">
-                  {EXPORT_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Format</label>
-                <div className="flex gap-4">
-                  {['pdf','excel','csv'].map(f => (
-                    <label key={f} className="flex items-center gap-1 cursor-pointer text-sm">
-                      <input type="radio" name="emailFmt" value={f} checked={emailConfig.format === f} onChange={() => setEmailConfig(c => ({ ...c, format: f }))} />
-                      {f.toUpperCase()}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Seuil d'alerte absences</label>
-                <div className="flex items-center gap-2">
-                  <input type="range" min={10} max={80} step={5} value={emailConfig.threshold} onChange={e => setEmailConfig(c => ({ ...c, threshold: parseInt(e.target.value) }))} className="flex-1" />
-                  <span className="text-sm font-bold w-12 text-right">{emailConfig.threshold}%</span>
-                </div>
-              </div>
-            </div>
-            <div className="md:col-span-2 flex items-center gap-3">
-              <button onClick={handleSaveEmailConfig} disabled={emailSaving} className="px-5 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800 disabled:opacity-50">
-                {emailSaving ? 'Sauvegarde…' : 'Enregistrer la configuration'}
-              </button>
-              <p className="text-xs text-gray-500">Le rapport est envoyé automatiquement chaque vendredi via la commande Symfony <code className="bg-gray-100 px-1 rounded">app:reports:send-weekly</code>.</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Filtres */}
       <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-5">

@@ -795,26 +795,6 @@ class ApiService {
     return response.json();
   }
 
-  async getEmailReportConfig(): Promise<any> {
-    const response = await fetch(`${API_BASE_URL}/reports/email-config`, {
-      headers: this.getAuthHeaders(),
-    });
-    if (!response.ok) return { enabled: false, recipients: [], reportType: 'attendance-rate', format: 'pdf', threshold: 30 };
-    return response.json();
-  }
-
-  async saveEmailReportConfig(config: any): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/reports/email-config`, {
-      method: 'POST',
-      headers: this.getAuthHeaders(),
-      body: JSON.stringify(config),
-    });
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(err.error || 'Erreur lors de la sauvegarde de la configuration email');
-    }
-  }
-
   async rfidScan(uid: string): Promise<any> {
     const response = await fetch(`${API_BASE_URL}/rfid/scan`, {
       method: 'POST',

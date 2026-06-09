@@ -105,10 +105,13 @@ classDiagram
     }
 
     Filiere "1" --> "0..*" Etudiant : regroupe
+    Filiere "1" --> "0..*" Etudiant : possède
     Filiere "0..1" --> "0..*" Options : possède
     Filiere "0..1" --> "0..*" Cours : propose
     Options "0..1" --> "0..*" Etudiant : spécialise
     Options "0..1" --> "0..*" Cours : cible
+    Options "1" --> "0..*" Etudiant : regroupe
+    Options "1" --> "0..*" Cours : spécialise
     Enseignant "0..1" --> "0..*" Cours : dispense
     Cours "1" --> "0..*" Seance : planifie
     Salle "1" --> "0..*" Seance : accueille
