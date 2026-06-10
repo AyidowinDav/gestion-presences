@@ -1,6 +1,6 @@
-﻿import { useState } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, Filter, Eye, AlertCircle, Users, Upload } from 'lucide-react';
-import apiService, { Etudiant, Filiere, Option } from '../services/api';
+import apiService, { Etudiant, Filiere, Option, Centre, AnneeAcademique } from '../services/api';
 import Modal from '../components/Modal';
 import AddStudentForm from '../components/forms/AddStudentForm';
 import ImportStudentsForm from '../components/forms/ImportStudentsForm';
@@ -21,7 +21,16 @@ export default function StudentsPage() {
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedOption, setSelectedOption] = useState('');
   const [selectedNiveau, setSelectedNiveau] = useState('');
+  const [selectedCentre, setSelectedCentre] = useState('');
+  const [selectedAnnee, setSelectedAnnee] = useState('');
+  const [centres, setCentres] = useState<Centre[]>([]);
+  const [annees, setAnnees] = useState<AnneeAcademique[]>([]);
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    apiService.getCentres().then(setCentres).catch(() => setCentres([]));
+    apiService.getAnneesAcademiques().then(setAnnees).catch(() => setAnnees([]));
+  }, []);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
@@ -40,8 +49,10 @@ export default function StudentsPage() {
     const matchesFiliere = !selectedFiliere || (student as any).filiere?.nom === selectedFiliere;
     const matchesOption = !selectedOption || student.options?.nom === selectedOption;
     const matchesNiveau = !selectedNiveau || student.niveau === selectedNiveau;
+    const matchesCentre = !selectedCentre || (student as any).centre?.nom === selectedCentre;
+    const matchesAnnee = !selectedAnnee || (student as any).anneeAcademique?.anneeAcademique === selectedAnnee;
 
-    return matchesSearch && matchesFiliere && matchesOption && matchesNiveau;
+    return matchesSearch && matchesFiliere && matchesOption && matchesNiveau && matchesCentre && matchesAnnee;
   });
 
   const handleDelete = async (id: number) => {
@@ -203,6 +214,38 @@ export default function StudentsPage() {
                       {(option as any).nom}
                     </option>
                   ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Centre
+              </label>
+              <select
+                value={selectedCentre}
+                onChange={(e) => setSelectedCentre(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
+              >
+                <option value="">Tous les centres</option>
+                {centres.map((c: Centre) => (
+                  <option key={c.id} value={c.nom}>{c.nom}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Année académique
+              </label>
+              <select
+                value={selectedAnnee}
+                onChange={(e) => setSelectedAnnee(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-400 focus:border-slate-400"
+              >
+                <option value="">Toutes les années</option>
+                {annees.map((a: AnneeAcademique) => (
+                  <option key={a.id} value={a.anneeAcademique}>{a.anneeAcademique}</option>
+                ))}
               </select>
             </div>
 

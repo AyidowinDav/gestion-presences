@@ -61,9 +61,11 @@ class DashboardController extends AbstractController
                 $wk[$r['statut']] = (int) $r['n'];
             }
             $wkTotal = $wk['present'] + $wk['retard'] + $wk['absent'];
+            // Retards enseignant = émargement séance (heure_entree_ens) après l'heure de début
             $teacherLateWeek = (int) $c->fetchOne(
-                "SELECT COUNT(*) FROM presence p JOIN seance s ON s.id = p.seance_id
-                 WHERE p.enseignant_id IS NOT NULL AND p.statut = 'retard'
+                "SELECT COUNT(*) FROM seance s
+                 WHERE s.heure_entree_ens IS NOT NULL
+                   AND s.heure_entree_ens > TIME(s.heure_debut)
                    AND s.date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"
             );
 

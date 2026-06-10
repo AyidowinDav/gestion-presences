@@ -32,20 +32,9 @@ class Presence
     #[ORM\Column]
     private ?bool $sortieAnticipee = null;
 
-    /**
-     * 'toleree' = sortie dans les 10 dernières minutes (tolérée)
-     * 'non_toleree' = sortie bien avant la fin
-     */
-    #[ORM\Column(length: 20, nullable: true)]
-    private ?string $sortieAnticipeeType = null;
-
     #[ORM\ManyToOne(inversedBy: 'presences')]
     #[ORM\JoinColumn(nullable: true)]
     private ?Etudiant $etudiant = null;
-
-    #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: true)]
-    private ?Enseignant $enseignant = null;
 
     #[ORM\ManyToOne(inversedBy: 'presences')]
     #[ORM\JoinColumn(nullable: false)]
@@ -128,18 +117,6 @@ class Presence
         return $this;
     }
 
-    public function getSortieAnticipeeType(): ?string
-    {
-        return $this->sortieAnticipeeType;
-    }
-
-    public function setSortieAnticipeeType(?string $type): static
-    {
-        $this->sortieAnticipeeType = $type;
-
-        return $this;
-    }
-
     public function getEtudiant(): ?Etudiant
     {
         return $this->etudiant;
@@ -160,18 +137,6 @@ class Presence
     public function setSeance(?Seance $seance): static
     {
         $this->seance = $seance;
-
-        return $this;
-    }
-
-    public function getEnseignant(): ?Enseignant
-    {
-        return $this->enseignant;
-    }
-
-    public function setEnseignant(?Enseignant $enseignant): static
-    {
-        $this->enseignant = $enseignant;
 
         return $this;
     }

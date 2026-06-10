@@ -303,9 +303,6 @@ class RFIDController extends AbstractController
         $presence->setHeureSortie($now);
         $presence->setModeSortie('rfid');
         $presence->setSortieAnticipee(true);
-        if (method_exists($presence, 'setSortieAnticipeeType')) {
-            $presence->setSortieAnticipeeType($typeSortie);
-        }
         $this->entityManager->flush();
 
         $msg = $typeSortie === 'toleree'
@@ -379,23 +376,15 @@ class RFIDController extends AbstractController
         }
 
         $seanceInfo = $this->formatSeanceInfo($activeSeance);
-        $presenceEns = $this->entityManager->getRepository(Presence::class)->findOneBy([
-            'enseignant' => $enseignant,
-            'seance'     => $activeSeance,
-        ]);
-
         $heureDebut = $activeSeance->getHeureDebut()->format('H:i');
 
-        if (!$presenceEns) {
+        // L'émargement de l'enseignant est porté par la SÉANCE (heure_entree_ens /
+        // heure_sortie_ens) — base de calcul de sa masse horaire. Plus de présence enseignant.
+
+        // Pas encore d'entrée → enregistrer l'entrée
+        if (!$activeSeance->getHeureEntreeEns()) {
             $statut = ($nowTime <= $heureDebut) ? 'present' : 'retard';
-            $presenceEns = new Presence();
-            $presenceEns->setHeureEntree($now);
-            $presenceEns->setModeEntree('rfid');
-            $presenceEns->setStatut($statut);
-            $presenceEns->setSortieAnticipee(false);
-            $presenceEns->setEnseignant($enseignant);
-            $presenceEns->setSeance($activeSeance);
-            $this->entityManager->persist($presenceEns);
+            $activeSeance->setHeureEntreeEns($now);
             $this->entityManager->flush();
 
             return new JsonResponse([
@@ -407,47 +396,45 @@ class RFIDController extends AbstractController
                 'heureSortie' => null,
                 'enseignant'  => $this->formatEnseignantInfo($enseignant),
                 'seance'      => $seanceInfo,
-                'presenceId'  => $presenceEns->getId(),
+                'seanceId'    => $activeSeance->getId(),
             ]);
         }
 
-        if ($presenceEns->getHeureSortie()) {
-            $presenceEns->setHeureSortie(null);
-            $presenceEns->setModeSortie(null);
-            $presenceEns->setSortieAnticipee(false);
+        // Sortie déjà enregistrée → ré-entrée (on efface la sortie)
+        if ($activeSeance->getHeureSortieEns()) {
+            $activeSeance->setHeureSortieEns(null);
             $this->entityManager->flush();
 
             return new JsonResponse([
                 'success'     => true,
                 'action'      => 'rentree',
                 'message'     => 'Ré-entrée enseignant enregistrée',
-                'statut'      => $presenceEns->getStatut(),
-                'heureEntree' => $presenceEns->getHeureEntree()->format('H:i'),
+                'statut'      => 'present',
+                'heureEntree' => $activeSeance->getHeureEntreeEns()->format('H:i'),
                 'heureSortie' => null,
                 'enseignant'  => $this->formatEnseignantInfo($enseignant),
                 'seance'      => $seanceInfo,
-                'presenceId'  => $presenceEns->getId(),
+                'seanceId'    => $activeSeance->getId(),
             ]);
         }
 
+        // Entrée présente, pas de sortie → enregistrer la sortie
         $finMoins10 = (clone $activeSeance->getHeureFin())->modify('-10 minutes')->format('H:i');
         $sortieAnticipee = $nowTime < $finMoins10;
-        $presenceEns->setHeureSortie($now);
-        $presenceEns->setModeSortie('rfid');
-        $presenceEns->setSortieAnticipee($sortieAnticipee);
+        $activeSeance->setHeureSortieEns($now);
         $this->entityManager->flush();
 
         return new JsonResponse([
             'success'         => true,
             'action'          => 'sortie',
             'message'         => $sortieAnticipee ? 'Sortie anticipée enseignant' : 'Sortie enseignant enregistrée',
-            'statut'          => $presenceEns->getStatut(),
-            'heureEntree'     => $presenceEns->getHeureEntree()->format('H:i'),
+            'statut'          => 'present',
+            'heureEntree'     => $activeSeance->getHeureEntreeEns()->format('H:i'),
             'heureSortie'     => $now->format('H:i'),
             'sortieAnticipee' => $sortieAnticipee,
             'enseignant'      => $this->formatEnseignantInfo($enseignant),
             'seance'          => $seanceInfo,
-            'presenceId'      => $presenceEns->getId(),
+            'seanceId'        => $activeSeance->getId(),
         ]);
     }
 

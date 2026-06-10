@@ -4,7 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Enseignant;
 use App\Entity\Cours;
-use App\Entity\Presence;
+use App\Entity\Seance;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -197,16 +197,14 @@ class EnseignantController extends AbstractController
             return new JsonResponse(['error' => 'Enseignant non trouvé'], 404);
         }
 
-        // Détacher les présences (enseignant_id nullable → NULL, les records restent)
-        $presences = $this->entityManager->getRepository(Presence::class)
-            ->findBy(['enseignant' => $enseignant]);
-        foreach ($presences as $p) {
-            $p->setEnseignant(null);
-        }
-
         // Détacher les cours (enseignant_id nullable sur Cours)
         foreach ($enseignant->getCours() as $cours) {
             $cours->setEnseignant(null);
+        }
+
+        // Détacher les séances (enseignant_id nullable sur Seance)
+        foreach ($this->entityManager->getRepository(Seance::class)->findBy(['enseignant' => $enseignant]) as $seance) {
+            $seance->setEnseignant(null);
         }
 
         $this->entityManager->remove($enseignant);

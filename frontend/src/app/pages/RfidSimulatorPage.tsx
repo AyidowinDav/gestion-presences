@@ -49,6 +49,9 @@ export default function RFIDSimulatorPage() {
   const [result, setResult] = useState<ScanResult | null>(null);
   const [history, setHistory] = useState<ScanResult[]>([]);
 
+  // ── Onglet utilisateur (étudiant / enseignant) ────────────────────────────
+  const [userType, setUserType] = useState<'etudiant' | 'enseignant'>('etudiant');
+
   // ── Filtres Filière / Option / Niveau ─────────────────────────────────────
   const [filterFiliere, setFilterFiliere] = useState('');
   const [filterOption,  setFilterOption]  = useState('');
@@ -88,7 +91,7 @@ export default function RFIDSimulatorPage() {
     niveau:  undefined as string | undefined,
   }));
 
-  // Filtrage par dropdowns (filière/option/niveau s'appliquent uniquement aux étudiants)
+  // Filtrage par dropdowns (filière/option/niveau — étudiants uniquement)
   const hasDropdownFilter = !!(filterFiliere || filterOption || filterNiveau);
 
   const filteredStudents = studentsWithRfid.filter(u => {
@@ -98,19 +101,18 @@ export default function RFIDSimulatorPage() {
     return true;
   });
 
-  // Quand un filtre dropdown est actif, on masque les enseignants
-  const allUsers = hasDropdownFilter
-    ? filteredStudents
-    : [...studentsWithRfid, ...teachersWithRfid];
+  // Liste selon l'onglet actif : étudiants (filtrés) ou enseignants
+  const baseUsers = userType === 'etudiant' ? filteredStudents : teachersWithRfid;
 
   const filteredUsers = userSearch.trim()
-    ? allUsers.filter(u =>
+    ? baseUsers.filter(u =>
         u.label.toLowerCase().includes(userSearch.toLowerCase()) ||
         u.uid.toLowerCase().includes(userSearch.toLowerCase()) ||
         u.sub.toLowerCase().includes(userSearch.toLowerCase())
       )
-    : allUsers;
+    : baseUsers;
 
+  const totalCurrentType = userType === 'etudiant' ? studentsWithRfid.length : teachersWithRfid.length;
   const totalWithRfid = studentsWithRfid.length + teachersWithRfid.length;
 
   const handleScan = async () => {
@@ -194,6 +196,24 @@ export default function RFIDSimulatorPage() {
           {/* Remplissage rapide */}
           {totalWithRfid > 0 && (
             <div>
+              {/* Onglets Étudiants / Enseignants */}
+              <div className="flex gap-1 mb-3 bg-gray-100 p-1 rounded-lg">
+                <button
+                  onClick={() => { setUserType('etudiant'); setUid(''); setUserSearch(''); }}
+                  className={`flex-1 text-xs font-medium py-1.5 rounded-md transition-colors ${userType === 'etudiant' ? 'bg-white text-slate-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  Étudiants ({studentsWithRfid.length})
+                </button>
+                <button
+                  onClick={() => { setUserType('enseignant'); setFilterFiliere(''); setFilterOption(''); setFilterNiveau(''); setUid(''); setUserSearch(''); }}
+                  className={`flex-1 text-xs font-medium py-1.5 rounded-md transition-colors ${userType === 'enseignant' ? 'bg-white text-slate-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  Enseignants ({teachersWithRfid.length})
+                </button>
+              </div>
+
+              {userType === 'etudiant' && (
+              <>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-medium text-gray-500 flex items-center gap-1">
                   <Filter className="w-3 h-3" />
@@ -243,17 +263,13 @@ export default function RFIDSimulatorPage() {
                   ))}
                 </select>
               </div>
+              </>
+              )}
 
               {/* Compteur + barre de recherche */}
               <div className="flex items-center justify-between mb-1.5">
                 <p className="text-xs text-gray-400">
-                  {filteredUsers.length} affiché{filteredUsers.length > 1 ? 's' : ''}
-                  {(hasDropdownFilter || userSearch) && ` / ${totalWithRfid} total`}
-                  {hasDropdownFilter && !userSearch && (
-                    <span className="ml-1 text-slate-600 font-medium">
-                      — étudiants seulement
-                    </span>
-                  )}
+                  {filteredUsers.length} affiché{filteredUsers.length > 1 ? 's' : ''} / {totalCurrentType} {userType === 'etudiant' ? 'étudiant(s)' : 'enseignant(s)'}
                 </p>
               </div>
               <div className="relative mb-2">

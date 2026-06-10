@@ -254,22 +254,21 @@ class ReportController extends AbstractController
         $presences = $this->entityManager->getRepository(Presence::class)->createQueryBuilder('p')
             ->leftJoin('p.etudiant', 'e')
             ->leftJoin('e.filiere', 'ef')
-            ->leftJoin('p.enseignant', 'ens')
-            ->select('p', 'e', 'ef', 'ens')
+            ->select('p', 'e', 'ef')
             ->where('p.seance IN (:ids)')
             ->setParameter('ids', $ids)
             ->getQuery()->getResult();
 
         $studentMap = []; // [sid][eid] => Presence
-        $teacherMap = []; // [sid] => Presence
 
         foreach ($presences as $p) {
             $sid = $p->getSeance()->getId();
-            if ($p->getEtudiant())    $studentMap[$sid][$p->getEtudiant()->getId()] = $p;
-            if ($p->getEnseignant())  $teacherMap[$sid] = $p;
+            if ($p->getEtudiant()) $studentMap[$sid][$p->getEtudiant()->getId()] = $p;
         }
 
-        return [$studentMap, $teacherMap];
+        // L'émargement enseignant n'est plus une présence : il est porté par la séance
+        // (heure_entree_ens / heure_sortie_ens). teacherMap conservé vide pour compat.
+        return [$studentMap, []];
     }
 
     private function fetchStudents(?string $filiereId, ?string $niveau): array
@@ -521,7 +520,6 @@ class ReportController extends AbstractController
     private function buildTeacherHoursJson(array $p, ?\DateTime $start, ?\DateTime $end): array
     {
         $seances = $this->fetchSeances($p['filiereId'], $p['niveau'], $p['coursId'], $start, $end);
-        [, $teacherMap] = $this->buildPresenceMaps($seances);
 
         $rows  = [];
         $cumul = [];
@@ -535,9 +533,10 @@ class ReportController extends AbstractController
             $nbH     = $cours->getNbHeures() ?? 0;
             if (!isset($cumul[$key])) $cumul[$key] = 0.0;
 
-            $pr = $teacherMap[$seance->getId()] ?? null;
+            // Émargement enseignant porté par la séance (heure_entree_ens / heure_sortie_ens)
+            $entree = $seance->getHeureEntreeEns();
 
-            if (!$pr || $pr->getStatut() === 'absent') {
+            if (!$entree) {
                 $rows[] = [
                     'enseignant' => $ens->getPrenom() . ' ' . $ens->getNom(),
                     'grade' => $ens->getGrade() ?? '—',
@@ -554,17 +553,8 @@ class ReportController extends AbstractController
                 continue;
             }
 
-            $scan    = $pr->getHeureEntree();
-            $sortie  = $pr->getHeureSortie() ?? $seance->getHeureFin();
-            $duree   = 0.0;
-            if ($scan && $sortie) {
-                $duree = ($sortie->getTimestamp() - $scan->getTimestamp()) / 3600;
-                if ($seance->getHeureDebut() && $seance->getHeureFin()) {
-                    $max   = ($seance->getHeureFin()->getTimestamp() - $seance->getHeureDebut()->getTimestamp()) / 3600;
-                    $duree = max(0.0, min($duree, $max));
-                }
-                $duree = round($duree, 2);
-            }
+            $sortie = $seance->getHeureSortieEns() ?? $seance->getHeureFin();
+            $duree  = $this->dureeHeures($entree, $sortie, $seance);
             $cumul[$key] += $duree;
 
             $rows[] = [
@@ -575,8 +565,8 @@ class ReportController extends AbstractController
                 'date' => $seance->getDate()?->format('d/m/Y') ?? '—',
                 'heureDebut' => $seance->getHeureDebut()?->format('H:i') ?? '—',
                 'heureFin' => $seance->getHeureFin()?->format('H:i') ?? '—',
-                'heureScan' => $scan?->format('H:i') ?? '—',
-                'heureSortie' => $pr->getHeureSortie()?->format('H:i') ?? '—',
+                'heureScan' => $entree->format('H:i'),
+                'heureSortie' => $seance->getHeureSortieEns()?->format('H:i') ?? '—',
                 'dureeEff' => $duree,
                 'heuresEcoulees' => round($cumul[$key], 2),
                 'heuresRestantes' => max(0, $nbH - round($cumul[$key], 2)),
@@ -585,6 +575,22 @@ class ReportController extends AbstractController
         }
 
         return ['type' => 'teacher-hours', 'rows' => $rows];
+    }
+
+    /**
+     * Durée travaillée (heures) entre deux horaires (comparés sur H:i pour éviter
+     * tout décalage de date entre colonnes TIME et DATETIME), plafonnée à la durée
+     * planifiée de la séance.
+     */
+    private function dureeHeures(\DateTime $entree, \DateTime $sortie, \App\Entity\Seance $seance): float
+    {
+        $min = fn(\DateTime $d) => (int) $d->format('H') * 60 + (int) $d->format('i');
+        $duree = ($min($sortie) - $min($entree)) / 60;
+        if ($seance->getHeureDebut() && $seance->getHeureFin()) {
+            $max = ($min($seance->getHeureFin()) - $min($seance->getHeureDebut())) / 60;
+            $duree = max(0.0, min($duree, $max));
+        }
+        return round(max(0.0, $duree), 2);
     }
 
     // ── buildData (export fichier) ────────────────────────────────────────────
@@ -604,16 +610,15 @@ class ReportController extends AbstractController
                     if (!$ens || !$cours) continue;
                     $key = $ens->getId().'_'.$cours->getId(); $nbH = $cours->getNbHeures() ?? 0;
                     if (!isset($cumul[$key])) $cumul[$key] = 0.0;
-                    $pr = $enseignantPresenceIndex[$seance->getId()] ?? null;
-                    if (!$pr || $pr->getStatut() === 'absent') {
+                    $scan = $seance->getHeureEntreeEns();
+                    if (!$scan) {
                         $rows[] = [$ens->getPrenom().' '.$ens->getNom(),$ens->getGrade()??'—',$cours->getIntitule(),$nbH,$seance->getDate()?->format('d/m/Y')??'—',$seance->getHeureDebut()?->format('H:i')??'—',$seance->getHeureFin()?->format('H:i')??'—','—','—',0,round($cumul[$key],2),max(0,$nbH-round($cumul[$key],2)),'Absent/Annulé'];
                         continue;
                     }
-                    $scan=$pr->getHeureEntree(); $sortie=$pr->getHeureSortie()??$seance->getHeureFin();
-                    $d=0.0;
-                    if ($scan&&$sortie) { $d=($sortie->getTimestamp()-$scan->getTimestamp())/3600; if ($seance->getHeureDebut()&&$seance->getHeureFin()) { $mx=($seance->getHeureFin()->getTimestamp()-$seance->getHeureDebut()->getTimestamp())/3600; $d=max(0.0,min($d,$mx)); } $d=round($d,2); }
+                    $sortie = $seance->getHeureSortieEns() ?? $seance->getHeureFin();
+                    $d = $this->dureeHeures($scan, $sortie, $seance);
                     $cumul[$key]+=$d;
-                    $rows[] = [$ens->getPrenom().' '.$ens->getNom(),$ens->getGrade()??'—',$cours->getIntitule(),$nbH,$seance->getDate()?->format('d/m/Y')??'—',$seance->getHeureDebut()?->format('H:i')??'—',$seance->getHeureFin()?->format('H:i')??'—',$scan?->format('H:i')??'—',$pr->getHeureSortie()?->format('H:i')??'—',$d,round($cumul[$key],2),max(0,$nbH-round($cumul[$key],2)),'Présent'];
+                    $rows[] = [$ens->getPrenom().' '.$ens->getNom(),$ens->getGrade()??'—',$cours->getIntitule(),$nbH,$seance->getDate()?->format('d/m/Y')??'—',$seance->getHeureDebut()?->format('H:i')??'—',$seance->getHeureFin()?->format('H:i')??'—',$scan->format('H:i'),$seance->getHeureSortieEns()?->format('H:i')??'—',$d,round($cumul[$key],2),max(0,$nbH-round($cumul[$key],2)),'Présent'];
                 }
                 return [$headers, $rows, 'Suivi des Heures Enseignants'];
 
